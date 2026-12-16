@@ -1,3 +1,5 @@
+using System.Net.Sockets;
+
 public class BoardState
 {
     public List<CardInstance> cardsInPlay = new List<CardInstance>();
@@ -155,6 +157,46 @@ public class BoardState
             }
         }
         return true;
+    }
+
+    public bool ResolveFeeder(PlayerState player)
+    {
+        if(player == null)
+        {
+            return false;
+        }
+        bool resolvedAnyFeeder = false;
+        foreach(CardInstance card in cardsInPlay.ToList())
+        {
+            if(GetController(card) != player)
+            {
+                continue;
+            }
+            if (!card.CanTriggerFeeder())
+            {
+                continue;
+            }
+            player.addBiomass(1);
+            resolvedAnyFeeder = true;
+        }
+        return resolvedAnyFeeder;
+    }
+
+    public bool MigrateWithRunner(PlayerState player, CardInstance card, BiomeType destination)
+    {
+        if(player == null || card == null)
+        {
+            return false;
+        }
+        if (!cardsInPlay.Contains(card))
+        {
+            return false;
+        }
+        if(GetController(card) != player)
+        {
+            return false;
+        }
+        return card.migrateWithRunner(destination);
     }
 
 }

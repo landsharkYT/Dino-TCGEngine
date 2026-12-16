@@ -18,6 +18,8 @@ public class CardInstance
     private CardZoneType currentZone = new CardZoneType("deck", BiomeType.None);
     private bool faceUp = true;
     private List<CardInstance> attachedCards = new List<CardInstance>();
+    private int currentArmorDamage = 0;
+    private bool runnerUsedThisTurn = false;
     //private long ownerID;
     //private long controllerID;
 
@@ -56,7 +58,9 @@ public class CardInstance
         return $"{currentHealth}/{((DinoCardData)CardData).maxHealth}";
     }
     public string GetCardName() => CardData.name;
-    public int GetCurrentDefense() => currentDefense;
+    public int GetCurrentDefense(){
+        return Math.Max(0, currentDefense - currentArmorDamage);
+    }
     public int GetCurrentSize() => currentSize;
     public int GetCurrentAttack() => currentAttack;
     public int GetCurrentBiomassCost() => currentBiomassCost;
@@ -165,6 +169,7 @@ public class CardInstance
     {
         isTapped = false;
         hasMigratedThisTurn = false;
+        runnerUsedThisTurn = false;
         return true;
     }
 
@@ -304,6 +309,42 @@ public class CardInstance
         }
         currentZone = new CardZoneType("inplay", newBiome);
         hasMigratedThisTurn = true;
+        return true;
+    }
+
+    public bool migrateWithRunner(BiomeType newBiome)
+    {
+        if(CardData is not DinoCardData)
+        {
+            return false;
+        }
+        if (!hasKeyword(Keywords.Runner.name))
+        {
+            return false;
+        }
+        if (runnerUsedThisTurn)
+        {
+            return false;
+        }
+        if(currentZone.zone != CardZones.InPlay)
+        {
+            return false;
+        }
+        if (isTapped)
+        {
+            return false;
+        }
+        if (!Biome.isPlayableBiome(newBiome))
+        {
+            return false;
+        }
+        if(!Biome.AreAdjacent(currentZone.biome, newBiome))
+        {
+            return false;
+        }
+        currentZone = new CardZoneType(CardZones.InPlay, newBiome);
+        runnerUsedThisTurn = true;
+        tapCard();
         return true;
     }
     // Check if counter exists, subtract amount if it does, remove if amount is 0, if amount bigger then existing amount, also remove.
@@ -447,6 +488,7 @@ public class CardInstance
         }
         currentZone = new CardZoneType("exile", BiomeType.None);
         currentCounters.Clear();
+        currentArmorDamage = 0;
         return true;
     }
 
@@ -458,6 +500,7 @@ public class CardInstance
         }
         currentZone = new CardZoneType("tarpits", BiomeType.None);
         currentCounters.Clear();
+        currentArmorDamage = 0;
         return true;
     }
 
@@ -565,7 +608,25 @@ public class CardInstance
         {
             return false;
         }
-        currentDefense = Math.Max(0, currentDefense - amount);
+        if(CardData is not DinoCardData)
+        {
+            return false;
+        }
+        currentArmorDamage = Math.Min(currentDefense, currentArmorDamage + amount);
+        return true;
+    }
+
+    public bool RepairArmor(int amount)
+    {
+        if(amount <= 0)
+        {
+            return false;
+        }
+        if(CardData is not DinoCardData)
+        {
+            return false;
+        }
+        currentArmorDamage = Math.Max(0, currentArmorDamage - amount);
         return true;
     }
 
@@ -589,5 +650,22 @@ public class CardInstance
         return currentCounters.Any(counter => counter.name.Equals(counterName, StringComparison.OrdinalIgnoreCase));
     }
 
+    public bool CanTriggerFeeder()
+    {
+        if(CardData is not DinoCardData)
+        {
+            return false;
+        }
+        if (!hasKeyword(Keywords.Feeder.name))
+        {
+            return false;
+        }
+        return !IsTapped();
+    }
+
+    public bool HasUsedRunnerThisTurn()
+    {
+        return runnerUsedThisTurn;
+    }
 
 }

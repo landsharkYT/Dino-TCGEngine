@@ -116,6 +116,50 @@ internal static partial class SmokeTests
         Check(armor.ApplyArmorDamage(5) && armor.GetCurrentDefense() == 0, "Armor damage should not reduce DEF below zero.");
     }
 
+    private static void FeederEligibilitySmoke()
+    {
+        var feeder = Instance(keywords: new List<KeywordType> { Keywords.Feeder });
+        Check(feeder.CanTriggerFeeder(), "An untapped Feeder dinosaur should be eligible.");
+        Check(feeder.tapCard() && !feeder.CanTriggerFeeder(), "A tapped Feeder dinosaur should not be eligible.");
+        var ordinary = Instance(2);
+        var effect = new CardInstance(new EffectCardData("Feeder effect", 0, 0, 1, CardType.Instant), 3);
+        Check(!ordinary.CanTriggerFeeder() && !effect.CanTriggerFeeder(),
+            "A dinosaur without Feeder and a non-dinosaur should not be eligible.");
+    }
+
+    private static void RunnerMigrationSmoke()
+    {
+        var runner = Instance(20, keywords: new List<KeywordType> { Keywords.Runner });
+        var biomassOwner = new PlayerState(new Deck());
+        Check(runner.DinoEnterPlay(BiomeType.Tundra) && runner.untapCard(),
+            "A Runner should be in play and untapped before using its ability.");
+        Check(biomassOwner.addBiomass(3) && runner.migrateWithRunner(BiomeType.Wetlands),
+            "Runner should migrate to an adjacent biome without a Biomass payment.");
+        Check(runner.GetCurrentBiome() == BiomeType.Wetlands && runner.IsTapped(),
+            "Runner should move to Wetlands and become tapped.");
+        Check(biomassOwner.GetCurrentBiomass() == 3 && runner.HasUsedRunnerThisTurn(),
+            "Runner migration should not spend Biomass and should record its once-per-turn use.");
+
+        Check(runner.untapCard() && !runner.migrateWithRunner(BiomeType.Plains),
+            "Runner should not be usable twice before ResetForTurn, even after being untapped.");
+        Check(runner.GetCurrentBiome() == BiomeType.Wetlands,
+            "A rejected second Runner migration should not move the dinosaur.");
+        Check(runner.ResetForTurn() && runner.migrateWithRunner(BiomeType.Plains),
+            "ResetForTurn should make Runner available again for the next turn.");
+
+        var distantRunner = Instance(21, keywords: new List<KeywordType> { Keywords.Runner });
+        Check(distantRunner.DinoEnterPlay(BiomeType.Tundra) && distantRunner.untapCard() &&
+            !distantRunner.migrateWithRunner(BiomeType.Plains),
+            "Runner should reject a non-adjacent destination.");
+        Check(distantRunner.GetCurrentBiome() == BiomeType.Tundra && !distantRunner.IsTapped(),
+            "A rejected non-adjacent Runner migration should preserve state.");
+
+        var ordinary = Instance(22);
+        Check(ordinary.DinoEnterPlay(BiomeType.Tundra) && ordinary.untapCard() &&
+            ordinary.migrate(BiomeType.Wetlands) && ordinary.GetCurrentBiome() == BiomeType.Wetlands,
+            "Normal migration should continue to work independently of Runner.");
+    }
+
     private static void CounterStateSmoke()
     {
         var card = Instance();

@@ -174,6 +174,11 @@ public class GameInstance
                     return false;
                 }
                 CurrentPhase = GamePhases.Main;
+                if(activePlayer == null)
+                {
+                    return false;
+                }
+                board.ResolveFeeder(activePlayer);
                 break;
             case GamePhases.Main:
                 CurrentPhase = GamePhases.Combat;
@@ -437,15 +442,79 @@ public class GameInstance
         }
         return true;
     }
-
-    private void FinishCombatResolution(List<(CardInstance source, CardInstance target, int damage)> pendingDamage)
-    {
-        combatResolver.ApplyPendingCombatDamage(pendingDamage, combatState);
-        board.CollectCardsSentToTarpits();
-        combatState.Step = CombatStep.None;
-        CheckWinCondition();
-    }
     
+
+    public bool UseRepair(PlayerState player, CardInstance source, CardInstance target)
+    {
+        if(status != GameStatus.active)
+        {
+            return false;
+        }
+        if(CurrentPhase != GamePhases.Main)
+        {
+            return false;
+        }
+        if(player == null || source == null || target == null)
+        {
+            return false;
+        }
+        if(activePlayer != player)
+        {
+            return false;
+        }
+        if(!ControlsCard(player, source))
+        {
+            return false;
+        }
+        if (board.GetController(target) != player)
+        {
+            return false;
+        }
+        if(!board.cardsInPlay.Contains(source) || !board.cardsInPlay.Contains(target))
+        {
+            return false;
+        }
+        int repairLevel = source.GetKeywordLevel(Keywords.Repair.name);
+        if(repairLevel <= 0)
+        {
+            return false;
+        }
+        if(source.GetCurrentBiome() != target.GetCurrentBiome())
+        {
+            return false;
+        }
+        return target.RepairArmor(repairLevel);
+    }
+
+    public bool UseRunner(PlayerState player, CardInstance card, BiomeType destination)
+    {
+        if(status != GameStatus.active)
+        {
+            return false;
+        }
+        if(CurrentPhase != GamePhases.Main)
+        {
+            return false;
+        }
+        if(player == null || card == null)
+        {
+            return false;
+        }
+        if(activePlayer != player)
+        {
+            return false;
+        }
+        if(!ControlsCard(player, card))
+        {
+            return false;
+        }
+        if(!board.MigrateWithRunner(player, card, destination))
+        {
+            return false;
+        }
+        CheckWinCondition();
+        return true;
+    }
     public bool ResolveCombat()
     {
         if (!IsCombatReady())

@@ -40,4 +40,34 @@ internal static partial class SmokeTests
         Check(bleeding.GetCurrentDefense() == 2 && board.ResolveUpkeep(player), "Bleed upkeep should resolve for the controller.");
         Check(bleeding.GetCurrentHealth() == 4 && bleeding.GetCurrentDefense() == 2, "Bleed should remove 1 HP without reducing DEF.");
     }
+
+    private static void FeederBoardResolutionSmoke()
+    {
+        var board = new BoardState();
+        var feeder = Instance(10, keywords: new List<KeywordType> { Keywords.Feeder });
+        var secondFeeder = Instance(11, keywords: new List<KeywordType> { Keywords.Feeder });
+        var tappedFeeder = Instance(12, keywords: new List<KeywordType> { Keywords.Feeder });
+        var ordinary = Instance(13);
+        var controller = new PlayerState(new Deck());
+        var opponent = new PlayerState(new Deck());
+
+        Check(board.AddCardToBoard(controller, feeder, BiomeType.Tundra) &&
+            board.AddCardToBoard(controller, secondFeeder, BiomeType.Tundra) &&
+            board.AddCardToBoard(controller, tappedFeeder, BiomeType.Tundra) &&
+            board.AddCardToBoard(controller, ordinary, BiomeType.Tundra) &&
+            board.AddCardToBoard(opponent, Instance(14, keywords: new List<KeywordType> { Keywords.Feeder }), BiomeType.Tundra),
+            "Feeder resolution should have a mixed controlled board.");
+        Check(feeder.untapCard() && secondFeeder.untapCard() && ordinary.untapCard(),
+            "The eligible cards should be untapped before resolution.");
+
+        Check(board.ResolveFeeder(controller) && controller.GetCurrentBiomass() == 2,
+            "Each untapped controlled Feeder should grant exactly one Biomass.");
+        Check(tappedFeeder.IsTapped() && controller.GetCurrentBiomass() == 2,
+            "A tapped Feeder should be skipped without being changed.");
+        Check(!feeder.IsTapped() && !secondFeeder.IsTapped() && ordinary.IsTapped() == false,
+            "Feeder resolution should not tap eligible Feeders or ordinary cards.");
+        Check(opponent.GetCurrentBiomass() == 0,
+            "An opponent's Feeder should not grant Biomass to this player.");
+
+    }
 }
