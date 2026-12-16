@@ -1,0 +1,1 @@
+public sealed record EffectCardData(string name, int cardID, int biomassCost, int abilityID, CardType cardType) : cardData(name, cardID, biomassCost, abilityID, cardType);

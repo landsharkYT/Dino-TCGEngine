@@ -1,0 +1,43 @@
+public record CombatDamageAssignment(CardInstance source, CardInstance target, int totalDamage);
+
+
+public class CombatState
+{
+    public GameInstance.CombatStep Step{ get; set;}
+    public List<CardInstance> Attackers{ get; } = new List<CardInstance>();
+
+    public Dictionary<CardInstance, List<CardInstance>> Blockers { get; } = new Dictionary<CardInstance, List<CardInstance>>();
+    public Dictionary<CardInstance, List<CombatDamageAssignment>> LockedDamageAssignments { get; } = new Dictionary<CardInstance, List<CombatDamageAssignment>>();
+
+    public CombatState()
+    {
+        Step = GameInstance.CombatStep.None;
+    }
+
+    public void BeginCombat()
+    {
+        Step = GameInstance.CombatStep.DeclareAttackers;
+        Attackers.Clear();
+        Blockers.Clear();
+        LockedDamageAssignments.Clear();
+    }
+
+    public void BeginDamageStep()
+    {
+        Step = GameInstance.CombatStep.Damage;
+    }
+
+    public void EndCombat()
+    {
+        Step = GameInstance.CombatStep.None;
+        Attackers.Clear();
+        Blockers.Clear();
+        LockedDamageAssignments.Clear();
+    }
+
+    public void BeginBlockerDeclaration()
+    {
+        Step = GameInstance.CombatStep.DeclareBlockers;
+    }
+
+}
