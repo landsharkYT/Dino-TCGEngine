@@ -459,6 +459,27 @@ public class CombatResolver
         return totalDamage;
     }
 
+    private void ResolveLockedSecondHit(CardInstance attacker, CombatState combatState, List<(CardInstance source, CardInstance target, int damage)> pendingDamage)
+    {
+        if(!combatState.LockedDamageAssignments.TryGetValue(attacker, out List<CombatDamageAssignment>? assignments))
+        {
+            return;
+        }
+        foreach(CombatDamageAssignment assignment in assignments)
+        {
+            if(assignment.source.GetCurrentZoneName() != CardZones.InPlay || assignment.target.GetCurrentZoneName() != CardZones.InPlay)
+            {
+                continue;
+            }
+            int damage = GetDoubleStrikeHitDamage(assignment.totalDamage, HasDoubleStrike(assignment.source), true);
+            if(damage <= 0)
+            {
+                continue;
+            }
+            pendingDamage.Add((assignment.source, assignment.target, damage));
+        }
+    }
+
     public List<(CardInstance source, CardInstance target, int damage)> ResolveFirstCombatHit(PlayerState defender, CombatState combatState)
     {
         return ResolveOneCombatHit(defender, combatState, false);
@@ -507,22 +528,7 @@ public class CombatResolver
             }
             if (secondHit)
             {
-                if(!combatState.LockedDamageAssignments.TryGetValue(attacker, out List<CombatDamageAssignment>? assignments))
-                {
-                    continue;
-                }
-                foreach(CombatDamageAssignment assignment in assignments)
-                {
-                    if(assignment.source.GetCurrentZoneName() != CardZones.InPlay || assignment.target.GetCurrentZoneName() != CardZones.InPlay)
-                    {
-                        continue;
-                    }
-                    int damage = GetDoubleStrikeHitDamage(assignment.totalDamage, HasDoubleStrike(assignment.source), true);
-                    if(damage > 0)
-                    {
-                        pendingDamage.Add((assignment.source, assignment.target, damage));
-                    }
-                }
+                ResolveLockedSecondHit(attacker, combatState, pendingDamage);
                 continue;
             }
             ResolveBlockedAttack(defender, attacker, assignedBlockers, pendingDamage, combatState);
