@@ -1,38 +1,34 @@
 #!/usr/bin/env bash
 
 set -u
+set -o pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TEMP_DIR="$(mktemp -d)"
-PROJECT_FILE="$TEMP_DIR/DinoTCG.Tests.csproj"
+GREEN=$'\033[32m'
+RED=$'\033[31m'
+YELLOW=$'\033[33m'
+RESET=$'\033[0m'
+test_output_file="$(mktemp)"
+trap 'rm -f "$test_output_file"' EXIT
 
-cleanup() {
-    rm -rf "$TEMP_DIR"
-}
-trap cleanup EXIT
+dotnet test "$ROOT_DIR/tests/DinoTCG.Tests.csproj" \
+    --nologo \
+    --verbosity minimal \
+    --logger "console;verbosity=detailed" 2>&1 |
+    tee "$test_output_file" |
+    sed -E \
+        -e "s/^  Passed (.*) \[([^]]+)\]$/${GREEN}[PASS]${RESET} \1 ${YELLOW}[\2]${RESET}/" \
+        -e "s/^  Failed (.*) \[([^]]+)\]$/${RED}[FAIL]${RESET} \1 ${YELLOW}[\2]${RESET}/"
+test_status=${PIPESTATUS[0]}
 
-{
-    printf '%s\n' '<Project Sdk="Microsoft.NET.Sdk">'
-    printf '%s\n' '  <PropertyGroup>'
-    printf '%s\n' '    <OutputType>Exe</OutputType>'
-    printf '%s\n' '    <TargetFramework>net10.0</TargetFramework>'
-    printf '%s\n' '    <ImplicitUsings>enable</ImplicitUsings>'
-    printf '%s\n' '    <Nullable>enable</Nullable>'
-    printf '%s\n' '    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>'
-    printf '%s\n' '  </PropertyGroup>'
-
-    find "$ROOT_DIR" -maxdepth 1 -name '*.cs' ! -name 'Program.cs' ! -name 'MainProgram.cs' -print0 |
-        while IFS= read -r -d '' source_file; do
-            printf '  <ItemGroup><Compile Include="%s" /></ItemGroup>\n' "$source_file"
-        done
-
-    find "$ROOT_DIR/tests" -maxdepth 1 -name '*.cs' -print0 |
-        while IFS= read -r -d '' test_file; do
-            printf '  <ItemGroup><Compile Include="%s" /></ItemGroup>\n' "$test_file"
-        done
-    printf '%s\n' '</Project>'
-} > "$PROJECT_FILE"
-
-if ! dotnet run --project "$PROJECT_FILE" --nologo --verbosity quiet; then
-    exit 1
+if [[ "$test_status" -eq 0 ]]; then
+    printf '\033[32m[PASS]\033[0m All tests passed\n'
+    exit 0
 fi
+
+printf '\n'
+while IFS= read -r failed_test; do
+    printf '%s[FAIL]%s %s\n' "$RED" "$RESET" "$failed_test"
+done < <(sed -n -E 's/^  Failed (.*) \[[^]]+\]$/\1/p' "$test_output_file")
+printf '\033[31m[FAIL]\033[0m One or more tests failed\n'
+exit 1

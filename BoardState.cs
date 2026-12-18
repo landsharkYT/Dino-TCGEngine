@@ -6,6 +6,7 @@ public class BoardState
     public CardInstance CurrentPhenomenon;
 
     private CardInstance _nullPhenomenon = new CardInstance(new EffectCardData("No Phenomenon", -1, 0, -1, CardType.Phenomenon), 0);
+    private PlayerState? _phenomenonController;
 
     public BoardState()
     {
@@ -25,6 +26,57 @@ public class BoardState
         }
 
         return null;
+    }
+    
+    public bool IsCurrentPhenomenon(CardInstance card)
+    {
+        return card != null && card == CurrentPhenomenon && card != _nullPhenomenon && card.GetCurrentZoneName() == CardZones.InPlay;
+    }
+
+    public bool DestoryCurrentPhenomenon()
+    {
+        if (!IsCurrentPhenomenon(CurrentPhenomenon))
+        {
+            return false;
+        }
+        if(_phenomenonController == null)
+        {
+            return false;
+        }
+        CardInstance phenomenon = CurrentPhenomenon;
+        if (!phenomenon.SendToTarpits())
+        {
+            return false;
+        }
+        if (!_phenomenonController.AddCardToTarpits(phenomenon))
+        {
+            return false;
+        }
+        _cardControllers.Remove(phenomenon.GetInstanceID());
+        _phenomenonController = null;
+        CurrentPhenomenon = _nullPhenomenon;
+        return true;
+    }
+
+    public bool ResolveDevastate(CardInstance source, CardInstance target)
+    {
+        if(source == null || target == null)
+        {
+            return false;
+        }
+        if (!IsCardInPlay(source))
+        {
+            return false;
+        }
+        if (!source.HasKeyword(Keywords.Devastate.Name))
+        {
+            return false;
+        }
+        if (!IsCurrentPhenomenon(target))
+        {
+            return false;
+        }
+        return DestoryCurrentPhenomenon();
     }
 
     public IReadOnlyList<CardInstance> GetCardsInPlay()
@@ -614,6 +666,37 @@ public class BoardState
             }
             _cardControllers.Remove(detached.GetInstanceID());
         }
+        return true;
+    }
+
+    public bool AddPhenomenonToBoard(PlayerState player, CardInstance phenomenon)
+    {
+        if(player == null || phenomenon == null)
+        {
+            return false;
+        }
+        if(phenomenon.GetCardType() != CardType.Phenomenon)
+        {
+            return false;
+        }
+        if (phenomenon.IsGone())
+        {
+            return false;
+        }
+        if(CurrentPhenomenon != _nullPhenomenon)
+        {
+            if (!DestoryCurrentPhenomenon())
+            {
+                return false;
+            }
+        }
+        if (!phenomenon.EffectEnterPlay())
+        {
+            return false;
+        }
+        CurrentPhenomenon = phenomenon;
+        _phenomenonController = player;
+        _cardControllers[phenomenon.GetInstanceID()] = player;
         return true;
     }
 

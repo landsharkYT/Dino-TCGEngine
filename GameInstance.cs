@@ -291,7 +291,16 @@ public class GameInstance
             player.Hand.Push(card);
             return false;
         }
-        if(!_board.AddCardToBoard(player, card, biome))
+        bool enteredPlay;
+        if(card.GetCardType() == CardType.Phenomenon)
+        {
+            enteredPlay = _board.AddPhenomenonToBoard(player, card);
+        }
+        else
+        {
+            enteredPlay = _board.AddCardToBoard(player, card, biome);
+        }
+        if (!enteredPlay)
         {
             player.AddBiomass(cost);
             player.Hand.Push(card);
@@ -429,7 +438,7 @@ public class GameInstance
         return _activePlayer;
     }
 
-    public bool DeclareAttackers(PlayerState player, List<CardInstance> selectedAttackers)
+    public bool DeclareAttackers(PlayerState player, List<CardInstance> selectedAttackers, Dictionary<CardInstance, CardInstance>? devastateTarget = null)
     {
         if(_status != GameStatus.active)
         {
@@ -439,7 +448,7 @@ public class GameInstance
         {
             return false;
         }
-        return _combatResolver.DeclareAttackers(player, selectedAttackers, _activePlayer, _combatState);
+        return _combatResolver.DeclareAttackers(player, selectedAttackers, _activePlayer, _combatState, devastateTarget);
     }
 
     public bool DeclareBlocker(PlayerState defender, CardInstance attacker, CardInstance blocker)

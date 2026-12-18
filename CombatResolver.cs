@@ -131,7 +131,7 @@ public class CombatResolver
         return _board.IsCardInPlay(card);
     }
 
-    public bool DeclareAttackers(PlayerState player, List<CardInstance> selectedAttackers, PlayerState? activePlayer, CombatState combatState)
+    public bool DeclareAttackers(PlayerState player, List<CardInstance> selectedAttackers, PlayerState? activePlayer, CombatState combatState, Dictionary<CardInstance, CardInstance>? devestateTargets = null)
     {
         if(player == null || selectedAttackers == null || activePlayer == null)
         {
@@ -174,6 +174,10 @@ public class CombatResolver
             attacker.TapCard();
             combatState.Attackers.Add(attacker);
             combatState.Blockers[attacker] = new List<CardInstance>();
+            if(attacker.HasKeyword(Keywords.Devastate.Name) && devestateTargets != null && devestateTargets.TryGetValue(attacker, out CardInstance? target))
+            {
+                _board.ResolveDevastate(attacker, target);
+            }
         }
         combatState.BeginBlockerDeclaration();
         return true;

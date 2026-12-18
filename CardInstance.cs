@@ -707,6 +707,20 @@ public class CardInstance
         return true;
     }
 
+    public bool EffectEnterPlay()
+    {
+        if(_cardData is DinoCardData)
+        {
+            return false;
+        }
+        if (IsGone())
+        {
+            return false;
+        }
+        _currentZone = new CardZoneType(CardZones.InPlay, BiomeType.None);
+        return true;
+    }
+
     public bool ApplyArmorDamage(int amount)
     {
         if(amount < 0)
