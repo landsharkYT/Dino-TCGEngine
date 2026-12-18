@@ -27,6 +27,11 @@ public class BoardState
         return null;
     }
 
+    public IReadOnlyList<CardInstance> GetCardsInPlay()
+    {
+        return CardsInPlay.AsReadOnly();
+    }
+
 
     public bool AddCardToBoard(PlayerState player, CardInstance card, BiomeType biome)
     {
@@ -460,6 +465,156 @@ public class BoardState
             createdAnyHatchling = true;
         }
         return createdAnyHatchling;
+    }
+
+    public bool ResolveSwallowWhole(CardInstance source, CardInstance target)
+    {
+        if(source == null || target == null)
+        {
+            return false;
+        }
+        if(!IsCardInPlay(source) || !IsCardInPlay(target))
+        {
+            return false;
+        }
+        if (!source.HasKeyword(Keywords.SwallowWhole.Name))
+        {
+            return false;
+        }
+        if(source == target)
+        {
+            return false;
+        }
+        if(GetController(source) == GetController(target))
+        {
+            return false;
+        }
+        if(source.GetCurrentBiome() != target.GetCurrentBiome())
+        {
+            return false;
+        }
+        if(target.GetCurrentSize() > 2)
+        {
+            return false;
+        }
+        return SendCardToTarpits(target);
+    }
+
+    public bool ResolveIntimidate(CardInstance source, CardInstance target, int currentTurn)
+    {
+        if(source == null || target == null)
+        {
+            return false;
+        }
+        if(currentTurn < 0)
+        {
+            return false;
+        }
+        if(!IsCardInPlay(source) || !IsCardInPlay(target))
+        {
+            return false;
+        }
+        if (!source.HasKeyword(Keywords.Intimidate.Name))
+        {
+            return false;
+        }
+        if(source == target)
+        {
+            return false;
+        }
+        if(GetController(source) == GetController(target))
+        {
+            return false;
+        }
+        if(source.GetCurrentBiome() != target.GetCurrentBiome())
+        {
+            return false;
+        }
+        if(target.GetCurrentSize() >= source.GetCurrentSize())
+        {
+            return false;
+        }
+        return target.ExtendCannotBlockUntilTurn(currentTurn + 1);
+    }
+
+    public bool AttachAdaptation(PlayerState owner, CardInstance host, CardInstance adaptation)
+    {
+        if(owner == null || host == null || adaptation == null)
+        {
+            return false;
+        }
+        if (!IsCardInPlay(host))
+        {
+            return false;
+        }
+        if(GetController(host) != owner)
+        {
+            return false;
+        }
+        if(adaptation.GetCardType() != CardType.Adaptation)
+        {
+            return false;
+        }
+        if (!owner.Hand.Contains(adaptation))
+        {
+            return false;
+        }
+        if (!owner.Hand.Remove(adaptation))
+        {
+            return false;
+        }
+        if (!adaptation.SendToAttached())
+        {
+            owner.Hand.Push(adaptation);
+            return false;
+        }
+        if (!host.AttachCard(adaptation))
+        {
+            adaptation.SendToHand();
+            return false;
+        }
+        _cardControllers[adaptation.GetInstanceID()] = owner;
+        return true;
+    }
+
+    public bool DestroyAttachedAdaptations(CardInstance host)
+    {
+        if(host == null || !IsCardInPlay(host))
+        {
+            return false;
+        }
+        // Validate ownership before changing any attachment state.
+        List<CardInstance> adaptations = host.GetAttachedCards().Where(card => card.GetCardType() == CardType.Adaptation).ToList();
+        foreach(CardInstance adaptation in adaptations)
+        {
+            if(GetController(adaptation) == null)
+            {
+                return false;
+            }
+        }
+        foreach(CardInstance adaptation in adaptations)
+        {
+            PlayerState? owner = GetController(adaptation);
+            if(owner == null)
+            {
+                return false;
+            }
+            CardInstance? detached = host.DetachSpecificCard(adaptation.GetInstanceID());
+            if(detached == null)
+            {
+                return false;
+            }
+            if (!detached.SendToTarpits())
+            {
+                return false;
+            }
+            if (!owner.AddCardToTarpits(detached))
+            {
+                return false;
+            }
+            _cardControllers.Remove(detached.GetInstanceID());
+        }
+        return true;
     }
 
 }

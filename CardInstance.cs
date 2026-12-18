@@ -25,8 +25,10 @@ public class CardInstance
     private bool _regenerationUsedThisTurn = false;
     private bool _aquaticAmbushPending = false;
     private bool _scavengeUsedThisTurn = false;
-    private bool _isHatching = false;
+    private bool _isHatchling = false;
     private bool _nestingUsedThisTurn = false;
+    private int _cannotBlockUntilTurn = -1;
+    private bool _camoBroken = false;
     //private long ownerID;
     //private long controllerID;
 
@@ -34,7 +36,7 @@ public class CardInstance
     {
         this._cardData = cardData;
         this._instanceID = instanceID;
-        _isHatching = isHatchling;
+        _isHatchling = isHatchling;
         switch (cardData)
         {
             case DinoCardData dinoCardData:
@@ -100,7 +102,7 @@ public class CardInstance
     //public long GetOwnerID => ownerID;
     public bool IsHatching()
     {
-        return _isHatching;
+        return _isHatchling;
     }
 //Adder for health
     public bool ModifyCurrentHealth(int amount, bool allowExceedingMax)
@@ -156,7 +158,6 @@ public class CardInstance
         _currentAttack = newAttack;
         return true;
     }
-
     public int GetPrintedAttack()
     {
         if(_cardData is not DinoCardData dinoCardData)
@@ -541,6 +542,8 @@ public class CardInstance
         _currentCounters.Clear();
         _currentArmorDamage = 0;
         _aquaticAmbushPending = false;
+        _cannotBlockUntilTurn = -1;
+        _camoBroken = false;
     }
 
     public bool SendToExile()
@@ -549,7 +552,7 @@ public class CardInstance
         {
             return false;
         }
-        if (_isHatching)
+        if (_isHatchling)
         {
             return false;
         }
@@ -564,7 +567,7 @@ public class CardInstance
         {
             return false;
         }
-        if (_isHatching)
+        if (_isHatchling)
         {
             return false;
         }
@@ -575,11 +578,11 @@ public class CardInstance
 
     public bool SendToBiomass()
     {
-        if(_currentZone.Zone != "hand")
+        if(_currentZone.Zone != CardZones.Hand)
         {
             return false;
         }
-        if (_isHatching)
+        if (_isHatchling)
         {
             return false;
         }
@@ -597,16 +600,30 @@ public class CardInstance
 
     public bool SendToHand()
     {
-        if(_currentZone.Zone == "hand")
+        if(_currentZone.Zone == CardZones.Hand)
         {
             return false;
         }
-        if (_isHatching)
+        if (_isHatchling)
         {
             return false;
         }
-        _currentZone = new CardZoneType("hand", BiomeType.None);
+        _currentZone = new CardZoneType(CardZones.Hand, BiomeType.None);
         ClearStateWhenLeavingPlay();
+        return true;
+    }
+
+    public bool SendToAttached()
+    {
+        if(_currentZone.Zone != CardZones.Hand)
+        {
+            return false;
+        }
+        if (_isHatchling)
+        {
+            return false;
+        }
+        _currentZone = new CardZoneType(CardZones.Attached, BiomeType.None);
         return true;
     }
 
@@ -625,6 +642,12 @@ public class CardInstance
         _attachedCards.RemoveAt(0);
         return true;
     }
+
+    public IReadOnlyList<CardInstance> GetAttachedCards()
+    {
+        return _attachedCards.AsReadOnly();
+    }
+
 
     public CardInstance? FindAttachedCard(long instanceID)
     {
@@ -891,6 +914,43 @@ public class CardInstance
         _nestingUsedThisTurn = true;
         return true;
     }
+
+    public bool ExtendCannotBlockUntilTurn(int turn)
+    {
+        if(turn < 0)
+        {
+            return false;
+        }
+        _cannotBlockUntilTurn = Math.Max(_cannotBlockUntilTurn, turn);
+        return true;
+    }
+
+    public bool CanBlockOnTurn(int currentTurn)
+    {
+        if(currentTurn < 0)
+        {
+            return false;
+        }
+        return currentTurn > _cannotBlockUntilTurn;
+    }
+
+    public CardType GetCardType()
+    {
+        return _cardData.CardType;
+    }
     
+    public bool IsCamoActive()
+    {
+        return HasKeyword(Keywords.Camo.Name) && !_camoBroken;
+    }
+    public bool BreakCamo()
+    {
+        if (!IsCamoActive())
+        {
+            return false;
+        }
+        _camoBroken = true;
+        return true;
+    }
 
 }

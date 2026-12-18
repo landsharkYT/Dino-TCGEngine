@@ -22,9 +22,13 @@ public class CombatResolver
         return true;
     }
 
-    public bool CanBlock(CardInstance blocker, CardInstance attacker, PlayerState? activePlayer)
+    public bool CanBlock(CardInstance blocker, CardInstance attacker, PlayerState? activePlayer, int currentTurn)
     {
         if(activePlayer == null)
+        {
+            return false;
+        }
+        if(!blocker.CanBlockOnTurn(currentTurn))
         {
             return false;
         }
@@ -166,6 +170,7 @@ public class CombatResolver
         }
         foreach(CardInstance attacker in selectedAttackers)
         {
+            attacker.BreakCamo();
             attacker.TapCard();
             combatState.Attackers.Add(attacker);
             combatState.Blockers[attacker] = new List<CardInstance>();
@@ -174,7 +179,7 @@ public class CombatResolver
         return true;
     }
 
-    public bool DeclareBlocker(PlayerState defender, PlayerState? nonActivePlayer, PlayerState? activePlayer, CardInstance attacker, CardInstance blocker, CombatState combatState)
+    public bool DeclareBlocker(PlayerState defender, PlayerState? nonActivePlayer, PlayerState? activePlayer, CardInstance attacker, CardInstance blocker, CombatState combatState, int currentTurn)
     {
         if(defender == null || nonActivePlayer == null || attacker == null || blocker == null)
         {
@@ -192,7 +197,7 @@ public class CombatResolver
         {
             return false;
         }
-        if(!CanBlock(blocker, attacker, activePlayer))
+        if(!CanBlock(blocker, attacker, activePlayer, currentTurn))
         {
             return false;
         }
@@ -204,6 +209,11 @@ public class CombatResolver
         {
             return false;
         }
+        if(!ResolveCorrosiveSpit(attacker, blocker))
+        {
+            return false;
+        }
+        blocker.BreakCamo();
         combatState.Blockers[attacker].Add(blocker);
         blocker.TapCard();
         ResolveSpikedDamage(attacker, blocker);
@@ -562,6 +572,25 @@ public class CombatResolver
         if(target.GetCurrentHealth() <= 0)
         {
             _board.ResolveLethalCard(target);
+        }
+        return true;
+    }
+
+    private bool ResolveCorrosiveSpit(CardInstance attacker, CardInstance blocker)
+    {
+        if (attacker.HasKeyword(Keywords.CorrosiveSpit.Name))
+        {
+            if (!_board.DestroyAttachedAdaptations(blocker))
+            {
+                return false;
+            }
+        }
+        if (blocker.HasKeyword(Keywords.CorrosiveSpit.Name))
+        {
+            if (!_board.DestroyAttachedAdaptations(attacker))
+            {
+                return false;
+            }
         }
         return true;
     }

@@ -259,7 +259,7 @@ public class GameInstance
         _currentPhase = GamePhases.Untap;
         return true;    
     }
-    public bool PlayCard(PlayerState player, CardInstance card, BiomeType biome)
+    public bool PlayCard(PlayerState player, CardInstance card, BiomeType biome, CardInstance? target = null) //target is for targetting keywords like swallow whole, devestate, intimidate
     {
         if(_status != GameStatus.active)
         {
@@ -296,6 +296,14 @@ public class GameInstance
             player.AddBiomass(cost);
             player.Hand.Push(card);
             return false;
+        }
+        if(card.HasKeyword(Keywords.SwallowWhole.Name) && target != null)
+        {
+            _board.ResolveSwallowWhole(card, target);
+        }
+        if (card.HasKeyword(Keywords.Intimidate.Name) && target != null)
+        {
+            _board.ResolveIntimidate(card, target, _turnCount);
         }
         CheckWinCondition();
         return true;
@@ -444,7 +452,7 @@ public class GameInstance
         {
             return false;
         }
-        return _combatResolver.DeclareBlocker(defender, GetNonActivePlayer(), _activePlayer, attacker, blocker, _combatState);
+        return _combatResolver.DeclareBlocker(defender, GetNonActivePlayer(), _activePlayer, attacker, blocker, _combatState, _turnCount);
     }
 
     public bool FinishBlockerDeclaration()
@@ -582,7 +590,7 @@ public class GameInstance
         return true;
     }
 
-    public bool PlayBiomassCard(PlayerState player, CardInstance card, BiomeType biome)
+    public bool PlayBiomassCard(PlayerState player, CardInstance card, BiomeType biome, CardInstance? target = null)
     {
         if(_status != GameStatus.active)
         {
@@ -623,6 +631,14 @@ public class GameInstance
             player.AddBiomass(cost);
             player.Biomass.Push(card);
             return false;
+        }
+        if(card.HasKeyword(Keywords.SwallowWhole.Name) && target != null)
+        {
+            _board.ResolveSwallowWhole(card, target);
+        }
+        if (card.HasKeyword(Keywords.Intimidate.Name) && target != null)
+        {
+            _board.ResolveIntimidate(card, target, _turnCount);
         }
         CheckWinCondition();
         return true;

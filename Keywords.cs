@@ -2,7 +2,6 @@ public static class Keywords
 {
     public static readonly KeywordType Amphibious = new KeywordType("amphibious", 1);
     public static readonly KeywordType Apex = new KeywordType("apex", 1);
-    public static readonly KeywordType Aquatic = new KeywordType("aquatic", 1);
     public static readonly KeywordType AquaticAmbush = new KeywordType("aquatic ambush", 1);
     public static readonly KeywordType Bleed = new KeywordType("bleed", 1);
     public static readonly KeywordType BoneCollector = new KeywordType("bone collector", 1);
@@ -15,7 +14,6 @@ public static class Keywords
     public static readonly KeywordType DoubleStrike = new KeywordType("double strike", 1);
     public static readonly KeywordType Fearsome = new KeywordType("fearsome", 1);
     public static readonly KeywordType Feeder = new KeywordType("feeder", 1);
-    public static readonly KeywordType Flying = new KeywordType("flying", 1);
     public static readonly KeywordType Frenzied = new KeywordType("frenzied", 1);
     public static readonly KeywordType Gorge = new KeywordType("gorge", 1);
     public static readonly KeywordType Grappler = new KeywordType("grappler", 1);
@@ -48,7 +46,6 @@ public static class Keywords
     public static readonly HashSet<KeywordType> AllKeywords = new HashSet<KeywordType>() {
         Amphibious,
         Apex,
-        Aquatic,
         AquaticAmbush,
         Bleed,
         BoneCollector,
@@ -62,7 +59,6 @@ public static class Keywords
         DoubleStrike,
         Fearsome,
         Feeder,
-        Flying,
         Frenzied,
         Gorge,
         Grappler,
