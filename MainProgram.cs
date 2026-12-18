@@ -15,7 +15,7 @@
             new PlayerState(playerTwoDeck);
 
         GameInstance game =
-            new GameInstance(playerOne, playerTwo);
+            new GameInstance(playerOne, playerTwo, idGenerator);
 
         if (!game.StartGame())
         {

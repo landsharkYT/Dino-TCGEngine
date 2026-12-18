@@ -10,6 +10,7 @@ public class PlayerState
     private int _currBiomass = 0;
     private int _health = 40;
     private bool _placedBiomassThisTurn = false;
+    private CardInstance? _biomassCardPlacedThisTurn;
     public bool SetHealth(int newHealth)
     {
         _health = newHealth;
@@ -75,6 +76,7 @@ public class PlayerState
             return false;
         }
         Biomass.Push(card);
+        _biomassCardPlacedThisTurn = card;
         _placedBiomassThisTurn = true;
         return true;
     }
@@ -108,7 +110,17 @@ public class PlayerState
     public bool ResetTurnState()
     {
         _placedBiomassThisTurn = false;
+        _biomassCardPlacedThisTurn = null;
         _currBiomass = 0;
+        return true;
+    }
+
+    public bool UntapBiomassCards()
+    {
+        foreach(CardInstance card in Biomass.GetCards())
+        {
+            card.UntapCard();
+        }
         return true;
     }
 
@@ -134,6 +146,47 @@ public class PlayerState
         }
         _health -= amount;
         return true;
+    }
+
+    public bool TapBiomassCard(CardInstance card)
+    {
+        if(card == null)
+        {
+            return false;
+        }
+        if (!Biomass.Contains(card))
+        {
+            return false;
+        }
+        if (!card.IsInBiomass())
+        {
+            return false;
+        }
+        if (card.IsTapped())
+        {
+            return false;
+        }
+        int production = card.GetBiomassProduction();
+        if(production <= 0)
+        {
+            return false;
+        }
+        if (!card.TapCard())
+        {
+            return false;
+        }
+        return AddBiomass(production);
+    }
+
+    public bool CanPlayFromBiomass(CardInstance card)
+    {
+        if(card == null)
+        {
+            return false;
+        }
+        // A Double Biomass card can be replayed only if it remains in this player's
+        // Biomass Row, is face-up and untapped, and was not placed this turn.
+        return Biomass.Contains(card) && card.IsInBiomass() && card.HasKeyword(Keywords.DoubleBiomass.Name) && card.IsFaceUp() && !card.IsTapped() && card != _biomassCardPlacedThisTurn;
     }
 
 }

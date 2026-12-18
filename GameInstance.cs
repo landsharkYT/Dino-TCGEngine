@@ -11,6 +11,7 @@ public class GameInstance
     private PlayerState? _winningPlayer;
     private CombatState _combatState;
     private CombatResolver _combatResolver;
+    private CardInstanceIDGenerator _idGenerator;
     public enum GamePhases
     {
         Untap, Upkeep, Draw, Main, Combat, End, Cleanup
@@ -26,10 +27,11 @@ public class GameInstance
         None, DeclareAttackers, DeclareBlockers, Damage
     }
 
-    public GameInstance(PlayerState p1, PlayerState p2)
+    public GameInstance(PlayerState p1, PlayerState p2, CardInstanceIDGenerator idGenerator)
     {
         ArgumentNullException.ThrowIfNull(p1);
         ArgumentNullException.ThrowIfNull(p2);
+        ArgumentNullException.ThrowIfNull(idGenerator);
         this._player1 = p1;
         this._player2 = p2;
         _turnCount = 0;
@@ -38,6 +40,7 @@ public class GameInstance
         _currentPhase = GamePhases.Untap;
         _status = GameStatus.setup;
         _combatState = new CombatState();
+        _idGenerator = idGenerator;
     }
 
     public GamePhases GetCurrentPhase => _currentPhase;
@@ -182,6 +185,7 @@ public class GameInstance
                     return false;
                 }
                 _board.ResolveUntap(_activePlayer);
+                _activePlayer.UntapBiomassCards();
                 _currentPhase = GamePhases.Upkeep;
                 break;
             case GamePhases.Upkeep:
@@ -189,6 +193,7 @@ public class GameInstance
                 {
                     return false;
                 }
+                _board.ResolveNesting(_activePlayer, _idGenerator);
                 _board.ResolveUpkeep(_activePlayer);
                 _board.CollectCardsSentToTarpits();
                 _currentPhase = GamePhases.Draw;
@@ -573,6 +578,52 @@ public class GameInstance
         _combatResolver.ApplyPendingCombatDamage(secondHit, _combatState);
         _board.CollectCardsSentToTarpits();
         _combatState.Step = CombatStep.None;
+        CheckWinCondition();
+        return true;
+    }
+
+    public bool PlayBiomassCard(PlayerState player, CardInstance card, BiomeType biome)
+    {
+        if(_status != GameStatus.active)
+        {
+            return false;
+        }
+        if(_currentPhase != GamePhases.Main)
+        {
+            return false;
+        }
+        if(player == null || card == null)
+        {
+            return false;
+        }
+        if(_activePlayer != player)
+        {
+            return false;
+        }
+        if (!global::Biome.IsPlayableBiome(biome))
+        {
+            return false;
+        }
+        if (!player.CanPlayFromBiomass(card))
+        {
+            return false;
+        }
+        int cost = card.GetCurrentBiomassCost();
+        if (!player.Biomass.Remove(card))
+        {
+            return false;
+        }
+        if (!player.SpendBiomass(cost))
+        {
+            player.Biomass.Push(card);
+            return false;
+        }
+        if(!_board.AddCardToBoard(player, card, biome))
+        {
+            player.AddBiomass(cost);
+            player.Biomass.Push(card);
+            return false;
+        }
         CheckWinCondition();
         return true;
     }

@@ -25,13 +25,16 @@ public class CardInstance
     private bool _regenerationUsedThisTurn = false;
     private bool _aquaticAmbushPending = false;
     private bool _scavengeUsedThisTurn = false;
+    private bool _isHatching = false;
+    private bool _nestingUsedThisTurn = false;
     //private long ownerID;
     //private long controllerID;
 
-    public CardInstance(cardData cardData, long instanceID)
+    public CardInstance(cardData cardData, long instanceID, bool isHatchling = false)
     {
         this._cardData = cardData;
         this._instanceID = instanceID;
+        _isHatching = isHatchling;
         switch (cardData)
         {
             case DinoCardData dinoCardData:
@@ -80,6 +83,11 @@ public class CardInstance
         return _currentZone.Zone;
     }
 
+    public bool IsInBiomass()
+    {
+        return _currentZone.Zone == CardZones.Biomass;
+    }
+
     public int GetSpeciesID()
     {
         if(_cardData is not DinoCardData dinoCardData)
@@ -90,6 +98,10 @@ public class CardInstance
     }
     //public long GetControllerID => controllerID;
     //public long GetOwnerID => ownerID;
+    public bool IsHatching()
+    {
+        return _isHatching;
+    }
 //Adder for health
     public bool ModifyCurrentHealth(int amount, bool allowExceedingMax)
     {
@@ -174,6 +186,24 @@ public class CardInstance
         return true;
     }
 
+    public bool IsFaceUp()
+    {
+        return _faceUp;
+    }
+
+    public int GetBiomassProduction()
+    {
+        if (!IsFaceUp())
+        {
+            return 1;
+        }
+        if (HasKeyword(Keywords.DoubleBiomass.Name))
+        {
+            return 2;
+        }
+        return 0;
+    }
+
     public bool ResetForTurn()
     {
         _isTapped = false;
@@ -181,6 +211,7 @@ public class CardInstance
         _runnerUsedThisTurn = false;
         _regenerationUsedThisTurn = false;
         _scavengeUsedThisTurn = false;
+        _nestingUsedThisTurn = false;
         return true;
     }
 
@@ -518,6 +549,10 @@ public class CardInstance
         {
             return false;
         }
+        if (_isHatching)
+        {
+            return false;
+        }
         _currentZone = new CardZoneType("exile", BiomeType.None);
         ClearStateWhenLeavingPlay();
         return true;
@@ -526,6 +561,10 @@ public class CardInstance
     public bool SendToTarpits()
     {
         if(_currentZone.Zone == "tarpits")
+        {
+            return false;
+        }
+        if (_isHatching)
         {
             return false;
         }
@@ -540,7 +579,11 @@ public class CardInstance
         {
             return false;
         }
-        _currentZone = new CardZoneType("biomass", BiomeType.None);
+        if (_isHatching)
+        {
+            return false;
+        }
+        _currentZone = new CardZoneType(CardZones.Biomass, BiomeType.None);
         if(HasKeyword(Keywords.DoubleBiomass.Name)){
             SetFaceUp();
         }
@@ -555,6 +598,10 @@ public class CardInstance
     public bool SendToHand()
     {
         if(_currentZone.Zone == "hand")
+        {
+            return false;
+        }
+        if (_isHatching)
         {
             return false;
         }
@@ -621,6 +668,10 @@ public class CardInstance
             return false; // Not a dino card, cannot modify Attack
         }
         if(biome == BiomeType.None)
+        {
+            return false;
+        }
+        if (IsGone())
         {
             return false;
         }
@@ -808,6 +859,37 @@ public class CardInstance
         if(HasKeyword(Keywords.AquaticAmbush.Name) && oldBiome == BiomeType.Wetlands && newBiome != BiomeType.Wetlands){
             _aquaticAmbushPending = true;
         }
+    }
+
+    public bool IsGone() // for hatchlings
+    {
+        return _currentZone.Zone == CardZones.Void;
+    }
+
+    public bool SendToVoid()
+    {
+        if(_currentZone.Zone == CardZones.Void)
+        {
+            return false;
+        }
+        _currentZone = new CardZoneType(CardZones.Void, BiomeType.None);
+        ClearStateWhenLeavingPlay();
+        return true;
+    }
+
+    public bool HasUsedNestingThisTurn()
+    {
+        return _nestingUsedThisTurn;
+    }
+
+    public bool MarkNestingUsedThisTurn()
+    {
+        if (_nestingUsedThisTurn)
+        {
+            return false;
+        }
+        _nestingUsedThisTurn = true;
+        return true;
     }
     
 

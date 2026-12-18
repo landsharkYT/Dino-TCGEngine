@@ -2,6 +2,8 @@ public static class CardZones
 {
     public const string Tarpits = "tarpits";
     public const string InPlay = "inplay";
+    public const string Biomass = "biomass";
+    public const string Void = "void";
     public static readonly string[] AllZones = new string[]
     {
         "deck",
@@ -9,7 +11,8 @@ public static class CardZones
         "tarpits",
         "inplay",
         "exile",
-        "biomass"
+        "biomass",
+        "void"
     };
 
     public static bool IsValidZone(string zone)

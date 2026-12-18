@@ -8,7 +8,7 @@ internal static partial class SmokeTests
         var firstNullRejected = false;
         try
         {
-            _ = new GameInstance(null!, secondPlayer);
+            _ = new GameInstance(null!, secondPlayer, new CardInstanceIDGenerator());
         }
         catch (ArgumentNullException)
         {
@@ -20,7 +20,7 @@ internal static partial class SmokeTests
         var secondNullRejected = false;
         try
         {
-            _ = new GameInstance(firstPlayer, null!);
+            _ = new GameInstance(firstPlayer, null!, new CardInstanceIDGenerator());
         }
         catch (ArgumentNullException)
         {
@@ -72,7 +72,7 @@ internal static partial class SmokeTests
     {
         var firstPlayer = new PlayerState(DeckWithCards(60, 100));
         var secondPlayer = new PlayerState(DeckWithCards(60, 200));
-        var game = new GameInstance(firstPlayer, secondPlayer);
+        var game = new GameInstance(firstPlayer, secondPlayer, new CardInstanceIDGenerator());
 
         Check(!game.FinishBlockerDeclaration(), "FinishBlockerDeclaration should reject setup state.");
         Check(game.GetCurrentGameStatus == GameInstance.GameStatus.setup && game.GetCurrentPhase == GameInstance.GamePhases.Untap, "Setup rejection should leave the game state unchanged.");
@@ -88,7 +88,7 @@ internal static partial class SmokeTests
     {
         var firstPlayer = new PlayerState(DeckWithCards(60, 100));
         var secondPlayer = new PlayerState(DeckWithCards(60, 200));
-        var game = new GameInstance(firstPlayer, secondPlayer);
+        var game = new GameInstance(firstPlayer, secondPlayer, new CardInstanceIDGenerator());
         Check(game.StartGame(), "The game should start before the ended-state check.");
         Check(firstPlayer.SetHealth(0), "The first player should be made lethal for the ended-state check.");
         Check(!game.AdvancePhase() && game.GetCurrentGameStatus == GameInstance.GameStatus.won, "A lethal player should end the game.");

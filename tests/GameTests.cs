@@ -2,9 +2,9 @@ internal static partial class SmokeTests
 {
     private static void GameInstanceSmoke()
     {
-        var tooShort = new GameInstance(new PlayerState(DeckWithCards(59, 1)), new PlayerState(DeckWithCards(59, 1000)));
+        var tooShort = new GameInstance(new PlayerState(DeckWithCards(59, 1)), new PlayerState(DeckWithCards(59, 1000)), new CardInstanceIDGenerator());
         Check(!tooShort.StartGame(), "Games should reject decks that are not exactly 60 cards.");
-        var p1 = new PlayerState(DeckWithCards(60, 100)); var p2 = new PlayerState(DeckWithCards(60, 200)); var game = new GameInstance(p1, p2);
+        var p1 = new PlayerState(DeckWithCards(60, 100)); var p2 = new PlayerState(DeckWithCards(60, 200)); var game = new GameInstance(p1, p2, new CardInstanceIDGenerator());
         Check(game.GetCurrentGameStatus == GameInstance.GameStatus.setup && game.StartGame(), "A valid game should start from setup.");
         Check(game.GetCurrentGameStatus == GameInstance.GameStatus.active && game.GetCurrentPhase == GameInstance.GamePhases.Untap, "Started state should be active at Untap.");
         Check(game.GetTurnCount == 1 && game.GetPlayerState != null && game.GetWinningPlayer() == null, "Started game state should be initialized.");
@@ -16,7 +16,7 @@ internal static partial class SmokeTests
 
     private static void GameCardActionSmoke()
     {
-        var p1 = new PlayerState(DeckWithCards(60, 100)); var p2 = new PlayerState(DeckWithCards(60, 200)); var game = new GameInstance(p1, p2);
+        var p1 = new PlayerState(DeckWithCards(60, 100)); var p2 = new PlayerState(DeckWithCards(60, 200)); var game = new GameInstance(p1, p2, new CardInstanceIDGenerator());
         Check(game.StartGame(), "A game should start before actions.");
         var active = game.GetPlayerState!; var card = active.Hand.Peek();
         Check(!game.PlayCard(active, card, BiomeType.Tundra), "Cards should not play before Main.");

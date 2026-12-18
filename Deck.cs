@@ -111,4 +111,14 @@ public class Deck
         return _cards.Remove(card);
     }
 
+    public IReadOnlyList<CardInstance> GetCards()
+    {
+        return _cards.AsReadOnly();
+    }
+
+    public bool Contains(CardInstance card)
+    {
+        return card != null && _cards.Contains(card);
+    }
+
 }

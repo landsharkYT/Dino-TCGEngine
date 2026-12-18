@@ -19,7 +19,7 @@ internal static partial class SmokeTests
 
     private static GameInstance NewStartedGame(out PlayerState activePlayer, out PlayerState otherPlayer)
     {
-        var p1 = new PlayerState(DeckWithCards(60, 100)); var p2 = new PlayerState(DeckWithCards(60, 200)); var game = new GameInstance(p1, p2);
+        var p1 = new PlayerState(DeckWithCards(60, 100)); var p2 = new PlayerState(DeckWithCards(60, 200)); var game = new GameInstance(p1, p2, new CardInstanceIDGenerator());
         Check(game.StartGame(), "Combat setup should start a valid game.");
         activePlayer = game.GetActivePlayer()!; otherPlayer = activePlayer == p1 ? p2 : p1; return game;
     }

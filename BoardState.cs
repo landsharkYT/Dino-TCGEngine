@@ -35,6 +35,11 @@ public class BoardState
             return false;
         }
 
+        if (card.IsGone())
+        {
+            return false;
+        }
+
         if (!global::Biome.IsPlayableBiome(biome))
         {
             return false;
@@ -94,6 +99,14 @@ public class BoardState
         if(card == null || !CardsInPlay.Contains(card))
         {
             return false;
+        }
+        if (card.IsHatching())
+        {
+            if (!card.SendToVoid())
+            {
+                return false;
+            }
+            return RemoveCardFromBoard(card);
         }
         PlayerState? controller = GetController(card);
         if (!card.SendToTarpits())
@@ -394,6 +407,10 @@ public class BoardState
         {
             return 0;
         }
+        if (card.IsHatching())
+        {
+            return 0;
+        }
         if (!card.HasKeyword(Keywords.PackAnimal.Name))
         {
             return 0;
@@ -404,8 +421,45 @@ public class BoardState
             return 0;
         }
         int speciesID = card.GetSpeciesID();
-        // Count other same-species Pack Animals controlled by the same player in this biome.
-        return CardsInPlay.Count(otherCard =>  otherCard != card && otherCard.IsInPlay() && otherCard.GetCurrentBiome() == card.GetCurrentBiome() && GetController(otherCard) == controller && otherCard.HasKeyword(Keywords.PackAnimal.Name) && otherCard.GetSpeciesID() == speciesID);
+        // Count other same-species, non-Hatchling Pack Animals controlled by the same player in this biome.
+        return CardsInPlay.Count(otherCard => otherCard != card && otherCard.IsInPlay() && !otherCard.IsHatching() && otherCard.GetCurrentBiome() == card.GetCurrentBiome() && GetController(otherCard) == controller && otherCard.HasKeyword(Keywords.PackAnimal.Name) && otherCard.GetSpeciesID() == speciesID);
+    }
+
+    public bool ResolveNesting(PlayerState player, CardInstanceIDGenerator idGenerator)
+    {
+        if(player == null || idGenerator == null)
+        {
+            return false;
+        }
+        bool createdAnyHatchling = false;
+
+        foreach(CardInstance parent in CardsInPlay.ToList())
+        {
+            if(GetController(parent) != player)
+            {
+                continue;
+            }
+            if (!parent.IsInPlay())
+            {
+                continue;
+            }
+            if (parent.HasUsedNestingThisTurn())
+            {
+                continue;
+            }
+            if (!parent.HasKeyword(Keywords.Nesting.Name))
+            {
+                continue;
+            }
+            CardInstance hatchling = Hatchling.Create(parent, idGenerator.GetNextID());
+            if(!AddCardToBoard(player, hatchling, parent.GetCurrentBiome()))
+            {
+                continue;
+            }
+            parent.MarkNestingUsedThisTurn();
+            createdAnyHatchling = true;
+        }
+        return createdAnyHatchling;
     }
 
 }
