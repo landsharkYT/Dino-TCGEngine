@@ -12,9 +12,9 @@ internal static partial class SmokeTests
 
     private static Deck DeckWithCards(int count, long firstID)
     {
-        var deck = new Deck();
-        for (var index = 0; index < count; index++) deck.push(Instance(firstID + index));
-        return deck;
+        var Deck = new Deck();
+        for (var index = 0; index < count; index++) Deck.Push(Instance(firstID + index));
+        return Deck;
     }
 
     private static GameInstance NewStartedGame(out PlayerState activePlayer, out PlayerState otherPlayer)
@@ -27,11 +27,11 @@ internal static partial class SmokeTests
     private static GameInstance CreateCombatGame(out PlayerState attackerPlayer, out PlayerState defenderPlayer, out CardInstance attacker, out CardInstance blocker)
     {
         var game = NewStartedGame(out attackerPlayer, out defenderPlayer);
-        AdvanceToMain(game); attacker = attackerPlayer.hand.Peek(); blocker = defenderPlayer.hand.Peek();
-        Check(attackerPlayer.addBiomass(10) && game.PlayCard(attackerPlayer, attacker, BiomeType.Tundra), "Combat setup should play attacker.");
+        AdvanceToMain(game); attacker = attackerPlayer.Hand.Peek(); blocker = defenderPlayer.Hand.Peek();
+        Check(attackerPlayer.AddBiomass(10) && game.PlayCard(attackerPlayer, attacker, BiomeType.Tundra), "Combat setup should play attacker.");
         AdvanceToCombat(game); EndEmptyCombatTurn(game); AdvanceToMain(game);
-        Check(defenderPlayer.addBiomass(10) && game.PlayCard(defenderPlayer, blocker, BiomeType.Tundra), "Combat setup should play blocker.");
-        Check(blocker.untapCard(), "Combat setup should untap the blocker before the focused combat.");
+        Check(defenderPlayer.AddBiomass(10) && game.PlayCard(defenderPlayer, blocker, BiomeType.Tundra), "Combat setup should play blocker.");
+        Check(blocker.UntapCard(), "Combat setup should untap the blocker before the focused combat.");
         AdvanceToCombat(game); EndEmptyCombatTurn(game); AdvanceToMain(game); AdvanceToCombat(game); return game;
     }
 

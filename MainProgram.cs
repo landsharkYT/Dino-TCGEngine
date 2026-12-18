@@ -25,10 +25,10 @@
 
         Console.WriteLine("Game started.");
         Console.WriteLine(
-            $"Player 1 hand: {playerOne.hand.size()} cards"
+            $"Player 1 hand: {playerOne.Hand.Size()} cards"
         );
         Console.WriteLine(
-            $"Player 2 hand: {playerTwo.hand.size()} cards"
+            $"Player 2 hand: {playerTwo.Hand.Size()} cards"
         );
         Console.WriteLine($"Turn: {game.GetTurnCount}");
         Console.WriteLine($"Phase: {game.GetCurrentPhase}");
@@ -37,7 +37,7 @@
     private static Deck CreateTestDeck(
         CardInstanceIDGenerator idGenerator)
     {
-        Deck deck = new Deck();
+        Deck Deck = new Deck();
 
         DinoCardData data = new DinoCardData(
             "Testosaurus",
@@ -60,9 +60,9 @@
                 idGenerator.GetNextID()
             );
 
-            deck.push(card);
+            Deck.Push(card);
         }
 
-        return deck;
+        return Deck;
     }
 }

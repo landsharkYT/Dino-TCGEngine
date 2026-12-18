@@ -40,7 +40,7 @@ internal static partial class SmokeTests
         {
             nullBoardRejected = true;
         }
-        Check(nullBoardRejected, "CombatResolver should reject a null BoardState with ArgumentNullException.");
+        Check(nullBoardRejected, "CombatResolver should reject a null boardState with ArgumentNullException.");
 
         var resolver = new CombatResolver(new BoardState());
         var state = new CombatState();
@@ -48,24 +48,24 @@ internal static partial class SmokeTests
         var nullDefenderRejected = false;
         try
         {
-            _ = resolver.ResolveCombatAttacks(null!, state);
+            _ = resolver.ResolveFirstCombatHit(null!, state);
         }
         catch (ArgumentNullException)
         {
             nullDefenderRejected = true;
         }
-        Check(nullDefenderRejected, "ResolveCombatAttacks should reject a null defender with ArgumentNullException.");
+        Check(nullDefenderRejected, "ResolveFirstCombatHit should reject a null defender with ArgumentNullException.");
 
         var nullCombatStateRejected = false;
         try
         {
-            _ = resolver.ResolveCombatAttacks(player, null!);
+            _ = resolver.ResolveFirstCombatHit(player, null!);
         }
         catch (ArgumentNullException)
         {
             nullCombatStateRejected = true;
         }
-        Check(nullCombatStateRejected, "ResolveCombatAttacks should reject a null CombatState with ArgumentNullException.");
+        Check(nullCombatStateRejected, "ResolveFirstCombatHit should reject a null CombatState with ArgumentNullException.");
     }
 
     private static void FinishBlockerDeclarationLifecycleSmoke()
@@ -90,7 +90,7 @@ internal static partial class SmokeTests
         var secondPlayer = new PlayerState(DeckWithCards(60, 200));
         var game = new GameInstance(firstPlayer, secondPlayer);
         Check(game.StartGame(), "The game should start before the ended-state check.");
-        Check(firstPlayer.setHealth(0), "The first player should be made lethal for the ended-state check.");
+        Check(firstPlayer.SetHealth(0), "The first player should be made lethal for the ended-state check.");
         Check(!game.AdvancePhase() && game.GetCurrentGameStatus == GameInstance.GameStatus.won, "A lethal player should end the game.");
         Check(!game.FinishBlockerDeclaration(), "FinishBlockerDeclaration should reject an ended game.");
     }
@@ -108,11 +108,11 @@ internal static partial class SmokeTests
     private static void CardZoneConstantsSmoke()
     {
         Check(CardZones.Tarpits == "tarpits", "CardZones.Tarpits should equal tarpits.");
-        Check(CardZones.isValidZone(CardZones.Tarpits), "CardZones.Tarpits should remain a valid zone.");
+        Check(CardZones.IsValidZone(CardZones.Tarpits), "CardZones.tarpits should remain a valid Zone.");
 
         var inPlayField = typeof(CardZones).GetField("InPlay", BindingFlags.Public | BindingFlags.Static);
         Check(inPlayField != null, "CardZones should expose an InPlay constant.");
         Check((string?)inPlayField?.GetRawConstantValue() == "inplay", "CardZones.InPlay should equal inplay.");
-        Check(CardZones.isValidZone("inplay"), "CardZones.InPlay should remain a valid zone.");
+        Check(CardZones.IsValidZone("inplay"), "CardZones.InPlay should remain a valid Zone.");
     }
 }

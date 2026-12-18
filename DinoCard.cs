@@ -1,10 +1,22 @@
-public sealed record DinoCardData(string name, int cardID, int biomassCost, int maxHealth, int attack, int maxDefense, int size, int abilityID, int speciesID, List<string> traits, List<KeywordType> Keywords) : cardData(name, cardID, biomassCost, abilityID, CardType.Dino)
+public sealed record DinoCardData : cardData
 {
-    public int maxHealth { get; init; } = maxHealth;
-    public int attack { get; init; } = attack;
-    public int maxDefense { get; init; } = maxDefense;
-    public int size { get; init; } = size;
-    public int speciesID { get; init; } = speciesID;
-    public List<string> traits { get; init; } = new List<string>(traits);
-    public List<KeywordType> Keywords { get; init; } = new List<KeywordType>(Keywords);
+    public DinoCardData(string name, int cardId, int biomassCost, int maxHealth, int attack, int maxDefense, int size, int abilityId, int speciesId, List<string> traits, List<KeywordType> keywords)
+        : base(name, cardId, biomassCost, abilityId, CardType.Dino)
+    {
+        MaxHealth = maxHealth;
+        Attack = attack;
+        MaxDefense = maxDefense;
+        Size = size;
+        SpeciesID = speciesId;
+        Traits = new List<string>(traits);
+        Keywords = new List<KeywordType>(keywords);
+    }
+
+    public int MaxHealth { get; init; }
+    public int Attack { get; init; }
+    public int MaxDefense { get; init; }
+    public int Size { get; init; }
+    public int SpeciesID { get; init; }
+    public List<string> Traits { get; init; }
+    public List<KeywordType> Keywords { get; init; }
 }

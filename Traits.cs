@@ -16,7 +16,7 @@ public static class Traits
         Aquatic,
         Flying
     };
-    public static bool isValidTrait(String trait)
+    public static bool IsValidTrait(String trait)
     {
         trait = trait.ToLower();
         return AllTraits.Contains(trait);

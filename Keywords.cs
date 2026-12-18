@@ -92,7 +92,7 @@ public static class Keywords
         Venomous
     };
 
-    public static bool isValidKeyword(String keyword)
+    public static bool IsValidKeyword(String keyword)
     {
         keyword = keyword.ToLower();
         return AllKeywords.Contains(new KeywordType(keyword, 1));

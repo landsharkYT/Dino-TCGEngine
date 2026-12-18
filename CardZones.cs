@@ -12,7 +12,7 @@ public static class CardZones
         "biomass"
     };
 
-    public static bool isValidZone(string zone)
+    public static bool IsValidZone(string zone)
     {
         zone = zone.ToLower();
         return AllZones.Contains(zone);

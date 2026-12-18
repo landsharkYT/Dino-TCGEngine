@@ -6,9 +6,9 @@ public static class Counters
         Poison,
         Bleed
     };
-    public static bool isValidCounter(CounterType counter)
+    public static bool IsValidCounter(CounterType counter)
     {
-        counter = new CounterType(counter.name.ToLower(), counter.amount);
+        counter = new CounterType(counter.Name.ToLower(), counter.Amount);
         return AllCounters.Contains(counter);
     }
 }

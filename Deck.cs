@@ -1,114 +1,114 @@
-// Top of deck is count/size - 1
+// Top of Deck is count/Size - 1
 public class Deck
 {
-    List<CardInstance> deck = new List<CardInstance>();
+    private List<CardInstance> _cards = new List<CardInstance>();
     public Deck(CardInstance card)
     {
-        deck.Add(card);
+        _cards.Add(card);
     }
 
     public Deck(){}
 
-    public bool push(CardInstance card)
+    public bool Push(CardInstance card)
     {
         if(card == null)
         {
             return false;
         }
-        deck.Add(card);
+        _cards.Add(card);
         return true;
     }
 
-    public CardInstance pop()
+    public CardInstance Pop()
     {
-        if(deck.Count == 0)
+        if(_cards.Count == 0)
         {
             throw new InvalidOperationException("Cannot pop from empty deck");
         }
-        int topIndex = deck.Count - 1;
-        CardInstance card = deck[topIndex];
-        deck.RemoveAt(topIndex);
+        int topIndex = _cards.Count - 1;
+        CardInstance card = _cards[topIndex];
+        _cards.RemoveAt(topIndex);
         return card;
     }
 
     public CardInstance Peek()
     {
-        if(deck.Count == 0)
+        if(_cards.Count == 0)
         {
             throw new InvalidOperationException("Cannot peek from empty deck");
         }
-        return deck[deck.Count - 1];
+        return _cards[_cards.Count - 1];
     }
 
-    public int size()
+    public int Size()
     {
-        return deck.Count;
+        return _cards.Count;
     }
     //Fisher Yates
 
     public bool Shuffle(Random random)
     {
-        for(int i = deck.Count - 1; i > 0; i--)
+        for(int i = _cards.Count - 1; i > 0; i--)
         {
             int randomIndex = random.Next(i + 1);
-            CardInstance temp = deck[i];
-            deck[i] = deck[randomIndex];
-            deck[randomIndex] = temp;
+            CardInstance temp = _cards[i];
+            _cards[i] = _cards[randomIndex];
+            _cards[randomIndex] = temp;
         }
         return true;
     }
     
-    public CardInstance drawFromBottom()
+    public CardInstance DrawFromBottom()
     {
-        if(deck.Count == 0)
+        if(_cards.Count == 0)
         {
             throw new InvalidOperationException("Cannot draw from empty deck");
         }
-        CardInstance card = deck[0];
-        deck.RemoveAt(0);
+        CardInstance card = _cards[0];
+        _cards.RemoveAt(0);
         return card;
     }
 
-    public CardInstance drawFromRandom( Random random)
+    public CardInstance DrawFromRandom( Random random)
     {
-        if(deck.Count == 0)
+        if(_cards.Count == 0)
         {
             throw new InvalidOperationException("Cannot draw from empty deck");
         }
-        int randomIndex = random.Next(deck.Count);
-        CardInstance card = deck[randomIndex];
-        deck.RemoveAt(randomIndex);
+        int randomIndex = random.Next(_cards.Count);
+        CardInstance card = _cards[randomIndex];
+        _cards.RemoveAt(randomIndex);
         return card;
     }
 
     public void FlipDeck()
     {
-        deck.Reverse();
+        _cards.Reverse();
     }
 
     public CardInstance? SearchCard(Predicate<CardInstance> matches)
     {
-        return deck.Find(matches);
+        return _cards.Find(matches);
     }
 
     public CardInstance? SearchAndRemove(
     Predicate<CardInstance> matches)
     {
-    int index = deck.FindIndex(matches);
+    int index = _cards.FindIndex(matches);
 
     if (index == -1)
     {
         return null;
     }
 
-    CardInstance card = deck[index];
-    deck.RemoveAt(index);
+    CardInstance card = _cards[index];
+    _cards.RemoveAt(index);
     return card;
     }
 
-    public bool remove(CardInstance card)
+    public bool Remove(CardInstance card)
     {
-        return deck.Remove(card);
+        return _cards.Remove(card);
     }
 
 }

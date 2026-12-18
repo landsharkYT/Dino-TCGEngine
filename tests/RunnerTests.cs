@@ -6,9 +6,9 @@ internal static partial class SmokeTests
         AdvanceToMain(game);
         var runner = Instance(400, keywords: new List<KeywordType> { Keywords.Runner });
         runner.SendToHand();
-        active.hand.push(runner);
-        Check(active.addBiomass(10) && game.PlayCard(active, runner, BiomeType.Tundra) &&
-            runner.untapCard(),
+        active.Hand.Push(runner);
+        Check(active.AddBiomass(10) && game.PlayCard(active, runner, BiomeType.Tundra) &&
+            runner.UntapCard(),
             "The active player's Runner should enter play and be untapped for the action tests.");
 
         Check(game.UseRunner(active, runner, BiomeType.Wetlands),
@@ -16,7 +16,7 @@ internal static partial class SmokeTests
         Check(runner.GetCurrentBiome() == BiomeType.Wetlands && runner.IsTapped(),
             "GameInstance Runner use should migrate and tap the Runner.");
         Check(active.GetCurrentBiomass() == 8,
-            "Using Runner should not spend additional Biomass beyond the card's play cost.");
+            "Using Runner should not spend additional biomass beyond the card's play cost.");
         Check(!game.UseRunner(active, runner, BiomeType.Plains),
             "The same Runner should not be usable twice in one turn.");
         Check(runner.GetCurrentBiome() == BiomeType.Wetlands,
@@ -28,9 +28,9 @@ internal static partial class SmokeTests
         AdvanceToMain(outsideMainGame);
         var outsideMainRunner = Instance(401, keywords: new List<KeywordType> { Keywords.Runner });
         outsideMainRunner.SendToHand();
-        outsideMainPlayer.hand.push(outsideMainRunner);
-        Check(outsideMainPlayer.addBiomass(10) && outsideMainGame.PlayCard(outsideMainPlayer, outsideMainRunner, BiomeType.Tundra) &&
-            outsideMainRunner.untapCard() && outsideMainGame.AdvancePhase(),
+        outsideMainPlayer.Hand.Push(outsideMainRunner);
+        Check(outsideMainPlayer.AddBiomass(10) && outsideMainGame.PlayCard(outsideMainPlayer, outsideMainRunner, BiomeType.Tundra) &&
+            outsideMainRunner.UntapCard() && outsideMainGame.AdvancePhase(),
             "The Runner should be prepared before leaving Main.");
         Check(!outsideMainGame.UseRunner(outsideMainPlayer, outsideMainRunner, BiomeType.Wetlands),
             "Runner should be rejected outside Main.");
@@ -39,9 +39,9 @@ internal static partial class SmokeTests
         AdvanceToMain(normalMigrationGame);
         var normalRunner = Instance(402, keywords: new List<KeywordType> { Keywords.Runner });
         normalRunner.SendToHand();
-        normalPlayer.hand.push(normalRunner);
-        Check(normalPlayer.addBiomass(10) && normalMigrationGame.PlayCard(normalPlayer, normalRunner, BiomeType.Tundra) &&
-            normalRunner.untapCard() && normalMigrationGame.MigrateCard(normalPlayer, normalRunner, BiomeType.Wetlands),
+        normalPlayer.Hand.Push(normalRunner);
+        Check(normalPlayer.AddBiomass(10) && normalMigrationGame.PlayCard(normalPlayer, normalRunner, BiomeType.Tundra) &&
+            normalRunner.UntapCard() && normalMigrationGame.MigrateCard(normalPlayer, normalRunner, BiomeType.Wetlands),
             "Normal migration should move the Runner first.");
         Check(normalMigrationGame.UseRunner(normalPlayer, normalRunner, BiomeType.Plains),
             "Runner should work after normal migration under the independent-use interpretation.");
@@ -56,12 +56,12 @@ internal static partial class SmokeTests
         var opponent = new PlayerState(new Deck());
         var runner = Instance(410, keywords: new List<KeywordType> { Keywords.Runner });
 
-        Check(board.AddCardToBoard(controller, runner, BiomeType.Tundra) && runner.untapCard(),
-            "The BoardState Runner should enter play under its controller.");
+        Check(board.AddCardToBoard(controller, runner, BiomeType.Tundra) && runner.UntapCard(),
+            "The boardState Runner should enter play under its controller.");
         Check(board.MigrateWithRunner(controller, runner, BiomeType.Wetlands),
-            "The controller should be able to use Runner through BoardState.");
+            "The controller should be able to use Runner through boardState.");
         Check(runner.GetCurrentBiome() == BiomeType.Wetlands,
-            "A successful BoardState Runner migration should change biome.");
+            "A successful boardState Runner migration should change biome.");
 
         Check(runner.ResetForTurn() &&
             !board.MigrateWithRunner(opponent, runner, BiomeType.Plains),
@@ -70,17 +70,17 @@ internal static partial class SmokeTests
             "An opponent's rejected Runner use should not change biome.");
 
         var unregisteredRunner = Instance(411, keywords: new List<KeywordType> { Keywords.Runner });
-        Check(unregisteredRunner.DinoEnterPlay(BiomeType.Tundra) && unregisteredRunner.untapCard() &&
+        Check(unregisteredRunner.DinoEnterPlay(BiomeType.Tundra) && unregisteredRunner.UntapCard() &&
             !board.MigrateWithRunner(controller, unregisteredRunner, BiomeType.Wetlands),
             "A Runner that is not on the board should be rejected.");
         Check(unregisteredRunner.GetCurrentBiome() == BiomeType.Tundra,
             "An unregistered Runner rejection should preserve biome.");
 
         var failedRunner = Instance(412, keywords: new List<KeywordType> { Keywords.Runner });
-        Check(board.AddCardToBoard(controller, failedRunner, BiomeType.Tundra) && failedRunner.untapCard() &&
+        Check(board.AddCardToBoard(controller, failedRunner, BiomeType.Tundra) && failedRunner.UntapCard() &&
             !board.MigrateWithRunner(controller, failedRunner, BiomeType.Plains),
-            "BoardState should reject a non-adjacent Runner destination.");
+            "boardState should reject a non-adjacent Runner destination.");
         Check(failedRunner.GetCurrentBiome() == BiomeType.Tundra && !failedRunner.IsTapped(),
-            "A failed BoardState Runner migration should preserve biome and tap state.");
+            "A failed boardState Runner migration should preserve biome and tap state.");
     }
 }

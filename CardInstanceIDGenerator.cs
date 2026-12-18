@@ -1,8 +1,8 @@
 public class CardInstanceIDGenerator
 {
-    private long nextID = 1;
+    private long _nextID = 1;
     public long GetNextID()
     {
-        return nextID++;
+        return _nextID++;
     }
 }

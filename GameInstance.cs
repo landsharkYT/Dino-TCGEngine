@@ -1,16 +1,16 @@
 public class GameInstance
 {
-    private GameStatus status;
-    private PlayerState? activePlayer; // make this nullable
-    private Random random = new Random();
-    private int TurnCount;
-    private GamePhases CurrentPhase;
-    private PlayerState Player1;
-    private PlayerState Player2;
-    private BoardState board;
-    private PlayerState? winningPlayer;
-    private CombatState combatState;
-    private CombatResolver combatResolver;
+    private GameStatus _status;
+    private PlayerState? _activePlayer; // make this nullable
+    private Random _random = new Random();
+    private int _turnCount;
+    private GamePhases _currentPhase;
+    private PlayerState _player1;
+    private PlayerState _player2;
+    private BoardState _board;
+    private PlayerState? _winningPlayer;
+    private CombatState _combatState;
+    private CombatResolver _combatResolver;
     public enum GamePhases
     {
         Untap, Upkeep, Draw, Main, Combat, End, Cleanup
@@ -30,28 +30,28 @@ public class GameInstance
     {
         ArgumentNullException.ThrowIfNull(p1);
         ArgumentNullException.ThrowIfNull(p2);
-        this.Player1 = p1;
-        this.Player2 = p2;
-        TurnCount = 0;
-        board = new BoardState();
-        combatResolver = new CombatResolver(board);
-        CurrentPhase = GamePhases.Untap;
-        status = GameStatus.setup;
-        combatState = new CombatState();
+        this._player1 = p1;
+        this._player2 = p2;
+        _turnCount = 0;
+        _board = new BoardState();
+        _combatResolver = new CombatResolver(_board);
+        _currentPhase = GamePhases.Untap;
+        _status = GameStatus.setup;
+        _combatState = new CombatState();
     }
 
-    public GamePhases GetCurrentPhase => CurrentPhase;
-    public GameStatus GetCurrentGameStatus => status;
-    public int GetTurnCount => TurnCount;
-    public PlayerState? GetPlayerState => activePlayer;
+    public GamePhases GetCurrentPhase => _currentPhase;
+    public GameStatus GetCurrentGameStatus => _status;
+    public int GetTurnCount => _turnCount;
+    public PlayerState? GetPlayerState => _activePlayer;
 
-    private bool drawToHandHelper(PlayerState player, int num)
+    private bool DrawToHandHelper(PlayerState player, int num)
     {
         if(player == null || num < 0)
         {
             return false;
         }
-        num -= player.hand.size();
+        num -= player.Hand.Size();
         if (num <= 0)
         {
             return true;
@@ -61,79 +61,104 @@ public class GameInstance
 
     public bool ControlsCard(PlayerState player, CardInstance card)
     {
-        return board.GetController(card) == player;
+        return _board.GetController(card) == player;
+    }
+
+    private bool CanUseDinosaurAbility(PlayerState player, CardInstance source)
+    {
+        if(_status != GameStatus.active)
+        {
+            return false;
+        }
+        if(player == null || source == null)
+        {
+            return false;
+        }
+        if(_activePlayer != player)
+        {
+            return false;
+        }
+        if(!ControlsCard(player, source))
+        {
+            return false;
+        }
+        if(_currentPhase == GamePhases.Main)
+        {
+            return true;
+        }
+        return false;
     }
 
     private bool FlipCoin(Random random) => random.Next(2) == 0;
 
-    private PlayerState? getNonActivePlayer()
+    private PlayerState? GetNonActivePlayer()
     {
-        if(Player1 == activePlayer)
+        if(_player1 == _activePlayer)
         {
-            return Player2;
+            return _player2;
         }
-        if(Player2 == activePlayer)
+        if(_player2 == _activePlayer)
         {
-            return Player1;
+            return _player1;
         }
         return null;
     }
 
     public bool StartGame()
     {
-        if(status != GameStatus.setup)
+        if(_status != GameStatus.setup)
         {
             return false;
         }
-        if (Player1.deck.size() != 60 || Player2.deck.size() != 60)
+        if (_player1.Deck.Size() != 60 || _player2.Deck.Size() != 60)
         {
             return false;
         }
-        if (FlipCoin(random))
+        if (FlipCoin(_random))
         {
-            activePlayer = Player1;
+            _activePlayer = _player1;
         }
         else
         {
-            activePlayer = Player2;
+            _activePlayer = _player2;
         }
-        Player1.deck.Shuffle(random);
-        Player2.deck.Shuffle(random);
-        if (!drawToHandHelper(Player1, 7))
+        _player1.Deck.Shuffle(_random);
+        _player2.Deck.Shuffle(_random);
+        if (!DrawToHandHelper(_player1, 7))
         {
             return false;
         }
 
-        if (!drawToHandHelper(Player2, 7))
+        if (!DrawToHandHelper(_player2, 7))
         {
             return false;
         }
-        status = GameStatus.active;
-        TurnCount = 1;
+        _status = GameStatus.active;
+        _turnCount = 1;
         return true;
 
     }
     private bool DrawCard()
     {
-        if(status != GameStatus.active)
+        if(_status != GameStatus.active)
         {
             return false;
         }
-        if(activePlayer == null)
+        if(_activePlayer == null)
         {
             return false;
         }
-        if(CurrentPhase != GamePhases.Draw)
+        if(_currentPhase != GamePhases.Draw)
         {
             return false;
         }
-        if(TurnCount == 1) // First player skips the draw phase of their first turn.
+        if(_turnCount == 1) // First player skips the draw phase of their first turn.
         {
             return true;
         }
-        if (!activePlayer.DrawCard())
+        if (!_activePlayer.DrawCard())
         {
-            PlayerState? winner = getNonActivePlayer();
+            PlayerState? winner = GetNonActivePlayer();
             if(winner == null)
             {
                 return false;
@@ -145,54 +170,54 @@ public class GameInstance
     }
     public bool AdvancePhase()
     {
-        if(status != GameStatus.active)
+        if(_status != GameStatus.active)
         {
             return false;
         }
-        switch (CurrentPhase)
+        switch (_currentPhase)
         {
             case GamePhases.Untap:
-                if(activePlayer == null)
+                if(_activePlayer == null)
                 {
                     return false;
                 }
-                board.ResolveUntap(activePlayer);
-                CurrentPhase = GamePhases.Upkeep;
+                _board.ResolveUntap(_activePlayer);
+                _currentPhase = GamePhases.Upkeep;
                 break;
             case GamePhases.Upkeep:
-                if(activePlayer == null)
+                if(_activePlayer == null)
                 {
                     return false;
                 }
-                board.ResolveUpkeep(activePlayer);
-                board.CollectCardsSentToTarpits();
-                CurrentPhase = GamePhases.Draw;
+                _board.ResolveUpkeep(_activePlayer);
+                _board.CollectCardsSentToTarpits();
+                _currentPhase = GamePhases.Draw;
                 break;
             case GamePhases.Draw:
                 if (!DrawCard())
                 {
                     return false;
                 }
-                CurrentPhase = GamePhases.Main;
-                if(activePlayer == null)
+                _currentPhase = GamePhases.Main;
+                if(_activePlayer == null)
                 {
                     return false;
                 }
-                board.ResolveFeeder(activePlayer);
+                _board.ResolveFeeder(_activePlayer);
                 break;
             case GamePhases.Main:
-                CurrentPhase = GamePhases.Combat;
-                combatState.BeginCombat();
+                _currentPhase = GamePhases.Combat;
+                _combatState.BeginCombat();
                 break;
             case GamePhases.Combat:
-            if(combatState.Step != CombatStep.None)
+            if(_combatState.Step != CombatStep.None)
                 {
                     return false;
                 }
-                CurrentPhase = GamePhases.End;
+                _currentPhase = GamePhases.End;
                 break;
             case GamePhases.End:
-                CurrentPhase = GamePhases.Cleanup;
+                _currentPhase = GamePhases.Cleanup;
                 break;
             case GamePhases.Cleanup:
                 return EndTurn();
@@ -200,7 +225,7 @@ public class GameInstance
                 return false;
         }
         CheckWinCondition();
-        if(status != GameStatus.active)
+        if(_status != GameStatus.active)
         {
             return false;
         }
@@ -208,34 +233,34 @@ public class GameInstance
     }
     private bool EndTurn()
     {
-        if(status != GameStatus.active)
+        if(_status != GameStatus.active)
         {
             return false;
         }
-        if(activePlayer == null)
+        if(_activePlayer == null)
         {
             return false;
         }
-        activePlayer.ResetTurnState();
-        if (activePlayer == Player1)
+        _activePlayer.ResetTurnState();
+        if (_activePlayer == _player1)
         {
-            activePlayer = Player2;
+            _activePlayer = _player2;
         }
         else
         {
-            activePlayer = Player1;
+            _activePlayer = _player1;
         }
-        TurnCount++;
-        CurrentPhase = GamePhases.Untap;
+        _turnCount++;
+        _currentPhase = GamePhases.Untap;
         return true;    
     }
     public bool PlayCard(PlayerState player, CardInstance card, BiomeType biome)
     {
-        if(status != GameStatus.active)
+        if(_status != GameStatus.active)
         {
             return false;
         }
-        if(CurrentPhase != GamePhases.Main)
+        if(_currentPhase != GamePhases.Main)
         {
             return false;
         }
@@ -243,28 +268,28 @@ public class GameInstance
         {
             return false;
         }
-        if(activePlayer != player)
+        if(_activePlayer != player)
         {
             return false;
         }
-        if (!Biome.isPlayableBiome(biome))
+        if (!global::Biome.IsPlayableBiome(biome))
         {
             return false;
         }
-        if (!player.hand.remove(card))
+        if (!player.Hand.Remove(card))
         {
             return false;
         }
         int cost = card.GetCurrentBiomassCost();
-        if (!player.spendBiomass(cost))
+        if (!player.SpendBiomass(cost))
         {
-            player.hand.push(card);
+            player.Hand.Push(card);
             return false;
         }
-        if(!board.AddCardToBoard(player, card, biome))
+        if(!_board.AddCardToBoard(player, card, biome))
         {
-            player.addBiomass(cost);
-            player.hand.push(card);
+            player.AddBiomass(cost);
+            player.Hand.Push(card);
             return false;
         }
         CheckWinCondition();
@@ -272,11 +297,11 @@ public class GameInstance
     }
     public bool MigrateCard(PlayerState player, CardInstance card, BiomeType destination)
     {
-        if(status != GameStatus.active)
+        if(_status != GameStatus.active)
         {
             return false;
         }
-        if(CurrentPhase != GamePhases.Main)
+        if(_currentPhase != GamePhases.Main)
         {
             return false;
         }
@@ -284,7 +309,7 @@ public class GameInstance
         {
             return false;
         }
-        if(activePlayer != player)
+        if(_activePlayer != player)
         {
             return false;
         }
@@ -292,13 +317,13 @@ public class GameInstance
         {
             return false;
         }
-        if (!player.spendBiomass(1))
+        if (!player.SpendBiomass(1))
         {
             return false;
         }
-        if(!board.MigrateCard(card, destination))
+        if(!_board.MigrateCard(card, destination))
         {
-            player.addBiomass(1);
+            player.AddBiomass(1);
             return false;
         }
         CheckWinCondition();
@@ -307,11 +332,11 @@ public class GameInstance
 
     public bool BiomassCard(PlayerState player, CardInstance card)
     {
-        if(status != GameStatus.active)
+        if(_status != GameStatus.active)
         {
             return false;
         }
-        if(CurrentPhase != GamePhases.Main)
+        if(_currentPhase != GamePhases.Main)
         {
             return false;
         }
@@ -319,32 +344,32 @@ public class GameInstance
         {
             return false;
         }
-        if(activePlayer != player)
+        if(_activePlayer != player)
         {
             return false;
         }
-        return player.addCardToBiomass(card);
+        return player.AddCardToBiomass(card);
     }
     private bool CheckWinCondition()
     {
-        bool playerOneLost = Player1.getHealth() <= 0;
-        bool playerTwoLost = Player2.getHealth() <= 0;
+        bool playerOneLost = _player1.GetHealth() <= 0;
+        bool playerTwoLost = _player2.GetHealth() <= 0;
         if(playerOneLost && playerTwoLost)
         {
-            status = GameStatus.draw;
-            winningPlayer = null;
+            _status = GameStatus.draw;
+            _winningPlayer = null;
             return true;
         }
         if (playerOneLost)
         {
-            status = GameStatus.won;
-            winningPlayer = Player2;
+            _status = GameStatus.won;
+            _winningPlayer = _player2;
             return true;
         }
         if (playerTwoLost)
         {
-            status = GameStatus.won;
-            winningPlayer = Player1;
+            _status = GameStatus.won;
+            _winningPlayer = _player1;
             return true;
         }
         return false;
@@ -352,13 +377,13 @@ public class GameInstance
 
     public PlayerState? GetWinningPlayer()
     {
-        return winningPlayer;
+        return _winningPlayer;
     }
 
     private void SetWinner(PlayerState winner)
     {
-        winningPlayer = winner;
-        status = GameStatus.won;
+        _winningPlayer = winner;
+        _status = GameStatus.won;
     }
 
     public GameStatus GetResultFor(PlayerState player)
@@ -367,76 +392,76 @@ public class GameInstance
         {
             throw new ArgumentNullException(nameof(player));
         }
-        if(player != Player1 && player != Player2)
+        if(player != _player1 && player != _player2)
         {
             throw new ArgumentException("This player does not belong to this game.", nameof(player));
         }
-        if(status == GameStatus.draw)
+        if(_status == GameStatus.draw)
         {
             return GameStatus.draw;
         }
-        if(status == GameStatus.won)
+        if(_status == GameStatus.won)
         {
-            if(winningPlayer == player)
+            if(_winningPlayer == player)
             {
                 return GameStatus.won;
             }
             return GameStatus.lost;
         }
-        return status;
+        return _status;
     }
 
     public PlayerState? GetActivePlayer()
     {
-        return activePlayer;
+        return _activePlayer;
     }
 
     public bool DeclareAttackers(PlayerState player, List<CardInstance> selectedAttackers)
     {
-        if(status != GameStatus.active)
+        if(_status != GameStatus.active)
         {
             return false;
         }
-        if(CurrentPhase != GamePhases.Combat || combatState.Step != CombatStep.DeclareAttackers)
+        if(_currentPhase != GamePhases.Combat || _combatState.Step != CombatStep.DeclareAttackers)
         {
             return false;
         }
-        return combatResolver.DeclareAttackers(player, selectedAttackers, activePlayer, combatState);
+        return _combatResolver.DeclareAttackers(player, selectedAttackers, _activePlayer, _combatState);
     }
 
     public bool DeclareBlocker(PlayerState defender, CardInstance attacker, CardInstance blocker)
     {
-        if(status != GameStatus.active)
+        if(_status != GameStatus.active)
         {
             return false;
         }
-        if(CurrentPhase != GamePhases.Combat || combatState.Step != CombatStep.DeclareBlockers)
+        if(_currentPhase != GamePhases.Combat || _combatState.Step != CombatStep.DeclareBlockers)
         {
             return false;
         }
-        return combatResolver.DeclareBlocker(defender, getNonActivePlayer(), activePlayer, attacker, blocker, combatState);
+        return _combatResolver.DeclareBlocker(defender, GetNonActivePlayer(), _activePlayer, attacker, blocker, _combatState);
     }
 
     public bool FinishBlockerDeclaration()
     {
-        if(status != GameStatus.active)
+        if(_status != GameStatus.active)
         {
             return false;
         }
-        if(CurrentPhase != GamePhases.Combat || combatState.Step != CombatStep.DeclareBlockers)
+        if(_currentPhase != GamePhases.Combat || _combatState.Step != CombatStep.DeclareBlockers)
         {
             return false;
         }
-        return combatResolver.FinishBlockerDeclaration(combatState);
+        return _combatResolver.FinishBlockerDeclaration(_combatState);
     }
 
     private bool IsCombatReady()
     {
-        if(status != GameStatus.active)
+        if(_status != GameStatus.active)
         {
             return false;
         }
-        if(CurrentPhase != GamePhases.Combat || combatState.Step != CombatStep.Damage)
+        if(_currentPhase != GamePhases.Combat || _combatState.Step != CombatStep.Damage)
         {
             return false;
         }
@@ -446,35 +471,23 @@ public class GameInstance
 
     public bool UseRepair(PlayerState player, CardInstance source, CardInstance target)
     {
-        if(status != GameStatus.active)
+        if(target == null)
         {
             return false;
         }
-        if(CurrentPhase != GamePhases.Main)
+        if(!CanUseDinosaurAbility(player, source))
         {
             return false;
         }
-        if(player == null || source == null || target == null)
+        if (_board.GetController(target) != player)
         {
             return false;
         }
-        if(activePlayer != player)
+        if(!_board.IsCardInPlay(source) || !_board.CardsInPlay.Contains(target))
         {
             return false;
         }
-        if(!ControlsCard(player, source))
-        {
-            return false;
-        }
-        if (board.GetController(target) != player)
-        {
-            return false;
-        }
-        if(!board.cardsInPlay.Contains(source) || !board.cardsInPlay.Contains(target))
-        {
-            return false;
-        }
-        int repairLevel = source.GetKeywordLevel(Keywords.Repair.name);
+        int repairLevel = source.GetKeywordLevel(Keywords.Repair.Name);
         if(repairLevel <= 0)
         {
             return false;
@@ -488,31 +501,58 @@ public class GameInstance
 
     public bool UseRunner(PlayerState player, CardInstance card, BiomeType destination)
     {
-        if(status != GameStatus.active)
+        if(!CanUseDinosaurAbility(player, card))
         {
             return false;
         }
-        if(CurrentPhase != GamePhases.Main)
-        {
-            return false;
-        }
-        if(player == null || card == null)
-        {
-            return false;
-        }
-        if(activePlayer != player)
-        {
-            return false;
-        }
-        if(!ControlsCard(player, card))
-        {
-            return false;
-        }
-        if(!board.MigrateWithRunner(player, card, destination))
+        if(!_board.MigrateWithRunner(player, card, destination))
         {
             return false;
         }
         CheckWinCondition();
+        return true;
+    }
+
+    public bool UseScavenge(PlayerState player, CardInstance source, CardInstance target)
+    {
+        if (!CanUseDinosaurAbility(player, source))
+        {
+            return false;
+        }
+        if(target == null)
+        {
+            return false;
+        }
+        if (!_board.IsCardInPlay(source))
+        {
+            return false;
+        }
+        if (!source.HasKeyword(Keywords.Scavenge.Name))
+        {
+            return false;
+        }
+        if (source.HasUsedScavengeThisTurn())
+        {
+            return false;
+        }
+        // Find the chosen card in the player's Tarpits, Remove it, and return it; return null if it was not found.
+        CardInstance? removedCard = player.Tarpits.SearchAndRemove(card => card == target);
+        if(removedCard == null)
+        {
+            return false;
+        }
+        if (!removedCard.SendToExile())
+        {
+            player.Tarpits.Push(removedCard);
+            return false;
+        }
+        if (!source.Scavenge())
+        {
+            removedCard.SendToTarpits();
+            player.Tarpits.Push(removedCard);
+            return false;
+        }
+        player.Exile.Push(removedCard);
         return true;
     }
     public bool ResolveCombat()
@@ -521,18 +561,18 @@ public class GameInstance
         {
             return false;
         }
-        PlayerState? defender = getNonActivePlayer();
+        PlayerState? defender = GetNonActivePlayer();
         if(defender == null)
         {
             return false;
         }
-        List<(CardInstance source, CardInstance target, int damage)> firstHit = combatResolver.ResolveFirstCombatHit(defender, combatState);
-        combatResolver.ApplyPendingCombatDamage(firstHit, combatState);
-        board.CollectCardsSentToTarpits();
-        List<(CardInstance source, CardInstance target, int damage)> secondHit = combatResolver.ResolveSecondCombatHit(defender, combatState);
-        combatResolver.ApplyPendingCombatDamage(secondHit, combatState);
-        board.CollectCardsSentToTarpits();
-        combatState.Step = CombatStep.None;
+        List<(CardInstance source, CardInstance target, int damage)> firstHit = _combatResolver.ResolveFirstCombatHit(defender, _combatState);
+        _combatResolver.ApplyPendingCombatDamage(firstHit, _combatState);
+        _board.CollectCardsSentToTarpits();
+        List<(CardInstance source, CardInstance target, int damage)> secondHit = _combatResolver.ResolveSecondCombatHit(defender, _combatState);
+        _combatResolver.ApplyPendingCombatDamage(secondHit, _combatState);
+        _board.CollectCardsSentToTarpits();
+        _combatState.Step = CombatStep.None;
         CheckWinCondition();
         return true;
     }

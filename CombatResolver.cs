@@ -1,16 +1,21 @@
 public class CombatResolver
 {
-    private readonly BoardState board;
+    private readonly BoardState _board;
     public CombatResolver(BoardState board)
     {
         ArgumentNullException.ThrowIfNull(board);
-        this.board = board;
+        this._board = board;
     }
 
     public bool CanAttack(CardInstance attacker)
     {
-        if(attacker.hasTrait(Traits.Ectotherm) &&
-           attacker.GetCurrentBiome() == BiomeType.Tundra)
+        if (attacker == null)
+        {
+            return false;
+        }
+        bool isColdRestricted = attacker.HasTrait(Traits.Ectotherm) && _board.GetBiomeTemperature(attacker.GetCurrentBiome())  == BiomeTemperature.Cold;
+        bool ignoresCold = attacker.HasTrait(Traits.Endotherm);
+        if(isColdRestricted && !ignoresCold)
         {
             return false;
         }
@@ -47,11 +52,7 @@ public class CombatResolver
         {
             return false;
         }
-        if(!board.cardsInPlay.Contains(blocker) || !board.cardsInPlay.Contains(attacker))
-        {
-            return false;
-        }
-        if(activePlayer == null)
+        if(!_board.CardsInPlay.Contains(blocker) || !_board.CardsInPlay.Contains(attacker))
         {
             return false;
         }
@@ -59,11 +60,11 @@ public class CombatResolver
         {
             return false;
         }
-        if(board.GetController(attacker) != activePlayer)
+        if(_board.GetController(attacker) != activePlayer)
         {
             return false;
         }
-        if(board.GetController(blocker) == activePlayer)
+        if(_board.GetController(blocker) == activePlayer)
         {
             return false;
         }
@@ -76,15 +77,15 @@ public class CombatResolver
     
     private bool CanPassFlyingRestriction(CardInstance blocker, CardInstance attacker)
     {
-        if (!attacker.hasTrait(Traits.Flying))
+        if (!attacker.HasTrait(Traits.Flying))
         {
             return true;
         }
-        if (blocker.hasTrait(Traits.Flying))
+        if (blocker.HasTrait(Traits.Flying))
         {
             return true;
         }
-        if(blocker.hasKeyword(Keywords.Reach.name)){
+        if(blocker.HasKeyword(Keywords.Reach.Name)){
             return true;
         }
         return false;
@@ -93,17 +94,19 @@ public class CombatResolver
 
     private bool CanPassAquaticRestriction(CardInstance blocker, CardInstance attacker)
     {
-        if(attacker.GetCurrentBiome() != BiomeType.Wetlands)
+        BiomeType attackerBiome = attacker.GetCurrentBiome();
+        BiomeEnvironment attackerEnvironment = _board.GetBiomeEnvironment(attackerBiome);
+        if(!attackerEnvironment.AppliesAquaticCombatRestrictions)
         {
             return true;
         }
-        bool attackerIsAquatic = attacker.hasTrait(Traits.Aquatic);
-        bool blockerIsAquatic = blocker.hasTrait(Traits.Aquatic);
+        bool attackerIsAquatic = attacker.HasTrait(Traits.Aquatic);
+        bool blockerIsAquatic = blocker.HasTrait(Traits.Aquatic);
         if(attackerIsAquatic == blockerIsAquatic)
         {
             return true;
         }
-        if(attacker.hasKeyword(Keywords.Amphibious.name) || blocker.hasKeyword(Keywords.Amphibious.name))
+        if(attacker.HasKeyword(Keywords.Amphibious.Name) || blocker.HasKeyword(Keywords.Amphibious.Name))
         {
             return true;
         }
@@ -112,11 +115,16 @@ public class CombatResolver
 
     private bool CanPassApexRestriction(CardInstance blocker, CardInstance attacker)
     {
-        if (!attacker.hasKeyword(Keywords.Apex.name))
+        if (!attacker.HasKeyword(Keywords.Apex.Name))
         {
             return true;
         }
         return blocker.GetCurrentSize() >= attacker.GetCurrentSize();
+    }
+
+    private bool IsInPlay(CardInstance card)
+    {
+        return _board.IsCardInPlay(card);
     }
 
     public bool DeclareAttackers(PlayerState player, List<CardInstance> selectedAttackers, PlayerState? activePlayer, CombatState combatState)
@@ -139,15 +147,11 @@ public class CombatResolver
             {
                 return false;
             }
-            if (!board.cardsInPlay.Contains(attacker))
+            if (!_board.CardsInPlay.Contains(attacker))
             {
                 return false;
             }
-            if (!board.cardsInPlay.Contains(attacker))
-            {
-                return false;
-            }
-            if(board.GetController(attacker) != player)
+            if(_board.GetController(attacker) != player)
             {
                 return false;
             }
@@ -162,7 +166,7 @@ public class CombatResolver
         }
         foreach(CardInstance attacker in selectedAttackers)
         {
-            attacker.tapCard();
+            attacker.TapCard();
             combatState.Attackers.Add(attacker);
             combatState.Blockers[attacker] = new List<CardInstance>();
         }
@@ -184,7 +188,7 @@ public class CombatResolver
         {
             return false;
         }
-        if(board.GetController(blocker) != defender)
+        if(_board.GetController(blocker) != defender)
         {
             return false;
         }
@@ -196,42 +200,23 @@ public class CombatResolver
         {
             return false;
         }
-        if(combatState.Blockers[attacker].Count >= 1 && !attacker.hasKeyword(Keywords.Fearsome.name))
+        if(combatState.Blockers[attacker].Count >= 1 && !attacker.HasKeyword(Keywords.Fearsome.Name))
         {
             return false;
         }
         combatState.Blockers[attacker].Add(blocker);
-        blocker.tapCard();
+        blocker.TapCard();
         ResolveSpikedDamage(attacker, blocker);
         return true;
     }
 
-    public List<(CardInstance source, CardInstance target, int damage)> ResolveCombatAttacks(PlayerState defender, CombatState combatState)
-    {
-        ArgumentNullException.ThrowIfNull(defender);
-        ArgumentNullException.ThrowIfNull(combatState);
-        List<(CardInstance source, CardInstance target, int damage)> pendingDamage = new List<(CardInstance source, CardInstance target, int damage)>();
-        foreach(CardInstance attacker in combatState.Attackers)
-        {
-            List<CardInstance> assignedBlockers = combatState.Blockers[attacker];
-            if(assignedBlockers.Count == 0)
-            {
-                ResolveUnblockedAttack(defender, attacker);
-                continue;
-            }
-            ResolveBlockedAttack(defender, attacker, assignedBlockers, pendingDamage, combatState);
-        }
-        return pendingDamage;
-    }
-
     private void ResolveSpikedDamage(CardInstance attacker, CardInstance blocker)
     {
-        if (!blocker.hasKeyword(Keywords.Spiked.name))
+        if (!blocker.HasKeyword(Keywords.Spiked.Name))
         {
             return;
         }
-        attacker.ModifyCurrentHealth(-2, false);
-        board.CollectCardsSentToTarpits();
+        ApplyDamageAndResolveLethal(attacker, 2);
     }
 
     public bool FinishBlockerDeclaration(CombatState combatState)
@@ -246,7 +231,7 @@ public class CombatResolver
             {
                 return false;
             }
-            if(attacker.hasKeyword(Keywords.Fearsome.name) && blockers.Count < 2)
+            if(attacker.HasKeyword(Keywords.Fearsome.Name) && blockers.Count < 2)
             {
                 return false;
             }
@@ -257,12 +242,13 @@ public class CombatResolver
 
     public void ResolveUnblockedAttack(PlayerState defender, CardInstance attacker)
     {
-        defender.TakeDamage(attacker.GetCurrentAttack());
+        ResolveCombatPuncture(attacker);
+        defender.TakeDamage(_board.GetEffectiveAttack(attacker));
     }
 
     public void ResolveStampedeDamage(PlayerState defender, CardInstance attacker, int remainingAttack)
     {
-        if(attacker.hasKeyword(Keywords.Stampede.name) && remainingAttack > 0)
+        if(attacker.HasKeyword(Keywords.Stampede.Name) && remainingAttack > 0)
         {
             defender.TakeDamage(remainingAttack);
         }
@@ -270,7 +256,7 @@ public class CombatResolver
 
     private void ApplyCrushToBlockers(CardInstance attacker, List<CardInstance> assignedBlockers)
     {
-        int crushLevel = attacker.GetKeywordLevel(Keywords.Crush.name);
+        int crushLevel = attacker.GetKeywordLevel(Keywords.Crush.Name);
         if(crushLevel <= 0)
         {
             return;
@@ -281,22 +267,8 @@ public class CombatResolver
         }
     }
 
-    public void ResolveDamageAgainstBlocker(CardInstance attacker, CardInstance blocker, bool hasPuncture, ref int remainingAttack, List<(CardInstance source, CardInstance target, int damage)> pendingDamage, CombatState combatState)
+    private void LockDamageAssignments(CardInstance attacker, CardInstance blocker, int damageToBlocker, int damageToAttacker, CombatState combatState)
     {
-        int requiredAttack = blocker.GetCurrentHealth();
-        if (!hasPuncture)
-        {
-            requiredAttack += blocker.GetCurrentDefense();
-        }
-        int assignedAttack = Math.Min(remainingAttack, requiredAttack);
-        int damageToBlocker = assignedAttack;
-        if (!hasPuncture)
-        {
-            damageToBlocker -= blocker.GetCurrentDefense();
-        }
-        damageToBlocker = Math.Max(0,damageToBlocker);
-        int damageToAttacker = blocker.GetCurrentAttack() - attacker.GetCurrentDefense();
-        damageToAttacker = Math.Max(0, damageToAttacker);
         if(!combatState.LockedDamageAssignments.TryGetValue(attacker, out List<CombatDamageAssignment>? assignments))
         {
             assignments = new List<CombatDamageAssignment>();
@@ -304,6 +276,27 @@ public class CombatResolver
         }
         assignments.Add(new CombatDamageAssignment(attacker, blocker, damageToBlocker));
         assignments.Add(new CombatDamageAssignment(blocker, attacker, damageToAttacker));
+    }
+
+    public void ResolveDamageAgainstBlocker(CardInstance attacker, CardInstance blocker, bool hasPuncture, ref int remainingAttack, List<(CardInstance source, CardInstance target, int damage)> pendingDamage, CombatState combatState)
+    {
+        int requiredAttack = blocker.GetCurrentHealth();
+        int blockerDefense = _board.GetEffectiveDefense(blocker);
+        int attackerDefense = _board.GetEffectiveDefense(attacker);
+        if (!hasPuncture)
+        {
+            requiredAttack += blockerDefense;
+        }
+        int assignedAttack = Math.Min(remainingAttack, requiredAttack);
+        int damageToBlocker = assignedAttack;
+        if (!hasPuncture)
+        {
+            damageToBlocker -= blockerDefense;
+        }
+        damageToBlocker = Math.Max(0,damageToBlocker);
+        int damageToAttacker = _board.GetEffectiveAttack(blocker) - attackerDefense;
+        damageToAttacker = Math.Max(0, damageToAttacker);
+        LockDamageAssignments(attacker, blocker, damageToBlocker, damageToAttacker, combatState);
         pendingDamage.Add((attacker, blocker, GetDoubleStrikeHitDamage(damageToBlocker, HasDoubleStrike(attacker), false)));
         pendingDamage.Add((blocker, attacker, GetDoubleStrikeHitDamage(damageToAttacker,HasDoubleStrike(blocker), false)));
         remainingAttack -= assignedAttack;
@@ -311,12 +304,12 @@ public class CombatResolver
 
     public void ResolveBlockedAttack(PlayerState defender, CardInstance attacker, List<CardInstance> assignedBlockers, List<(CardInstance source, CardInstance target, int damage)> pendingDamage, CombatState combatState)
     {
-        if(attacker.GetCurrentZoneName() == CardZones.Tarpits)
+        if(attacker.IsInTarpits())
         {
             return;
         }
-        int remainingAttack = attacker.GetCurrentAttack();
-        bool hasPuncture = attacker.hasKeyword(Keywords.Puncture.name);
+        int remainingAttack = _board.GetEffectiveAttack(attacker);
+        bool hasPuncture = ResolveCombatPuncture(attacker);
         ApplyCrushToBlockers(attacker, assignedBlockers);
         foreach(CardInstance blocker in assignedBlockers)
         {
@@ -331,21 +324,29 @@ public class CombatResolver
 
     public bool ApplyCombatDamageEvent(CardInstance source, CardInstance target, int damage)
     {
-        int healthBefore = target.GetCurrentHealth();
-        if(!target.ModifyCurrentHealth(-damage, false))
+        if(source == null || target == null || damage <= 0)
         {
             return false;
+        }
+        int healthBefore = target.GetCurrentHealth();
+        if(!target.ModifyCurrentHealthWithoutDeathResolution(-damage, false))
+        {
+            return false;
+        }
+        if(target.GetCurrentHealth() <= 0)
+        {
+            _board.ResolveLethalCard(target, source);
         }
         return target.GetCurrentHealth() < healthBefore;
     }
 
     private void ResolveBleedTrigger(CardInstance source, CardInstance target, CombatState combatState)
     {
-        if(target.GetCurrentZoneName() != CardZones.InPlay)
+        if(!IsInPlay(target))
         {
             return;
         }
-        if(source.GetKeywordLevel("bleed" )<= 0)
+        if(source.GetKeywordLevel(Keywords.Bleed.Name)<= 0)
         {
             return;
         }
@@ -354,50 +355,50 @@ public class CombatResolver
         {
             return;
         }
-        if (target.hasCounter("bleed"))
+        if (target.HasCounter(Counters.Bleed.Name))
         {
             return;
         }
-        target.addCounter("bleed", 1);
+        target.AddCounter(Counters.Bleed.Name, 1);
     }
 
     private void ResolveVenomousTrigger(CardInstance source, CardInstance target)
     {
-        int venomousLevel = source.GetKeywordLevel(Keywords.Venomous.name);
+        int venomousLevel = source.GetKeywordLevel(Keywords.Venomous.Name);
         if(venomousLevel <= 0)
         {
             return;
         }
-        target.addCounter("poison", venomousLevel);
+        target.AddCounter(Counters.Poison.Name, venomousLevel);
     }
 
     private void ResolvePoisonousTrigger(CardInstance source, CardInstance target)
     {
-        int poisonousLevel = target.GetKeywordLevel(Keywords.Poisonous.name);
+        int poisonousLevel = target.GetKeywordLevel(Keywords.Poisonous.Name);
         if(poisonousLevel <= 0)
         {
             return;
         }
-        bool sourceIsCarnivore = source.hasTrait(Traits.Carnivore);
-        bool sourceIsOmnivore = source.hasTrait(Traits.Omnivore);
+        bool sourceIsCarnivore = source.HasTrait(Traits.Carnivore);
+        bool sourceIsOmnivore = source.HasTrait(Traits.Omnivore);
         if(!sourceIsCarnivore && !sourceIsOmnivore)
         {
             return;
         }
-        source.addCounter("poison", poisonousLevel);
+        source.AddCounter(Counters.Poison.Name, poisonousLevel);
     }
 
     private void ResolveGorgeTrigger(CardInstance source, CardInstance target)
     {
-        if(source.GetKeywordLevel(Keywords.Gorge.name) <= 0)
+        if(source.GetKeywordLevel(Keywords.Gorge.Name) <= 0)
         {
             return;
         }
-        if(target.GetCurrentZoneName() != CardZones.Tarpits)
+        if(!target.IsInTarpits())
         {
             return;
         }
-        if(source.GetCurrentZoneName() != CardZones.InPlay)
+        if(!IsInPlay(source))
         {
             return;
         }
@@ -406,13 +407,23 @@ public class CombatResolver
 
     public void ResolveCombatDamageTriggers(CardInstance source, CardInstance target, CombatState combatState)
     {
-        if (target.hasKeyword(Keywords.ThickHide.name))
+        if (target.HasKeyword(Keywords.ThickHide.Name))
         {
             return;
         }
         ResolveBleedTrigger(source, target, combatState);
         ResolveVenomousTrigger(source, target);
         ResolvePoisonousTrigger(source, target);
+    }
+    private bool ResolveCombatPuncture(CardInstance attacker)
+    {
+        bool hasPuncture = attacker.HasKeyword(Keywords.Puncture.Name);
+            if (attacker.HasAquaticAmbush())
+            {
+                attacker.ConsumeAquaticAmbush();
+                hasPuncture = true;
+            }
+        return hasPuncture;
     }
 
     public void ApplyPendingCombatDamage(List<(CardInstance source, CardInstance target, int damage)> pendingDamage, CombatState combatState)
@@ -426,7 +437,7 @@ public class CombatResolver
                 continue;
             }
             ResolveCombatDamageTriggers(source, target, combatState);
-            if(target.GetCurrentZoneName() == CardZones.Tarpits)
+            if(target.IsInTarpits())
             {
                 gorgeEvents.Add((source, target));
             }
@@ -439,7 +450,7 @@ public class CombatResolver
 
     private bool HasDoubleStrike(CardInstance card)
     {
-        return card.hasKeyword(Keywords.DoubleStrike.name);
+        return card.HasKeyword(Keywords.DoubleStrike.Name);
     }
 
     private int GetDoubleStrikeHitDamage(int totalDamage, bool sourceHasDoubleStrike, bool secondHit)
@@ -467,16 +478,16 @@ public class CombatResolver
         }
         foreach(CombatDamageAssignment assignment in assignments)
         {
-            if(assignment.source.GetCurrentZoneName() != CardZones.InPlay || assignment.target.GetCurrentZoneName() != CardZones.InPlay)
+            if(!IsInPlay(assignment.Source) || !IsInPlay(assignment.Target))
             {
                 continue;
             }
-            int damage = GetDoubleStrikeHitDamage(assignment.totalDamage, HasDoubleStrike(assignment.source), true);
+            int damage = GetDoubleStrikeHitDamage(assignment.TotalDamage, HasDoubleStrike(assignment.Source), true);
             if(damage <= 0)
             {
                 continue;
             }
-            pendingDamage.Add((assignment.source, assignment.target, damage));
+            pendingDamage.Add((assignment.Source, assignment.Target, damage));
         }
     }
 
@@ -499,21 +510,22 @@ public class CombatResolver
         return blockers.Any(blocker => HasDoubleStrike(blocker));
     }
 
-    private void ResolveUnblockedHit(PlayerState defender,CardInstance attacker)
-    {
-        defender.TakeDamage(attacker.GetCurrentAttack());
-    }
-
     private List<(CardInstance source, CardInstance target, int damage)> ResolveOneCombatHit(PlayerState defender, CombatState combatState, bool secondHit)
     {
+        ArgumentNullException.ThrowIfNull(defender);
+        ArgumentNullException.ThrowIfNull(combatState);
         List<(CardInstance source, CardInstance target, int damage)> pendingDamage = new List<(CardInstance source, CardInstance target, int damage)>();
         foreach (CardInstance attacker in combatState.Attackers)
         {
-            if(attacker.GetCurrentZoneName() != CardZones.InPlay)
+            if(!IsInPlay(attacker))
             {
                 continue;
             }
             if(!combatState.Blockers.TryGetValue(attacker, out List<CardInstance>? assignedBlockers))
+            {
+                continue;
+            }
+            if(assignedBlockers.Any(blocker => blocker.GetCurrentBiome() != attacker.GetCurrentBiome()))
             {
                 continue;
             }
@@ -523,7 +535,7 @@ public class CombatResolver
             }
             if(assignedBlockers.Count == 0)
             {
-                ResolveUnblockedHit(defender, attacker);
+                ResolveUnblockedAttack(defender, attacker);
                 continue;
             }
             if (secondHit)
@@ -534,6 +546,24 @@ public class CombatResolver
             ResolveBlockedAttack(defender, attacker, assignedBlockers, pendingDamage, combatState);
         }
         return pendingDamage;
+    }
+
+
+    private bool ApplyDamageAndResolveLethal(CardInstance target, int damage) //resolve regen
+    {
+        if(target == null || damage <= 0)
+        {
+            return false;
+        }
+        if(!target.ModifyCurrentHealthWithoutDeathResolution(-damage, false))
+        {
+            return false;
+        }
+        if(target.GetCurrentHealth() <= 0)
+        {
+            _board.ResolveLethalCard(target);
+        }
+        return true;
     }
 
 

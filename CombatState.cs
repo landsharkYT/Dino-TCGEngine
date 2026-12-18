@@ -1,4 +1,16 @@
-public record CombatDamageAssignment(CardInstance source, CardInstance target, int totalDamage);
+public record CombatDamageAssignment
+{
+    public CombatDamageAssignment(CardInstance source, CardInstance target, int totalDamage)
+    {
+        Source = source;
+        Target = target;
+        TotalDamage = totalDamage;
+    }
+
+    public CardInstance Source { get; init; }
+    public CardInstance Target { get; init; }
+    public int TotalDamage { get; init; }
+}
 
 
 public class CombatState

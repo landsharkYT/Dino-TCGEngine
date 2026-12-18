@@ -1,1 +1,7 @@
-public sealed record EffectCardData(string name, int cardID, int biomassCost, int abilityID, CardType cardType) : cardData(name, cardID, biomassCost, abilityID, cardType);
+public sealed record EffectCardData : cardData
+{
+    public EffectCardData(string name, int cardId, int biomassCost, int abilityId, CardType cardType)
+        : base(name, cardId, biomassCost, abilityId, cardType)
+    {
+    }
+}

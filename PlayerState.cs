@@ -2,44 +2,44 @@
 
 public class PlayerState
 {
-    public Deck tarpits = new Deck();
-    public Deck deck = new Deck();
-    public Deck hand = new Deck();
-    public Deck exile = new Deck();
-    public Deck biomass = new Deck();
-    private int currBiomass = 0;
-    private int health = 40;
-    private bool placedBiomassThisTurn = false;
-    public bool setHealth(int newHealth)
+    public Deck Tarpits = new Deck();
+    public Deck Deck = new Deck();
+    public Deck Hand = new Deck();
+    public Deck Exile = new Deck();
+    public Deck Biomass = new Deck();
+    private int _currBiomass = 0;
+    private int _health = 40;
+    private bool _placedBiomassThisTurn = false;
+    public bool SetHealth(int newHealth)
     {
-        health = newHealth;
+        _health = newHealth;
         return true;
     }
 
-    public int getHealth()
+    public int GetHealth()
     {
-        return health;
+        return _health;
     }
 
     public int GetCurrentBiomass()
     {
-        return currBiomass;
+        return _currBiomass;
     }
 
     public PlayerState(Deck startingDeck)
     {
-        deck = startingDeck;
+        Deck = startingDeck;
     }
 
     public bool DrawCard()
     {
-        if(deck.size() == 0)
+        if(Deck.Size() == 0)
         {
             return false;
         }
-        CardInstance card = deck.pop();
+        CardInstance card = Deck.Pop();
         card.SendToHand();
-        hand.push(card);
+        Hand.Push(card);
         return true;
     }
 
@@ -55,7 +55,7 @@ public class PlayerState
         return true;
     }
 
-    public bool addCardToBiomass(CardInstance card)
+    public bool AddCardToBiomass(CardInstance card)
     {
         if (!CanPlaceBiomass())
         {
@@ -65,50 +65,50 @@ public class PlayerState
         {
             return false;
         }
-        if (!hand.remove(card))
+        if (!Hand.Remove(card))
         {
             return false;
         }
         if (!card.SendToBiomass())
         {
-            hand.push(card);
+            Hand.Push(card);
             return false;
         }
-        biomass.push(card);
-        placedBiomassThisTurn = true;
+        Biomass.Push(card);
+        _placedBiomassThisTurn = true;
         return true;
     }
 
-    public bool addBiomass(int amount)
+    public bool AddBiomass(int amount)
     {
         if(amount < 0)
         {
             return false;
         }
-        currBiomass += amount;
+        _currBiomass += amount;
         return true;
     }
 
-    public bool spendBiomass(int amount)
+    public bool SpendBiomass(int amount)
     {
-        if (amount < 0 || amount > currBiomass)
+        if (amount < 0 || amount > _currBiomass)
         {
             return false;
         }
 
-        currBiomass -= amount;
+        _currBiomass -= amount;
         return true;
     }
 
     public bool CanPlaceBiomass()
     {
-        return !placedBiomassThisTurn;
+        return !_placedBiomassThisTurn;
     }
 
     public bool ResetTurnState()
     {
-        placedBiomassThisTurn = false;
-        currBiomass = 0;
+        _placedBiomassThisTurn = false;
+        _currBiomass = 0;
         return true;
     }
 
@@ -118,11 +118,11 @@ public class PlayerState
         {
             return false;
         }
-        if(card.GetCurrentZoneName() != "tarpits")
+        if(!card.IsInTarpits())
         {
             return false;
         }
-        tarpits.push(card);
+        Tarpits.Push(card);
         return true;
     }
 
@@ -132,7 +132,7 @@ public class PlayerState
         {
             return false;
         }
-        health -= amount;
+        _health -= amount;
         return true;
     }
 

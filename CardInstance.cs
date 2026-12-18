@@ -1,433 +1,458 @@
+using System.Reflection.Metadata.Ecma335;
+
 public class CardInstance
 {
-    private cardData CardData;
-    private long instanceID;
+    private cardData _cardData;
+    private long _instanceID;
     // If fields are -1, they are unused
-    private int currentHealth = -1;
-    private int currentDefense = -1;
-    private int currentSize = -1;
-    private int currentAttack = -1;
-    private int currentBiomassCost = -1;
-    private List<string> currentTraits = new List<string>();
-    private List<KeywordType> currentKeywords = new List<KeywordType>();
-    private int currentAbilityID = -1;
-    private bool isTapped = false;
-    private int unearthedCounter = 0;
-    private bool hasMigratedThisTurn = false;
-    private List<CounterType> currentCounters = new List<CounterType>();
-    private CardZoneType currentZone = new CardZoneType("deck", BiomeType.None);
-    private bool faceUp = true;
-    private List<CardInstance> attachedCards = new List<CardInstance>();
-    private int currentArmorDamage = 0;
-    private bool runnerUsedThisTurn = false;
+    private int _currentHealth = -1;
+    private int _currentDefense = -1;
+    private int _currentSize = -1;
+    private int _currentAttack = -1;
+    private int _currentBiomassCost = -1;
+    private List<string> _currentTraits = new List<string>();
+    private List<KeywordType> _currentKeywords = new List<KeywordType>();
+    private int _currentAbilityID = -1;
+    private bool _isTapped = false;
+    private int _unearthedCounter = 0;
+    private bool _hasMigratedThisTurn = false;
+    private List<CounterType> _currentCounters = new List<CounterType>();
+    private CardZoneType _currentZone = new CardZoneType("deck", BiomeType.None);
+    private bool _faceUp = true;
+    private List<CardInstance> _attachedCards = new List<CardInstance>();
+    private int _currentArmorDamage = 0;
+    private bool _runnerUsedThisTurn = false;
+    private bool _regenerationUsedThisTurn = false;
+    private bool _aquaticAmbushPending = false;
+    private bool _scavengeUsedThisTurn = false;
     //private long ownerID;
     //private long controllerID;
 
     public CardInstance(cardData cardData, long instanceID)
     {
-        this.CardData = cardData;
-        this.instanceID = instanceID;
+        this._cardData = cardData;
+        this._instanceID = instanceID;
         switch (cardData)
         {
             case DinoCardData dinoCardData:
-                currentHealth = dinoCardData.maxHealth;
-                currentDefense = dinoCardData.maxDefense;
-                currentSize = dinoCardData.size;
-                currentAttack = dinoCardData.attack;
-                currentBiomassCost = dinoCardData.biomassCost;
-                currentTraits = new List<string>(dinoCardData.traits);
-                currentKeywords = new List<KeywordType>(dinoCardData.Keywords);
-                currentAbilityID = dinoCardData.abilityID;
+                _currentHealth = dinoCardData.MaxHealth;
+                _currentDefense = dinoCardData.MaxDefense;
+                _currentSize = dinoCardData.Size;
+                _currentAttack = dinoCardData.Attack;
+                _currentBiomassCost = dinoCardData.BiomassCost;
+                _currentTraits = new List<string>(dinoCardData.Traits);
+                _currentKeywords = new List<KeywordType>(dinoCardData.Keywords);
+                _currentAbilityID = dinoCardData.AbilityID;
                 break;
             case EffectCardData effectCardData:
-                currentBiomassCost = effectCardData.biomassCost;
-                currentAbilityID = effectCardData.abilityID;
+                _currentBiomassCost = effectCardData.BiomassCost;
+                _currentAbilityID = effectCardData.AbilityID;
                 break;
             default:
                 throw new ArgumentException("Unsupported card data type");
         }
     }
 
-    public int GetCurrentHealth() => currentHealth;
+    public int GetCurrentHealth() => _currentHealth;
     public string GetHealthString()
     {
-        if (CardData.cardType != CardType.Dino)
+        if (_cardData.CardType != CardType.Dino)
         {
             return "N/A";
         }
-        return $"{currentHealth}/{((DinoCardData)CardData).maxHealth}";
+        return $"{_currentHealth}/{((DinoCardData)_cardData).MaxHealth}";
     }
-    public string GetCardName() => CardData.name;
+    public string GetCardName() => _cardData.Name;
     public int GetCurrentDefense(){
-        return Math.Max(0, currentDefense - currentArmorDamage);
+        return Math.Max(0, _currentDefense - _currentArmorDamage);
     }
-    public int GetCurrentSize() => currentSize;
-    public int GetCurrentAttack() => currentAttack;
-    public int GetCurrentBiomassCost() => currentBiomassCost;
-    public IReadOnlyList<string> GetCurrentTraits() => currentTraits;
-    public IReadOnlyList<KeywordType> GetCurrentKeywords() => currentKeywords;
-    public int GetCurrentAbilityID() => currentAbilityID;
-    public int GetUnearthedCounter() => unearthedCounter;
-    public bool IsTapped() => isTapped;
-    public long GetInstanceID() => instanceID;
+    public int GetCurrentSize() => _currentSize;
+    public int GetCurrentAttack() => _currentAttack;
+    public int GetCurrentBiomassCost() => _currentBiomassCost;
+    public IReadOnlyList<string> GetCurrentTraits() => _currentTraits;
+    public IReadOnlyList<KeywordType> GetCurrentKeywords() => _currentKeywords;
+    public int GetCurrentAbilityID() => _currentAbilityID;
+    public int GetUnearthedCounter() => _unearthedCounter;
+    public bool IsTapped() => _isTapped;
+    public long GetInstanceID() => _instanceID;
     public string GetCurrentZoneName()
     {
-        return currentZone.zone;
+        return _currentZone.Zone;
+    }
+
+    public int GetSpeciesID()
+    {
+        if(_cardData is not DinoCardData dinoCardData)
+        {
+            return -1;
+        }
+        return dinoCardData.SpeciesID;
     }
     //public long GetControllerID => controllerID;
     //public long GetOwnerID => ownerID;
 //Adder for health
     public bool ModifyCurrentHealth(int amount, bool allowExceedingMax)
     {
-        if(CardData is not DinoCardData dinoCardData)
-        {
-            return false; // Not a dino card, cannot modify health
-        }
-        int newHealth = currentHealth + amount;
-        if (!allowExceedingMax && newHealth > dinoCardData.maxHealth)
-        {
-            newHealth = dinoCardData.maxHealth;
-        }
-        currentHealth = newHealth;
-        if(currentHealth <= 0)
-        {
-            SendToTarpits();
-        }
-        return true;
+        return ModifyCurrentHealthInternal(amount, allowExceedingMax, true);
     }
 
     public bool ModifyCurrentDefense(int amount, bool allowExceedingMax)
     {
-        if (CardData is not DinoCardData dinoCardData)
+        if (_cardData is not DinoCardData dinoCardData)
         {
             return false; // Not a dino card, cannot modify defense
         }
-        int newDefense = currentDefense + amount;
-        if (!allowExceedingMax && newDefense > dinoCardData.maxDefense)
+        int newDefense = _currentDefense + amount;
+        if (!allowExceedingMax && newDefense > dinoCardData.MaxDefense)
         {
-            newDefense = dinoCardData.maxDefense;
+            newDefense = dinoCardData.MaxDefense;
         }
         if (newDefense < 0)
         {
             newDefense = 0;
         }
-        currentDefense = newDefense;
+        _currentDefense = newDefense;
         return true;
     }
 
     public bool ModifyCurrentSize(int amount)
     {
-        if (CardData is not DinoCardData dinoCardData)
+        if (_cardData is not DinoCardData dinoCardData)
         {
-            return false; // Not a dino card, cannot modify size
+            return false; // Not a dino card, cannot modify Size
         }
-        int newSize = currentSize + amount;
+        int newSize = _currentSize + amount;
         if (newSize < 1)
         {
             newSize = 1;
         }
-        currentSize = newSize;
+        _currentSize = newSize;
         return true;
     }
 
     public bool ModifyCurrentAttack(int amount)
     {
-        if (CardData is not DinoCardData dinoCardData)
+        if (_cardData is not DinoCardData dinoCardData)
         {
-            return false; // Not a dino card, cannot modify attack
+            return false; // Not a dino card, cannot modify Attack
         }
-        int newAttack = currentAttack + amount;
+        int newAttack = _currentAttack + amount;
         if (newAttack < 0)
         {
             newAttack = 0;
         }
-        currentAttack = newAttack;
+        _currentAttack = newAttack;
         return true;
     }
 
-    public bool tapCard()
+    public int GetPrintedAttack()
     {
-        if (isTapped)
+        if(_cardData is not DinoCardData dinoCardData)
+        {
+            return 0;
+        }
+        return dinoCardData.Attack;
+    }
+
+    public bool TapCard()
+    {
+        if (_isTapped)
         {
             return false; // Card is already tapped
         }
-        isTapped = true;
+        _isTapped = true;
         return true;
     }
 
-    public bool untapCard()
+    public bool UntapCard()
     {
-        if (!isTapped)
+        if (!_isTapped)
         {
             return false; // Card is already untapped
         }
-        isTapped = false;
+        _isTapped = false;
         return true;
     }
 
     public bool ResetForTurn()
     {
-        isTapped = false;
-        hasMigratedThisTurn = false;
-        runnerUsedThisTurn = false;
+        _isTapped = false;
+        _hasMigratedThisTurn = false;
+        _runnerUsedThisTurn = false;
+        _regenerationUsedThisTurn = false;
+        _scavengeUsedThisTurn = false;
         return true;
     }
 
-    public bool removeTrait(string trait)
+    public bool RemoveTrait(string trait)
     {
-        if (CardData is not DinoCardData)
+        if (_cardData is not DinoCardData)
         {
-            return false; // Not a dino card, cannot remove traits
+            return false; // Not a dino card, cannot Remove Traits
         }
-        if(!Traits.isValidTrait(trait))
+        if(!Traits.IsValidTrait(trait))
         {
             return false; // Trait is not valid
         }
-        if(currentTraits.Contains(trait))
+        if(_currentTraits.Contains(trait))
         {
-            currentTraits.Remove(trait);
+            _currentTraits.Remove(trait);
             return true;
         }
         return false; // Trait not found
     }
 
-    public bool addTrait(string trait)
+    public bool AddTrait(string trait)
     {
-        if (CardData is not DinoCardData)
+        if (_cardData is not DinoCardData)
         {
-            return false; // Not a dino card, cannot add traits
+            return false; // Not a dino card, cannot add Traits
         }
-        if(!Traits.isValidTrait(trait))
+        if(!Traits.IsValidTrait(trait))
         {
             return false; // Trait is not valid
         }
-        if(!currentTraits.Contains(trait))
+        if(!_currentTraits.Contains(trait))
         {
-            currentTraits.Add(trait);
+            _currentTraits.Add(trait);
             return true;
         }
         return false; // Trait already exists
     }
 
-    public bool hasTrait(string trait)
+    public bool HasTrait(string trait)
     {
-        if (CardData is not DinoCardData)
+        if (_cardData is not DinoCardData)
         {
-            return false; // Not a dino card, cannot check traits
+            return false; // Not a dino card, cannot check Traits
         }
-        return currentTraits.Contains(trait);
+        return _currentTraits.Contains(trait);
     }
 
-    public bool addKeyword(string keyword, int level)
+    public bool AddKeyword(string keyword, int level)
     {
         KeywordType newKeyword = new KeywordType(keyword, level);
-        if (CardData is not DinoCardData)
+        if (_cardData is not DinoCardData)
         {
             return false; // Not a dino card, cannot add keywords
         }
-        if(!Keywords.isValidKeyword(keyword))
+        if(!Keywords.IsValidKeyword(keyword))
         {
             return false; // Keyword is not valid
         }
-        if(!currentKeywords.Contains(newKeyword))
+        if(!_currentKeywords.Contains(newKeyword))
         {
-            currentKeywords.Add(newKeyword);
+            _currentKeywords.Add(newKeyword);
             return true;
         }
         return false; // Keyword already exists
     }
 
-    public bool removeKeyword(string keyword, int level)
+    public bool RemoveKeyword(string keyword, int level)
     {
         KeywordType keywordToRemove = new KeywordType(keyword, level);
-        if (CardData is not DinoCardData)
+        if (_cardData is not DinoCardData)
         {
-            return false; // Not a dino card, cannot remove keywords
+            return false; // Not a dino card, cannot Remove keywords
         }
-        if(!Keywords.isValidKeyword(keyword))
+        if(!Keywords.IsValidKeyword(keyword))
         {
             return false; // Keyword is not valid
         }
-        if(currentKeywords.Contains(keywordToRemove))
+        if(_currentKeywords.Contains(keywordToRemove))
         {
-            currentKeywords.Remove(keywordToRemove);
+            _currentKeywords.Remove(keywordToRemove);
             return true;
         }
         return false; // Keyword not found
     }
 
-    public bool hasKeyword(string keyword, int level)
+    public bool HasKeyword(string keyword, int level)
     {
         KeywordType keywordToCheck = new KeywordType(keyword, level);
-        if (CardData is not DinoCardData)
+        if (_cardData is not DinoCardData)
         {
             return false; // Not a dino card, cannot check keywords
         }
-        return currentKeywords.Contains(keywordToCheck);
+        return _currentKeywords.Contains(keywordToCheck);
     }
 
-    public bool hasKeyword(string keyword) // Overloaded method to check for keyword without level
+    public bool HasKeyword(string keyword) // Overloaded method to check for keyword without level
     {
-        if (CardData is not DinoCardData)
+        if (_cardData is not DinoCardData)
         {
             return false; // Not a dino card, cannot check keywords
         }
-        return currentKeywords.Any(k => k.name.Equals(keyword, StringComparison.OrdinalIgnoreCase));
+        return _currentKeywords.Any(k => k.Name.Equals(keyword, StringComparison.OrdinalIgnoreCase));
     }
 
-    public bool incrementUnearthedCounter()
+    public bool IsInTarpits()
     {
-        unearthedCounter++;
-        currentBiomassCost = currentBiomassCost + (unearthedCounter * 2); // Increase biomass cost by 2 for each unearthed counter
+        return _currentZone.Zone == CardZones.Tarpits;
+    }
+
+    public bool IsInPlay()
+    {
+        return _currentZone.Zone == CardZones.InPlay;
+    }
+
+    public bool IncrementUnearthedCounter()
+    {
+        _unearthedCounter++;
+        _currentBiomassCost = _currentBiomassCost + (_unearthedCounter * 2); // Increase Biomass cost by 2 for each unearthed counter
         return true;
     }
 
-    public bool resetUnearthedCounter()
+    public bool ResetUnearthedCounter()
     {
-        unearthedCounter = 0;
-        currentBiomassCost = ((DinoCardData)CardData).biomassCost; // Reset biomass cost to original
+        _unearthedCounter = 0;
+        _currentBiomassCost = ((DinoCardData)_cardData).BiomassCost; // Reset Biomass cost to original
         return true;
     }
 
 // Map is: Tundra <-> Wetlands <-> Plains <-> Scorched. You have to move in order, you cannot skip.
-    public bool migrate(BiomeType newBiome)
+    public bool Migrate(BiomeType newBiome)
     {
-        if(CardData is not DinoCardData)
+        if(_cardData is not DinoCardData)
         {
             return false;
         }
-        if (!Biome.isPlayableBiome(newBiome))
+        if (!global::Biome.IsPlayableBiome(newBiome))
         {
-            return false; // Cannot migrate to a non-playable biome
+            return false; // Cannot Migrate to a non-playable biome
         }
-        if (hasMigratedThisTurn)
+        if (_hasMigratedThisTurn)
         {
             return false; // Already migrated this turn
         }
-        if(!Biome.AreAdjacent(currentZone.biome, newBiome)){
+        if(!Biome.AreAdjacent(_currentZone.Biome, newBiome)){
             return false;
         }
-        currentZone = new CardZoneType("inplay", newBiome);
-        hasMigratedThisTurn = true;
+        BiomeType oldBiome = GetCurrentBiome();
+        CheckAquaticAmbush(oldBiome, newBiome);
+        _currentZone = new CardZoneType("inplay", newBiome);
+        _hasMigratedThisTurn = true;
         return true;
     }
 
-    public bool migrateWithRunner(BiomeType newBiome)
+    public bool MigrateWithRunner(BiomeType newBiome)
     {
-        if(CardData is not DinoCardData)
+        if(_cardData is not DinoCardData)
         {
             return false;
         }
-        if (!hasKeyword(Keywords.Runner.name))
+        if (!HasKeyword(Keywords.Runner.Name))
         {
             return false;
         }
-        if (runnerUsedThisTurn)
+        if (_runnerUsedThisTurn)
         {
             return false;
         }
-        if(currentZone.zone != CardZones.InPlay)
+        if(_currentZone.Zone != CardZones.InPlay)
         {
             return false;
         }
-        if (isTapped)
+        if (_isTapped)
         {
             return false;
         }
-        if (!Biome.isPlayableBiome(newBiome))
+        if (!global::Biome.IsPlayableBiome(newBiome))
         {
             return false;
         }
-        if(!Biome.AreAdjacent(currentZone.biome, newBiome))
+        if(!Biome.AreAdjacent(_currentZone.Biome, newBiome))
         {
             return false;
         }
-        currentZone = new CardZoneType(CardZones.InPlay, newBiome);
-        runnerUsedThisTurn = true;
-        tapCard();
+        BiomeType oldBiome = GetCurrentBiome();
+        CheckAquaticAmbush(oldBiome, newBiome);
+        _currentZone = new CardZoneType(CardZones.InPlay, newBiome);
+        _runnerUsedThisTurn = true;
+        TapCard();
         return true;
     }
-    // Check if counter exists, subtract amount if it does, remove if amount is 0, if amount bigger then existing amount, also remove.
-    public bool removeCounter(string counterName, int amount)
+    // Check if counter exists, subtract amount if it does, Remove if amount is 0, if amount bigger then existing amount, also Remove.
+    public bool RemoveCounter(string counterName, int amount)
     {
         CounterType counterToRemove = new CounterType(counterName, amount);
-        if (CardData is not DinoCardData)
+        if (_cardData is not DinoCardData)
         {
-            return false; // Not a dino card, cannot remove counters
+            return false; // Not a dino card, cannot Remove counters
         }
-        if(!Counters.isValidCounter(counterToRemove))
+        if(!Counters.IsValidCounter(counterToRemove))
         {
             return false; // Counter is not valid
         }
-        var existingCounter = currentCounters.FirstOrDefault(c => c.name.Equals(counterName, StringComparison.OrdinalIgnoreCase));
+        var existingCounter = _currentCounters.FirstOrDefault(c => c.Name.Equals(counterName, StringComparison.OrdinalIgnoreCase));
         if(existingCounter != null)
         {
-            if(existingCounter.amount <= amount)
+            if(existingCounter.Amount <= amount)
             {
-                currentCounters.Remove(existingCounter);
+                _currentCounters.Remove(existingCounter);
             }
             else
             {
-                currentCounters.Remove(existingCounter);
-                currentCounters.Add(new CounterType(counterName, existingCounter.amount - amount));
+                _currentCounters.Remove(existingCounter);
+            _currentCounters.Add(new CounterType(counterName, existingCounter.Amount - amount));
             }
             return true;
         }
         return false; // Counter not found
     }
-    // Overloaded method to remove counter by CounterType only
-    public bool removeCounter(CounterType counter)
+    // Overloaded method to Remove counter by CounterType only
+    public bool RemoveCounter(CounterType counter)
     {
-        if (CardData is not DinoCardData)
+        if (_cardData is not DinoCardData)
         {
-            return false; // Not a dino card, cannot remove counters
+            return false; // Not a dino card, cannot Remove counters
         }
-        if(!Counters.isValidCounter(counter))
+        if(!Counters.IsValidCounter(counter))
         {
             return false; // Counter is not valid
         }
-        var existingCounter = currentCounters.FirstOrDefault(c => c.name.Equals(counter.name, StringComparison.OrdinalIgnoreCase));
+        var existingCounter = _currentCounters.FirstOrDefault(c => c.Name.Equals(counter.Name, StringComparison.OrdinalIgnoreCase));
         if(existingCounter != null)
         {
-            currentCounters.Remove(existingCounter);
+            _currentCounters.Remove(existingCounter);
             return true;
         }
         return false; // Counter not found
     }
 
     // Add counter, if it exists, add amount to existing counter, if not, add new counter
-    public bool addCounter(string counterName, int amount)
+    public bool AddCounter(string counterName, int amount)
     {
         if(amount <= 0)
         {
             return false;
         }
-        if (CardData is not DinoCardData)
+        if (_cardData is not DinoCardData)
         {
             return false; // Not a dino card, cannot add counters
         }
         CounterType counterTypeToValidate = new CounterType(counterName, 1);
-        if (!Counters.isValidCounter(counterTypeToValidate)){
+        if (!Counters.IsValidCounter(counterTypeToValidate)){
             return false;
         }
         CounterType counterToAdd = new CounterType(counterName, amount);
-        if (string.Equals(counterToAdd.name, "poison", StringComparison.OrdinalIgnoreCase) && hasKeyword("immune"))
+        if (string.Equals(counterToAdd.Name, "poison", StringComparison.OrdinalIgnoreCase) && HasKeyword(Keywords.Immune.Name))
         {
             return false; // Immune to poison
         }
-        var existingCounter = currentCounters.FirstOrDefault(c => c.name.Equals(counterName, StringComparison.OrdinalIgnoreCase));
+        var existingCounter = _currentCounters.FirstOrDefault(c => c.Name.Equals(counterName, StringComparison.OrdinalIgnoreCase));
         if(existingCounter != null)
         {
             if (counterName.Equals("bleed", StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }
-            currentCounters.Remove(existingCounter);
-            currentCounters.Add(new CounterType(counterName, existingCounter.amount + amount));
+            _currentCounters.Remove(existingCounter);
+            _currentCounters.Add(new CounterType(counterName, existingCounter.Amount + amount));
         }
         else
         {
-            currentCounters.Add(counterToAdd);
+            _currentCounters.Add(counterToAdd);
         }
         CheckPoisonThreshold();
         return true;
@@ -435,24 +460,24 @@ public class CardInstance
 
     public bool UpkeepCounterChecks()
     {
-        if (CardData is not DinoCardData)
+        if (_cardData is not DinoCardData)
         {
             return false;
         }
-        CounterType? bleedingCounter = currentCounters.FirstOrDefault(c => c.name.Equals("Bleed", StringComparison.OrdinalIgnoreCase));
+        CounterType? bleedingCounter = _currentCounters.FirstOrDefault(c => c.Name.Equals("Bleed", StringComparison.OrdinalIgnoreCase));
         if (bleedingCounter is null)
         {
             return false;
         }
-        ModifyCurrentHealth(-1, false);
+        ModifyCurrentHealthWithoutDeathResolution(-1, false);
         return true;
     }
 
     private bool CheckPoisonThreshold()
     {
-        CounterType? poisonCounter = currentCounters.FirstOrDefault(c => c.name.Equals("Poison", StringComparison.OrdinalIgnoreCase));
+        CounterType? poisonCounter = _currentCounters.FirstOrDefault(c => c.Name.Equals("Poison", StringComparison.OrdinalIgnoreCase));
 
-    if (poisonCounter is not null && poisonCounter.amount >= 3)
+    if (poisonCounter is not null && poisonCounter.Amount >= 3)
     {
         SendToTarpits();
         return true;
@@ -462,102 +487,108 @@ public class CardInstance
 
     public bool SetFaceUp()
     {
-        if (faceUp)
+        if (_faceUp)
         {
             return false;
         }
-        faceUp = true;
+        _faceUp = true;
         return true;
     }
 
     public bool SetFaceDown()
     {
-        if (!faceUp)
+        if (!_faceUp)
         {
             return false;
         }
-        faceUp = false;
+        _faceUp = false;
         return true;
+    }
+
+    private void ClearStateWhenLeavingPlay()
+    {
+        _currentCounters.Clear();
+        _currentArmorDamage = 0;
+        _aquaticAmbushPending = false;
     }
 
     public bool SendToExile()
     {
-        if(currentZone.zone == "exile")
+        if(_currentZone.Zone == "exile")
         {
             return false;
         }
-        currentZone = new CardZoneType("exile", BiomeType.None);
-        currentCounters.Clear();
-        currentArmorDamage = 0;
+        _currentZone = new CardZoneType("exile", BiomeType.None);
+        ClearStateWhenLeavingPlay();
         return true;
     }
 
     public bool SendToTarpits()
     {
-        if(currentZone.zone == "tarpits")
+        if(_currentZone.Zone == "tarpits")
         {
             return false;
         }
-        currentZone = new CardZoneType("tarpits", BiomeType.None);
-        currentCounters.Clear();
-        currentArmorDamage = 0;
+        _currentZone = new CardZoneType("tarpits", BiomeType.None);
+        ClearStateWhenLeavingPlay();
         return true;
     }
 
     public bool SendToBiomass()
     {
-        if(currentZone.zone != "hand")
+        if(_currentZone.Zone != "hand")
         {
             return false;
         }
-        currentZone = new CardZoneType("biomass", BiomeType.None);
-        if(hasKeyword("double biomass")){
+        _currentZone = new CardZoneType("biomass", BiomeType.None);
+        if(HasKeyword(Keywords.DoubleBiomass.Name)){
             SetFaceUp();
         }
         else
         {
             SetFaceDown();
         }
-        untapCard();
+        UntapCard();
         return true;
     }
 
     public bool SendToHand()
     {
-        if(currentZone.zone == "hand")
+        if(_currentZone.Zone == "hand")
         {
             return false;
         }
-        currentZone = new CardZoneType("hand", BiomeType.None);
+        _currentZone = new CardZoneType("hand", BiomeType.None);
+        ClearStateWhenLeavingPlay();
         return true;
     }
 
     public bool AttachCard(CardInstance card)
     {
-        attachedCards.Add(card);
+        _attachedCards.Add(card);
         return true;
     }
 
     public bool DetachCard()
     {
-        if(attachedCards.Count == 0)
+        if(_attachedCards.Count == 0)
         {
             return false;
         }
-        attachedCards.RemoveAt(0);
+        _attachedCards.RemoveAt(0);
         return true;
     }
 
     public CardInstance? FindAttachedCard(long instanceID)
     {
-        return attachedCards.FirstOrDefault(
+        return _attachedCards.FirstOrDefault(
             card => card.GetInstanceID() == instanceID
         );
     }
 
     public CardInstance? DetachSpecificCard(long instanceID)
     {
-        int index = attachedCards.FindIndex(
+        int index = _attachedCards.FindIndex(
             card => card.GetInstanceID() == instanceID
         );
 
@@ -566,38 +597,38 @@ public class CardInstance
             return null;
         }
 
-        CardInstance card = attachedCards[index];
-        attachedCards.RemoveAt(index);
+        CardInstance card = _attachedCards[index];
+        _attachedCards.RemoveAt(index);
 
         return card;
     }
 
     public bool DetachAllCards()
     {
-        attachedCards.Clear();
+        _attachedCards.Clear();
         return true;
     }
 
     public BiomeType GetCurrentBiome()
     {
-        return currentZone.biome;
+        return _currentZone.Biome;
     }
 
     public bool DinoEnterPlay(BiomeType biome)
     {
-        if (CardData is not DinoCardData dinoCardData)
+        if (_cardData is not DinoCardData dinoCardData)
         {
-            return false; // Not a dino card, cannot modify attack
+            return false; // Not a dino card, cannot modify Attack
         }
         if(biome == BiomeType.None)
         {
             return false;
         }
-        currentZone = new CardZoneType("inplay", biome);
-        hasMigratedThisTurn = false;
-        if (!hasKeyword("Haste"))
+        _currentZone = new CardZoneType("inplay", biome);
+        _hasMigratedThisTurn = false;
+        if (!HasKeyword(Keywords.Haste.Name))
         {
-            tapCard();
+            TapCard();
         }
         return true;
     }
@@ -608,11 +639,11 @@ public class CardInstance
         {
             return false;
         }
-        if(CardData is not DinoCardData)
+        if(_cardData is not DinoCardData)
         {
             return false;
         }
-        currentArmorDamage = Math.Min(currentDefense, currentArmorDamage + amount);
+        _currentArmorDamage = Math.Min(_currentDefense, _currentArmorDamage + amount);
         return true;
     }
 
@@ -622,41 +653,41 @@ public class CardInstance
         {
             return false;
         }
-        if(CardData is not DinoCardData)
+        if(_cardData is not DinoCardData)
         {
             return false;
         }
-        currentArmorDamage = Math.Max(0, currentArmorDamage - amount);
+        _currentArmorDamage = Math.Max(0, _currentArmorDamage - amount);
         return true;
     }
 
     public int GetKeywordLevel(string keyword)
     {
-        if(CardData is not DinoCardData)
+        if(_cardData is not DinoCardData)
         {
             return 0;
         }
-        // Find all keywords with this name, return the highest level found,
+        // Find all keywords with this Name, return the highest level found,
         // or return 0 when the card does not have the keyword.
-        return currentKeywords.Where(currentKeywords => currentKeywords.name.Equals(keyword, StringComparison.OrdinalIgnoreCase)).Select(currentKeyword => currentKeyword.level).DefaultIfEmpty(0).Max();
+        return _currentKeywords.Where(currentKeyword => currentKeyword.Name.Equals(keyword, StringComparison.OrdinalIgnoreCase)).Select(currentKeyword => currentKeyword.Level).DefaultIfEmpty(0).Max();
     }
 
-    public bool hasCounter(string counterName)
+    public bool HasCounter(string counterName)
     {
-        if(CardData is not DinoCardData)
+        if(_cardData is not DinoCardData)
         {
             return false;
         }
-        return currentCounters.Any(counter => counter.name.Equals(counterName, StringComparison.OrdinalIgnoreCase));
+        return _currentCounters.Any(counter => counter.Name.Equals(counterName, StringComparison.OrdinalIgnoreCase));
     }
 
     public bool CanTriggerFeeder()
     {
-        if(CardData is not DinoCardData)
+        if(_cardData is not DinoCardData)
         {
             return false;
         }
-        if (!hasKeyword(Keywords.Feeder.name))
+        if (!HasKeyword(Keywords.Feeder.Name))
         {
             return false;
         }
@@ -665,7 +696,119 @@ public class CardInstance
 
     public bool HasUsedRunnerThisTurn()
     {
-        return runnerUsedThisTurn;
+        return _runnerUsedThisTurn;
     }
+
+    public bool HasUsedRegenerationThisTurn()
+    {
+        return _regenerationUsedThisTurn;
+    }
+
+    public bool Regenerate()
+    {
+        if(_cardData is not DinoCardData dinoCardData)
+        {
+            return false;
+        }
+        if (!HasKeyword(Keywords.Regeneration.Name))
+        {
+            return false;
+        }
+        if(_currentZone.Zone != CardZones.InPlay)
+        {
+            return false;
+        }
+        if (_regenerationUsedThisTurn)
+        {
+            return false;
+        }
+        if(_currentHealth > 0)
+        {
+            return false;
+        }
+        if(dinoCardData.MaxHealth <= 0)
+        {
+            return false;
+        }
+        _currentHealth = dinoCardData.MaxHealth;
+        _regenerationUsedThisTurn = true;
+        TapCard();
+        return true;
+    }
+
+    private bool ModifyCurrentHealthInternal(int amount, bool allowExceedingMax, bool sendToTarpits)
+    {
+        if(_cardData is not DinoCardData dinoCardData)
+        {
+            return false;
+        }
+        int newHealth = _currentHealth + amount;
+        if(!allowExceedingMax && newHealth > dinoCardData.MaxHealth)
+        {
+            newHealth = dinoCardData.MaxHealth;
+        }
+        _currentHealth = newHealth;
+        if(sendToTarpits && _currentHealth <= 0)
+        {
+            SendToTarpits();
+        }
+        return true;
+    }
+
+    public bool ModifyCurrentHealthWithoutDeathResolution(int amount, bool allowExceedingMax)
+    {
+        return ModifyCurrentHealthInternal(amount, allowExceedingMax, false);
+    }
+
+    public bool HasAquaticAmbush()
+    {
+        return _aquaticAmbushPending;
+    }
+
+    public bool ConsumeAquaticAmbush()
+    {
+        if (!_aquaticAmbushPending)
+        {
+            return false;
+        }
+        _aquaticAmbushPending = false;
+        return true;
+    }
+
+    public bool HasUsedScavengeThisTurn()
+    {
+        return _scavengeUsedThisTurn;
+    }
+
+    public bool Scavenge()
+    {
+        if(_cardData is not DinoCardData dinoCardData)
+        {
+            return false;
+        }
+        if (!HasKeyword(Keywords.Scavenge.Name))
+        {
+            return false;
+        }
+        if(_currentZone.Zone != CardZones.InPlay)
+        {
+            return false;
+        }
+        if (_scavengeUsedThisTurn)
+        {
+            return false;
+        }
+        _currentHealth = dinoCardData.MaxHealth;
+        _scavengeUsedThisTurn = true;
+        return true;
+    }
+
+    private void CheckAquaticAmbush(BiomeType oldBiome, BiomeType newBiome)
+    {
+        if(HasKeyword(Keywords.AquaticAmbush.Name) && oldBiome == BiomeType.Wetlands && newBiome != BiomeType.Wetlands){
+            _aquaticAmbushPending = true;
+        }
+    }
+    
 
 }

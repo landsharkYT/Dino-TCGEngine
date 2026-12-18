@@ -1,6 +1,7 @@
 internal static partial class SmokeTests
 {
-    private static int failures;
+    private static int _failures;
+    private static readonly List<string> _failedTests = new();
 
     private static void Main()
     {
@@ -8,11 +9,11 @@ internal static partial class SmokeTests
         Run("Card instance ID generation", CardInstanceIDSmoke);
         Run("Keyword validation and levels", KeywordSmoke);
         Run("Keyword level lookup", KeywordLevelSmoke);
-        Run("Trait and zone validation", TraitAndZoneSmoke);
+        Run("Trait and Zone validation", TraitAndZoneSmoke);
         Run("Counter validation", CounterSmoke);
-        Run("Biome adjacency", BiomeSmoke);
-        Run("Deck operations", DeckSmoke);
-        Run("Deck search and ordering utilities", DeckUtilitySmoke);
+        Run("biome adjacency", BiomeSmoke);
+        Run("deck operations", DeckSmoke);
+        Run("deck search and ordering utilities", DeckUtilitySmoke);
         Run("Card instance state", CardInstanceSmoke);
         Run("Card counters", CounterStateSmoke);
         Run("Card attachments and zones", AttachmentAndZoneSmoke);
@@ -21,7 +22,8 @@ internal static partial class SmokeTests
         Run("Feeder timing and lifecycle", FeederTimingAndLifecycleSmoke);
         Run("Runner migration", RunnerMigrationSmoke);
         Run("Runner GameInstance actions", RunnerGameInstanceSmoke);
-        Run("Runner BoardState actions", RunnerBoardStateSmoke);
+        Run("Runner boardState actions", RunnerBoardStateSmoke);
+        Run("Regeneration", RegenerationSmoke);
         Run("Repair restores armor", RepairRestoresArmorSmoke);
         Run("Repair caps at maximum DEF", RepairCapsAtMaximumDefenseSmoke);
         Run("Repair rejects invalid amounts", RepairRejectsInvalidAmountsSmoke);
@@ -35,24 +37,131 @@ internal static partial class SmokeTests
         Run("Repair rejects opponent source", RepairRejectsOpponentSourceSmoke);
         Run("Repair rejects outside Main", RepairRejectsOutsideMainSmoke);
         Run("Repair level two", RepairLevelTwoSmoke);
-        Run("Board state", BoardSmoke);
-        Run("Board rejection paths", BoardRejectionSmoke);
-        Run("Board combat lifecycle", BoardCombatLifecycleSmoke);
+        Run("board state", BoardSmoke);
+        Run("board rejection paths", BoardRejectionSmoke);
+        Run("Aquatic entry biome", AquaticEntryBiomeSmoke);
+        Run("Base biome environments", BaseBiomeEnvironmentSmoke);
+        Run("Aquatic entry matrix", AquaticEntryMatrixSmoke);
+        Run("Aquatic migration environment", AquaticMigrationEnvironmentSmoke);
+        Run("board combat lifecycle", BoardCombatLifecycleSmoke);
+        Run("board regeneration resolution", BoardRegenerationSmoke);
+        Run("board regeneration from Bleed", BoardRegenerationFromBleedSmoke);
+        Run("board regeneration overkill", BoardRegenerationOverkillSmoke);
         Run("Player state", PlayerSmoke);
         Run("Player draw and turn state", PlayerTurnSmoke);
         Run("Game instance lifecycle", GameInstanceSmoke);
         Run("Game card play and migration", GameCardActionSmoke);
+        Run("Aquatic PlayCard refund", AquaticPlayCardRefundSmoke);
+        Run("Aquatic Ambush activation", AquaticAmbushActivationSmoke);
+        Run("Aquatic Ambush lifecycle", AquaticAmbushLifecycleSmoke);
+        Run("Aquatic Ambush combat", AquaticAmbushCombatSmoke);
+        Run("Aquatic Ambush Double Strike", AquaticAmbushDoubleStrikeSmoke);
+        Run("Aquatic Ambush Runner", AquaticAmbushRunnerSmoke);
+        Run("Aquatic Ambush eligibility", AquaticAmbushEligibilitySmoke);
+        Run("Aquatic Ambush directional migration", AquaticAmbushDirectionalMigrationSmoke);
+        Run("Aquatic Ambush blocking", AquaticAmbushBlockingSmoke);
+        Run("Aquatic Ambush consumption boundaries", AquaticAmbushConsumptionBoundarySmoke);
+        Run("Aquatic Ambush multi-blocker", AquaticAmbushMultiBlockerSmoke);
+        Run("Aquatic Ambush printed Puncture", AquaticAmbushPrintedPunctureSmoke);
+        Run("Aquatic Ambush re-entry", AquaticAmbushReentrySmoke);
+        Run("Aquatic Ambush Wetlands re-entry", AquaticAmbushWetlandsReentrySmoke);
+        Run("Aquatic Ambush no stacking", AquaticAmbushDoesNotStackSmoke);
+        Run("Aquatic Ambush keyword removal", AquaticAmbushKeywordRemovalSmoke);
+        Run("Aquatic Ambush block then attack", AquaticAmbushBlockThenAttackSmoke);
+        Run("Aquatic Ambush Double Strike Stampede", AquaticAmbushDoubleStrikeStampedeSmoke);
+        Run("Aquatic Ambush combat removal", AquaticAmbushCombatRemovalSmoke);
+        Run("Aquatic Ambush Runner after migration", AquaticAmbushRunnerAfterMigrationSmoke);
+        Run("Aquatic Ambush printed Puncture damage", AquaticAmbushPrintedPunctureDamageSmoke);
+        Run("Bone Collector thresholds", BoneCollectorThresholdSmoke);
+        Run("Bone Collector ownership and raw DEF", BoneCollectorOwnershipAndRawDefenseSmoke);
+        Run("Bone Collector dynamic DEF", BoneCollectorDynamicDefenseSmoke);
+        Run("Bone Collector armor and lifecycle", BoneCollectorArmorAndLifecycleSmoke);
+        Run("Bone Collector Tarpit removal and keyword", BoneCollectorTarpitRemovalAndKeywordSmoke);
+        Run("Bone Collector card types", BoneCollectorCountsCardsSmoke);
+        Run("Bone Collector multiple collectors", BoneCollectorMultipleCollectorsSmoke);
+        Run("Bone Collector combat DEF", BoneCollectorCombatDefenseSmoke);
+        Run("Herd bonus thresholds", HerdBonusThresholdSmoke);
+        Run("Herd ownership and biome", HerdOwnershipAndBiomeSmoke);
+        Run("Herd dynamic lifecycle", HerdDynamicLifecycleSmoke);
+        Run("Herd combat calculation", HerdCombatCalculationSmoke);
+        Run("Herd no cap and raw DEF", HerdNoCapAndRawDefenseSmoke);
+        Run("Herd keyword lifecycle", HerdKeywordLifecycleSmoke);
+        Run("Herd re-entry and zones", HerdReentryAndZoneSmoke);
+        Run("Herd combat keyword composition", HerdCombatKeywordCompositionSmoke);
+        Run("Herd dynamic damage timing", HerdDynamicDamageTimingSmoke);
+        Run("Herd stat composition", HerdStatCompositionSmoke);
+        Run("Pack Animal bonus", PackAnimalBonusSmoke);
+        Run("Pack Animal scope", PackAnimalScopeSmoke);
+        Run("Pack Animal migration and lifecycle", PackAnimalMigrationAndLifecycleSmoke);
+        Run("Pack Animal combat", PackAnimalCombatSmoke);
+        Run("Pack Animal no cap and raw ATK", PackAnimalNoCapAndRawAttackSmoke);
+        Run("Pack Animal keyword lifecycle", PackAnimalKeywordLifecycleSmoke);
+        Run("Pack Animal re-entry and zones", PackAnimalReentryAndZonesSmoke);
+        Run("Pack Animal stat composition", PackAnimalStatCompositionSmoke);
+        Run("Pack Animal attack floor", PackAnimalAttackFloorSmoke);
+        Run("Pack Animal dynamic damage timing", PackAnimalDynamicDamageTimingSmoke);
+        Run("Pack Animal combat keyword composition", PackAnimalCombatKeywordCompositionSmoke);
+        Run("Territorial lone bonus", TerritorialLoneBonusSmoke);
+        Run("Territorial same-biome controller", TerritorialSameBiomeControllerSmoke);
+        Run("Territorial opponent and biome", TerritorialOpponentAndBiomeSmoke);
+        Run("Territorial migration restoration", TerritorialMigrationRestoresBonusSmoke);
+        Run("Territorial combat calculations", TerritorialCombatCalculationsSmoke);
+        Run("Territorial multiple cards", TerritorialMultipleCardsSmoke);
+        Run("Territorial keyword lifecycle", TerritorialKeywordLifecycleSmoke);
+        Run("Territorial re-entry", TerritorialReentrySmoke);
+        Run("Territorial stat composition", TerritorialStatCompositionSmoke);
+        Run("Territorial damage timing", TerritorialDamageTimingSmoke);
+        Run("Territorial combined combat", TerritorialCombinedCombatSmoke);
+        Run("Scavenge healing and exile", ScavengeHealsAndExilesSmoke);
+        Run("Scavenge restrictions", ScavengeRestrictionsSmoke);
+        Run("Scavenge controller and turn limits", ScavengeControllerAndTurnSmoke);
+        Run("Scavenge cap and reset", ScavengeCapAndResetSmoke);
+        Run("Decompose boardState transfer", DecomposeBoardTransferSmoke);
+        Run("Decompose collected transfer", DecomposeCollectedTransferSmoke);
+        Run("Decompose keyword and ownership", DecomposeKeywordAndOwnershipSmoke);
+        Run("Decompose combat lethal", DecomposeCombatLethalSmoke);
+        Run("Decompose Poison threshold", DecomposePoisonThresholdSmoke);
+        Run("Decompose Upkeep death", DecomposeUpkeepDeathSmoke);
+        Run("Decompose single transfer", DecomposeSingleTransferSmoke);
+        Run("Death Throes blocker combat", DeathThroesBlockerCombatSmoke);
+        Run("Death Throes printed attack", DeathThroesUsesPrintedAttackSmoke);
+        Run("Death Throes attacker combat", DeathThroesAttackerCombatSmoke);
+        Run("Death Throes contributor", DeathThroesOnlyDamagesContributorSmoke);
+        Run("Death Throes non-combat exclusions", DeathThroesNonCombatExclusionsSmoke);
+        Run("Death Throes secondary chain", DeathThroesSecondaryChainSmoke);
+        Run("Death Throes Regeneration", DeathThroesRegenerationSmoke);
+        Run("Death Throes friendly source", DeathThroesRejectsFriendlySourceSmoke);
+        Run("Death Throes duplicate resolution", DeathThroesDoesNotResolveTwiceSmoke);
+        Run("Death Throes unavailable source", DeathThroesUnavailableSourceSmoke);
+        Run("Death Throes Double Strike", DeathThroesDoubleStrikeSmoke);
+        Run("Death Throes zero printed attack", DeathThroesZeroPrintedAttackSmoke);
+        Run("Death Throes Thick Hide", DeathThroesThickHideSmoke);
+        Run("Death Throes Decompose", DeathThroesDecomposeSmoke);
+        Run("Death Throes Gorge ordering", DeathThroesGorgeOrderingSmoke);
+        Run("Death Throes Stampede", DeathThroesStampedeSmoke);
+        Run("Death Throes combat modifiers", DeathThroesCombatModifierSmoke);
+        Run("Death Throes source triggers", DeathThroesSourceDamageTriggerSmoke);
+        Run("Death Throes Fearsome choice", DeathThroesFearsomeChoiceSmoke);
         Run("Constructor validation", ConstructorValidationSmoke);
         Run("Combat resolver validation", CombatResolverValidationSmoke);
         Run("Finish blocker declaration lifecycle", FinishBlockerDeclarationLifecycleSmoke);
         Run("Finish blocker declaration ended game", FinishBlockerDeclarationEndedGameSmoke);
         Run("Null attacker rejection", NullAttackerRejectionSmoke);
-        Run("Card zone constants", CardZoneConstantsSmoke);
+        Run("Card Zone constants", CardZoneConstantsSmoke);
         Run("Unblocked combat", UnblockedCombatSmoke);
         Run("Blocked combat", BlockedCombatSmoke);
         Run("Combat rejection paths", CombatRejectionSmoke);
         Run("Combat damage and lethal cleanup", CombatDamageSmoke);
         Run("Combat attack legality", CombatAttackLegalitySmoke);
+        Run("Combat Ectotherm hot biome", CombatEctothermHotSmoke);
+        Run("Combat Ectotherm migration temperature", CombatEctothermMigrationTemperatureSmoke);
+        Run("Combat temperature edge cases", CombatTemperatureEdgeCasesSmoke);
+        Run("Combat hot-biome effective damage", CombatHotBiomeEffectiveDamageSmoke);
+        Run("Combat hot-biome Double Strike", CombatHotBiomeDoubleStrikeSmoke);
+        Run("Combat hot-biome Stampede", CombatHotBiomeStampedeSmoke);
+        Run("Combat hot-biome Puncture", CombatHotBiomePunctureSmoke);
+        Run("Combat Ectotherm neutral biomes", CombatEctothermNeutralBiomesSmoke);
+        Run("Combat Endotherm", CombatEndothermSmoke);
         Run("Combat Puncture damage", CombatPunctureSmoke);
         Run("Combat Stampede damage", CombatStampedeSmoke);
         Run("Combat Fearsome blocking", CombatFearsomeSmoke);
@@ -114,15 +223,21 @@ internal static partial class SmokeTests
         Run("Combat rules boundaries", CombatRulesBoundarySmoke);
 
         Console.WriteLine();
-        if (failures == 0)
+        if (_failures == 0)
         {
             WriteStatus("[PASS]", ConsoleColor.Green, "all smoke tests passed");
         }
         else
         {
-            WriteStatus("[FAIL]", ConsoleColor.Red, $"{failures} smoke test group(s) failed");
+            WriteStatus("[FAIL]", ConsoleColor.Red, $"{_failures} smoke test group(s) failed");
+            Console.WriteLine();
+            Console.WriteLine("Failed tests:");
+            foreach (var failedTest in _failedTests)
+            {
+                WriteStatus("[FAIL]", ConsoleColor.Red, failedTest);
+            }
         }
-        Environment.ExitCode = failures == 0 ? 0 : 1;
+        Environment.ExitCode = _failures == 0 ? 0 : 1;
     }
 
     private static void Run(string name, Action test)
@@ -134,7 +249,8 @@ internal static partial class SmokeTests
         }
         catch (Exception exception)
         {
-            failures++;
+            _failures++;
+            _failedTests.Add($"{name}: {exception.Message}");
             WriteStatus("[FAIL]", ConsoleColor.Red, $"{name}: {exception.Message}");
         }
     }
