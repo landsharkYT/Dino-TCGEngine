@@ -29,6 +29,7 @@ public class CardInstance
     private bool _nestingUsedThisTurn = false;
     private int _cannotBlockUntilTurn = -1;
     private bool _camoBroken = false;
+    private int _cannotActUntilTurn = -1;
     //private long ownerID;
     //private long controllerID;
 
@@ -78,6 +79,14 @@ public class CardInstance
     public IReadOnlyList<KeywordType> GetCurrentKeywords() => _currentKeywords;
     public int GetCurrentAbilityID() => _currentAbilityID;
     public int GetUnearthedCounter() => _unearthedCounter;
+    public int GetUnearthedPlayCost()
+    {
+        if(_cardData is not DinoCardData dinoCardData)
+        {
+            return -1;
+        }
+        return dinoCardData.BiomassCost + ((_unearthedCounter + 1) * 2);
+    }
     public bool IsTapped() => _isTapped;
     public long GetInstanceID() => _instanceID;
     public string GetCurrentZoneName()
@@ -330,8 +339,11 @@ public class CardInstance
 
     public bool IncrementUnearthedCounter()
     {
+        if(_cardData is not DinoCardData dinoCardData)
+        {
+            return false;
+        }
         _unearthedCounter++;
-        _currentBiomassCost = _currentBiomassCost + (_unearthedCounter * 2); // Increase Biomass cost by 2 for each unearthed counter
         return true;
     }
 
@@ -539,10 +551,15 @@ public class CardInstance
 
     private void ClearStateWhenLeavingPlay()
     {
+    if (_cardData is DinoCardData dinoCardData)
+    {
+        _currentHealth = dinoCardData.MaxHealth;
+    }
         _currentCounters.Clear();
         _currentArmorDamage = 0;
         _aquaticAmbushPending = false;
         _cannotBlockUntilTurn = -1;
+        _cannotActUntilTurn = -1;
         _camoBroken = false;
     }
 
@@ -610,6 +627,10 @@ public class CardInstance
         }
         _currentZone = new CardZoneType(CardZones.Hand, BiomeType.None);
         ClearStateWhenLeavingPlay();
+        if(_cardData is DinoCardData dinoCardData)
+        {
+            _currentHealth = dinoCardData.MaxHealth;
+        }
         return true;
     }
 
@@ -939,13 +960,32 @@ public class CardInstance
         return true;
     }
 
+    public bool ExtendCannotActUntilTurn(int turn)
+    {
+        if(turn < 0)
+        {
+            return false;
+        }
+        _cannotActUntilTurn = Math.Max(_cannotActUntilTurn, turn);
+        return true;
+    }
+
+    public bool CanActOnTurn(int currentTurn)  // for grappler
+    {
+        if(currentTurn < 0)
+        {
+            return false;
+        }
+        return currentTurn > _cannotActUntilTurn;
+    }
+
     public bool CanBlockOnTurn(int currentTurn)
     {
         if(currentTurn < 0)
         {
             return false;
         }
-        return currentTurn > _cannotBlockUntilTurn;
+        return currentTurn > _cannotBlockUntilTurn && currentTurn > _cannotActUntilTurn;
     }
 
     public CardType GetCardType()
@@ -966,5 +1006,7 @@ public class CardInstance
         _camoBroken = true;
         return true;
     }
+
+    
 
 }

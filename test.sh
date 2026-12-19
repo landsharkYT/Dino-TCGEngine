@@ -17,6 +17,7 @@ dotnet test "$ROOT_DIR/tests/DinoTCG.Tests.csproj" \
     --logger "console;verbosity=detailed" 2>&1 |
     tee "$test_output_file" |
     sed -E \
+        -e '/^\[xUnit\.net /d' \
         -e "s/^  Passed (.*) \[([^]]+)\]$/${GREEN}[PASS]${RESET} \1 ${YELLOW}[\2]${RESET}/" \
         -e "s/^  Failed (.*) \[([^]]+)\]$/${RED}[FAIL]${RESET} \1 ${YELLOW}[\2]${RESET}/"
 test_status=${PIPESTATUS[0]}

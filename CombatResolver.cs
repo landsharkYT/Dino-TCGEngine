@@ -7,9 +7,13 @@ public class CombatResolver
         this._board = board;
     }
 
-    public bool CanAttack(CardInstance attacker)
+    public bool CanAttack(CardInstance attacker, int currentTurn)
     {
         if (attacker == null)
+        {
+            return false;
+        }
+        if (!attacker.CanActOnTurn(currentTurn))
         {
             return false;
         }
@@ -18,6 +22,26 @@ public class CombatResolver
         if(isColdRestricted && !ignoresCold)
         {
             return false;
+        }
+        return true;
+    }
+
+    private bool AllFrenziedAttackersAreIncluded(PlayerState player, List<CardInstance> selectedAttackers, int currentTurn)
+    {
+        foreach(CardInstance card in _board.GetCardsControlledBy(player))
+        {
+            if (!card.HasKeyword(Keywords.Frenzied.Name))
+            {
+                continue;
+            }
+            if(card.IsTapped() || !CanAttack(card, currentTurn))
+            {
+                continue;
+            }
+            if (!selectedAttackers.Contains(card))
+            {
+                return false;
+            }
         }
         return true;
     }
@@ -131,7 +155,7 @@ public class CombatResolver
         return _board.IsCardInPlay(card);
     }
 
-    public bool DeclareAttackers(PlayerState player, List<CardInstance> selectedAttackers, PlayerState? activePlayer, CombatState combatState, Dictionary<CardInstance, CardInstance>? devestateTargets = null)
+    public bool DeclareAttackers(PlayerState player, List<CardInstance> selectedAttackers, PlayerState? activePlayer, CombatState combatState, int currentTurn, Dictionary<CardInstance, CardInstance>? devestateTargets = null, Dictionary<CardInstance, CardInstance>? grapplerTargets = null, Dictionary<CardInstance, CardInstance>? hunterTargets = null)
     {
         if(player == null || selectedAttackers == null || activePlayer == null)
         {
@@ -142,6 +166,38 @@ public class CombatResolver
             return false;
         }
         if(selectedAttackers.Distinct().Count() != selectedAttackers.Count)
+        {
+            return false;
+        }
+        if(hunterTargets != null)
+        {
+            foreach(KeyValuePair<CardInstance, CardInstance> hunterChoice in hunterTargets)
+            {
+                CardInstance hunter = hunterChoice.Key;
+                CardInstance target = hunterChoice.Value;
+                if(hunter == null || target == null)
+                {
+                    return false;
+                }
+                if (!selectedAttackers.Contains(hunter))
+                {
+                    return false;
+                }
+                if (!hunter.HasKeyword(Keywords.Hunter.Name))
+                {
+                    return false;
+                }
+                if(!CanBlock(target, hunter, activePlayer, currentTurn))
+                {
+                    return false;
+                }
+                if(hunterTargets.Values.Count(existingTarget => existingTarget == target) > 1)
+                {
+                    return false;
+                }
+            }
+        }
+        if(!AllFrenziedAttackersAreIncluded(player, selectedAttackers, currentTurn))
         {
             return false;
         }
@@ -163,7 +219,7 @@ public class CombatResolver
             {
                 return false;
             }
-            if (!CanAttack(attacker))
+            if (!CanAttack(attacker, currentTurn))
             {
                 return false;
             }
@@ -178,12 +234,27 @@ public class CombatResolver
             {
                 _board.ResolveDevastate(attacker, target);
             }
+            if(attacker.HasKeyword(Keywords.Grappler.Name) && grapplerTargets != null && grapplerTargets.TryGetValue(attacker, out CardInstance? grapperTarget))
+            {
+                _board.ResolveGrappler(attacker, grapperTarget, currentTurn);
+            }
+            if(attacker.HasKeyword(Keywords.Hunter.Name) && hunterTargets != null && hunterTargets.TryGetValue(attacker, out CardInstance? hunterTarget))
+            {
+                combatState.HunterTargets[attacker] = hunterTarget;
+            }
         }
         combatState.BeginBlockerDeclaration();
         return true;
     }
 
-    public bool DeclareBlocker(PlayerState defender, PlayerState? nonActivePlayer, PlayerState? activePlayer, CardInstance attacker, CardInstance blocker, CombatState combatState, int currentTurn)
+// Compatibility overload for callers that do not track turn state.
+// Direct resolver calls are treated as occurring on turn 1.
+    public bool DeclareAttackers(PlayerState player, List<CardInstance> selectedAttackers, PlayerState? activePlayer, CombatState combatState, Dictionary<CardInstance, CardInstance>? devestateTargets = null, Dictionary<CardInstance, CardInstance>? grapplerTargets = null)
+    {
+        return DeclareAttackers(player, selectedAttackers, activePlayer, combatState, 1, devestateTargets, grapplerTargets, null);
+    }
+
+    public bool DeclareBlocker(PlayerState defender, PlayerState? nonActivePlayer, PlayerState? activePlayer, CardInstance attacker, CardInstance blocker, CombatState combatState, int currentTurn, CardInstance? grapplerTarget = null)
     {
         if(defender == null || nonActivePlayer == null || attacker == null || blocker == null)
         {
@@ -220,6 +291,10 @@ public class CombatResolver
         blocker.BreakCamo();
         combatState.Blockers[attacker].Add(blocker);
         blocker.TapCard();
+        if(blocker.HasKeyword(Keywords.Grappler.Name) && grapplerTarget != null)
+        {
+            _board.ResolveGrappler(blocker, grapplerTarget, currentTurn);
+        }
         ResolveSpikedDamage(attacker, blocker);
         return true;
     }
@@ -233,9 +308,29 @@ public class CombatResolver
         ApplyDamageAndResolveLethal(attacker, 2);
     }
 
-    public bool FinishBlockerDeclaration(CombatState combatState)
+    private bool HunterRequirementIsSatisfied(CardInstance attacker, List<CardInstance> blockers, CombatState combatState, PlayerState activePlayer, int currentTurn)
     {
-        if(combatState == null)
+        if(!combatState.HunterTargets.TryGetValue(attacker, out CardInstance? hunterTarget))
+        {
+            return true;
+        }
+
+        // if target no longer legal blocker, hunter doesnt force
+        if(!CanBlock(hunterTarget, attacker, activePlayer, currentTurn))
+        {
+            return true;
+        }
+        //Fearsome needs two blockers before hunter cna force its target to be one of them
+        if(attacker.HasKeyword(Keywords.Fearsome.Name) && blockers.Count < 2)
+        {
+            return true;
+        }
+        return blockers.Contains(hunterTarget);
+    }
+
+    public bool FinishBlockerDeclaration(CombatState combatState, PlayerState? activePlayer, int currentTurn)
+    {
+        if(combatState == null || activePlayer == null || currentTurn < 0)
         {
             return false;
         }
@@ -246,6 +341,10 @@ public class CombatResolver
                 return false;
             }
             if(attacker.HasKeyword(Keywords.Fearsome.Name) && blockers.Count < 2)
+            {
+                return false;
+            }
+            if(!HunterRequirementIsSatisfied(attacker, blockers, combatState, activePlayer, currentTurn))
             {
                 return false;
             }
@@ -342,16 +441,21 @@ public class CombatResolver
         {
             return false;
         }
+        if (!target.IsInPlay())
+        {
+            return false;
+        }
         int healthBefore = target.GetCurrentHealth();
         if(!target.ModifyCurrentHealthWithoutDeathResolution(-damage, false))
         {
             return false;
         }
+        bool healthWasReduced = target.GetCurrentHealth() < healthBefore;
         if(target.GetCurrentHealth() <= 0)
         {
             _board.ResolveLethalCard(target, source);
         }
-        return target.GetCurrentHealth() < healthBefore;
+        return healthWasReduced;
     }
 
     private void ResolveBleedTrigger(CardInstance source, CardInstance target, CombatState combatState)

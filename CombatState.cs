@@ -20,6 +20,7 @@ public class CombatState
 
     public Dictionary<CardInstance, List<CardInstance>> Blockers { get; } = new Dictionary<CardInstance, List<CardInstance>>();
     public Dictionary<CardInstance, List<CombatDamageAssignment>> LockedDamageAssignments { get; } = new Dictionary<CardInstance, List<CombatDamageAssignment>>();
+    public Dictionary<CardInstance, CardInstance> HunterTargets { get;} = new Dictionary<CardInstance, CardInstance>();
 
     public CombatState()
     {
@@ -32,6 +33,7 @@ public class CombatState
         Attackers.Clear();
         Blockers.Clear();
         LockedDamageAssignments.Clear();
+        HunterTargets.Clear();
     }
 
     public void BeginDamageStep()
@@ -45,6 +47,7 @@ public class CombatState
         Attackers.Clear();
         Blockers.Clear();
         LockedDamageAssignments.Clear();
+        HunterTargets.Clear();
     }
 
     public void BeginBlockerDeclaration()

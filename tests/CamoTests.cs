@@ -220,7 +220,7 @@ internal static partial class SmokeTests
         var fearsomeCombat = new CombatState();
         Check(resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }, attackerPlayer, fearsomeCombat) &&
             resolver.DeclareBlocker(defenderPlayer, defenderPlayer, attackerPlayer, attacker, firstBlocker, fearsomeCombat, 1) &&
-            !resolver.FinishBlockerDeclaration(fearsomeCombat) && !firstBlocker.IsCamoActive(),
+            !resolver.FinishBlockerDeclaration(fearsomeCombat, attackerPlayer, 1) && !firstBlocker.IsCamoActive(),
             "A successfully declared blocker should break Camo even if the final Fearsome validation fails.");
     }
 

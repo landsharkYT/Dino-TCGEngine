@@ -105,9 +105,18 @@ internal static partial class SmokeTests
         Check(card.AddTrait(Traits.Herbivore) && card.RemoveTrait(Traits.Herbivore), "Traits should be addable and removable.");
         Check(card.AddKeyword("puncture", 1) && card.HasKeyword("PUNCTURE") && !card.AddKeyword("puncture", 1), "Keywords should validate and deduplicate.");
         var unearthed = Instance(12);
-        Check(unearthed.IncrementUnearthedCounter() && unearthed.GetCurrentBiomassCost() == 4, "Unearthed should increase cost.");
-        Check(unearthed.IncrementUnearthedCounter() && unearthed.GetCurrentBiomassCost() == 8, "Unearthed increases should accumulate.");
-        Check(unearthed.ResetUnearthedCounter() && unearthed.GetCurrentBiomassCost() == 2, "Unearthed reset should restore printed cost.");
+        Check(unearthed.GetUnearthedPlayCost() == 4,
+            "An unused Unearthed card should cost printed cost plus 2.");
+        Check(unearthed.IncrementUnearthedCounter() &&
+              unearthed.GetUnearthedCounter() == 1 &&
+              unearthed.GetUnearthedPlayCost() == 6 &&
+              unearthed.GetCurrentBiomassCost() == 2,
+            "The first Unearthed play should track its surcharge without changing normal cost.");
+        Check(unearthed.IncrementUnearthedCounter() &&
+              unearthed.GetUnearthedCounter() == 2 &&
+              unearthed.GetUnearthedPlayCost() == 8 &&
+              unearthed.GetCurrentBiomassCost() == 2,
+            "Unearthed surcharges should accumulate separately from normal cost.");
         Check(card.SendToHand() && card.SendToBiomass() && card.GetCurrentZoneName() == "biomass", "A hand card should enter biomass.");
         Check(card.SetFaceUp() && !card.SetFaceUp() && card.SetFaceDown() && !card.SetFaceDown(), "Face transitions should reject redundant operations.");
         var armor = Instance(13);

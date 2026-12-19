@@ -684,6 +684,21 @@ public sealed class HistoricalSmokeTests
     [Fact(DisplayName = "IntimidateValidTargetSmoke")]
     public void IntimidateValidTargetSmoke() => Invoke("IntimidateValidTargetSmoke");
 
+    [Fact(DisplayName = "GrapplerBasicValidationSmoke")]
+    public void GrapplerBasicValidationSmoke() => Invoke("GrapplerBasicValidationSmoke");
+
+    [Fact(DisplayName = "GrapplerSizeRulesSmoke")]
+    public void GrapplerSizeRulesSmoke() => Invoke("GrapplerSizeRulesSmoke");
+
+    [Fact(DisplayName = "GrapplerRestrictionSmoke")]
+    public void GrapplerRestrictionSmoke() => Invoke("GrapplerRestrictionSmoke");
+
+    [Fact(DisplayName = "GrapplerCombatIntegrationSmoke")]
+    public void GrapplerCombatIntegrationSmoke() => Invoke("GrapplerCombatIntegrationSmoke");
+
+    [Fact(DisplayName = "GrapplerAbilityInteractionSmoke")]
+    public void GrapplerAbilityInteractionSmoke() => Invoke("GrapplerAbilityInteractionSmoke");
+
     [Fact(DisplayName = "KeywordLevelSmoke")]
     public void KeywordLevelSmoke() => Invoke("KeywordLevelSmoke");
 
@@ -879,6 +894,45 @@ public sealed class HistoricalSmokeTests
     [Fact(DisplayName = "DevastateCombatContinuationSmoke")]
     public void DevastateCombatContinuationSmoke() => Invoke("DevastateCombatContinuationSmoke");
 
+    [Fact(DisplayName = "FrenziedRequiredDeclarationSmoke")]
+    public void FrenziedRequiredDeclarationSmoke() => Invoke("FrenziedRequiredDeclarationSmoke");
+
+    [Fact(DisplayName = "FrenziedIfAbleSmoke")]
+    public void FrenziedIfAbleSmoke() => Invoke("FrenziedIfAbleSmoke");
+
+    [Fact(DisplayName = "FrenziedMultipleAndOptionalSmoke")]
+    public void FrenziedMultipleAndOptionalSmoke() => Invoke("FrenziedMultipleAndOptionalSmoke");
+
+    [Fact(DisplayName = "FrenziedFailedDeclarationAtomicSmoke")]
+    public void FrenziedFailedDeclarationAtomicSmoke() => Invoke("FrenziedFailedDeclarationAtomicSmoke");
+
+    [Fact(DisplayName = "FrenziedHasteBoundarySmoke")]
+    public void FrenziedHasteBoundarySmoke() => Invoke("FrenziedHasteBoundarySmoke");
+
+    [Fact(DisplayName = "FrenziedInteractionBoundariesSmoke")]
+    public void FrenziedInteractionBoundariesSmoke() => Invoke("FrenziedInteractionBoundariesSmoke");
+
+    [Fact(DisplayName = "UnearthedBasicPlaySmoke")]
+    public void UnearthedBasicPlaySmoke() => Invoke("UnearthedBasicPlaySmoke");
+
+    [Fact(DisplayName = "UnearthedValidationSmoke")]
+    public void UnearthedValidationSmoke() => Invoke("UnearthedValidationSmoke");
+
+    [Fact(DisplayName = "UnearthedTimingAndInactiveSmoke")]
+    public void UnearthedTimingAndInactiveSmoke() => Invoke("UnearthedTimingAndInactiveSmoke");
+
+    [Fact(DisplayName = "UnearthedIncreasingCostSmoke")]
+    public void UnearthedIncreasingCostSmoke() => Invoke("UnearthedIncreasingCostSmoke");
+
+    [Fact(DisplayName = "UnearthedPersistenceSmoke")]
+    public void UnearthedPersistenceSmoke() => Invoke("UnearthedPersistenceSmoke");
+
+    [Fact(DisplayName = "UnearthedNormalHandPlaySmoke")]
+    public void UnearthedNormalHandPlaySmoke() => Invoke("UnearthedNormalHandPlaySmoke");
+
+    [Fact(DisplayName = "UnearthedEntryBehaviorSmoke")]
+    public void UnearthedEntryBehaviorSmoke() => Invoke("UnearthedEntryBehaviorSmoke");
+
     [Fact(DisplayName = "PhenomenonInitialStateSmoke")]
     public void PhenomenonInitialStateSmoke() => Invoke("PhenomenonInitialStateSmoke");
 
@@ -896,6 +950,63 @@ public sealed class HistoricalSmokeTests
 
     [Fact(DisplayName = "DinosaurBoardInteractionAfterPhenomenonSmoke")]
     public void DinosaurBoardInteractionAfterPhenomenonSmoke() => Invoke("DinosaurBoardInteractionAfterPhenomenonSmoke");
+
+    [Fact(DisplayName = "ProwlerMainAndEntrySmoke")]
+    public void ProwlerMainAndEntrySmoke() => Invoke("ProwlerMainAndEntrySmoke");
+
+    [Fact(DisplayName = "ProwlerNonMainPhaseSmoke")]
+    public void ProwlerNonMainPhaseSmoke() => Invoke("ProwlerNonMainPhaseSmoke");
+
+    [Fact(DisplayName = "ProwlerFailedPlayRollbackSmoke")]
+    public void ProwlerFailedPlayRollbackSmoke() => Invoke("ProwlerFailedPlayRollbackSmoke");
+
+    [Fact(DisplayName = "HunterSelectionValidationSmoke")]
+    public void HunterSelectionValidationSmoke() => Invoke("HunterSelectionValidationSmoke");
+
+    [Fact(DisplayName = "HunterForcedBlockingSmoke")]
+    public void HunterForcedBlockingSmoke() => Invoke("HunterForcedBlockingSmoke");
+
+    [Fact(DisplayName = "HunterFearsomeSmoke")]
+    public void HunterFearsomeSmoke() => Invoke("HunterFearsomeSmoke");
+
+    [Fact(DisplayName = "HunterCombatSafetySmoke")]
+    public void HunterCombatSafetySmoke() => Invoke("HunterCombatSafetySmoke");
+
+    [Fact(DisplayName = "KeenEyesTargetingSmoke")]
+    public void KeenEyesTargetingSmoke() => Invoke("KeenEyesTargetingSmoke");
+
+    [Fact(DisplayName = "KeenEyesValidationSmoke")]
+    public void KeenEyesValidationSmoke() => Invoke("KeenEyesValidationSmoke");
+
+    [Fact(DisplayName = "SymbiosisEntrySelectionSmoke")]
+    public void SymbiosisEntrySelectionSmoke() => Invoke("SymbiosisEntrySelectionSmoke");
+
+    [Fact(DisplayName = "SymbiosisEntryHealingSmoke")]
+    public void SymbiosisEntryHealingSmoke() => Invoke("SymbiosisEntryHealingSmoke");
+
+    [Fact(DisplayName = "SymbiosisGamePlaySmoke")]
+    public void SymbiosisGamePlaySmoke() => Invoke("SymbiosisGamePlaySmoke");
+
+    [Fact(DisplayName = "SymbiosisBiomassReplaySmoke")]
+    public void SymbiosisBiomassReplaySmoke() => Invoke("SymbiosisBiomassReplaySmoke");
+
+    [Fact(DisplayName = "SymbiosisUpkeepHealingSmoke")]
+    public void SymbiosisUpkeepHealingSmoke() => Invoke("SymbiosisUpkeepHealingSmoke");
+
+    [Fact(DisplayName = "SymbiosisHostReplacementSmoke")]
+    public void SymbiosisHostReplacementSmoke() => Invoke("SymbiosisHostReplacementSmoke");
+
+    [Fact(DisplayName = "SymbiosisMovementAndSeparationSmoke")]
+    public void SymbiosisMovementAndSeparationSmoke() => Invoke("SymbiosisMovementAndSeparationSmoke");
+
+    [Fact(DisplayName = "SymbiosisCleanupAndMultiplicitySmoke")]
+    public void SymbiosisCleanupAndMultiplicitySmoke() => Invoke("SymbiosisCleanupAndMultiplicitySmoke");
+
+    [Fact(DisplayName = "SymbiosisHostExileAndHandReplacementSmoke")]
+    public void SymbiosisHostExileAndHandReplacementSmoke() => Invoke("SymbiosisHostExileAndHandReplacementSmoke");
+
+    [Fact(DisplayName = "SymbiosisHostlessAndReentrySmoke")]
+    public void SymbiosisHostlessAndReentrySmoke() => Invoke("SymbiosisHostlessAndReentrySmoke");
 
     private static void Invoke(string methodName)
     {

@@ -169,7 +169,7 @@ internal static partial class SmokeTests
         attacker.AddKeyword(Keywords.DoubleStrike.Name, 1);
         var adaptation = AttachTestAdaptation(board, defenderPlayer, blocker, 50511);
         Check(DeclareCorrosiveBlock(board, resolver, attackerPlayer, defenderPlayer, attacker, blocker,
-                out var combat) && resolver.FinishBlockerDeclaration(combat) &&
+                out var combat) && resolver.FinishBlockerDeclaration(combat, attackerPlayer, 1) &&
             adaptation.IsInTarpits() && defenderPlayer.Tarpits.Size() == 1,
             "Corrosive Spit should destroy an Adaptation once at declaration, not once per Double Strike hit.");
     }

@@ -12,6 +12,7 @@ public class GameInstance
     private CombatState _combatState;
     private CombatResolver _combatResolver;
     private CardInstanceIDGenerator _idGenerator;
+    private EffectStack _effectStack;
     public enum GamePhases
     {
         Untap, Upkeep, Draw, Main, Combat, End, Cleanup
@@ -41,6 +42,12 @@ public class GameInstance
         _status = GameStatus.setup;
         _combatState = new CombatState();
         _idGenerator = idGenerator;
+        _effectStack = new EffectStack();
+    }
+
+    public bool HasPendingEffects()
+    {
+        return _effectStack.HasPendingEffects();
     }
 
     public GamePhases GetCurrentPhase => _currentPhase;
@@ -82,6 +89,10 @@ public class GameInstance
             return false;
         }
         if(!ControlsCard(player, source))
+        {
+            return false;
+        }
+        if (!source.CanActOnTurn(_turnCount))
         {
             return false;
         }
@@ -194,6 +205,7 @@ public class GameInstance
                     return false;
                 }
                 _board.ResolveNesting(_activePlayer, _idGenerator);
+                _board.ResolveSymbiosisUpkeep(_activePlayer);
                 _board.ResolveUpkeep(_activePlayer);
                 _board.CollectCardsSentToTarpits();
                 _currentPhase = GamePhases.Draw;
@@ -265,11 +277,11 @@ public class GameInstance
         {
             return false;
         }
-        if(_currentPhase != GamePhases.Main)
+        if(player == null || card == null)
         {
             return false;
         }
-        if(player == null || card == null)
+        if(!CanPlayCardNow(card))
         {
             return false;
         }
@@ -278,6 +290,10 @@ public class GameInstance
             return false;
         }
         if (!global::Biome.IsPlayableBiome(biome))
+        {
+            return false;
+        }
+        if(card.HasKeyword(Keywords.Symbiosis.Name) && target != null && !_board.CanChooseSymbiosisHost(player, card, target, biome))
         {
             return false;
         }
@@ -306,6 +322,10 @@ public class GameInstance
             player.Hand.Push(card);
             return false;
         }
+        if(card.HasKeyword(Keywords.Symbiosis.Name) && target != null)
+        {
+            _board.ResolveSymbiosisEntry(player, card, target);
+        }
         if(card.HasKeyword(Keywords.SwallowWhole.Name) && target != null)
         {
             _board.ResolveSwallowWhole(card, target);
@@ -313,6 +333,65 @@ public class GameInstance
         if (card.HasKeyword(Keywords.Intimidate.Name) && target != null)
         {
             _board.ResolveIntimidate(card, target, _turnCount);
+        }
+        CheckWinCondition();
+        return true;
+    }
+
+    public bool PlayUnearthed(PlayerState player, CardInstance card, BiomeType biome)
+    {
+        if(_status != GameStatus.active)
+        {
+            return false;
+        }
+        if(_currentPhase != GamePhases.Main)
+        {
+            return false;
+        }
+        if(player == null || card == null)
+        {
+            return false;
+        }
+        if(_activePlayer != player)
+        {
+            return false;
+        }
+        if (!global::Biome.IsPlayableBiome(biome))
+        {
+            return false;
+        }
+        if(card.GetCardType() != CardType.Dino)
+        {
+            return false;
+        }
+        if (!card.HasKeyword(Keywords.Unearthed.Name))
+        {
+            return false;
+        }
+        int cost = card.GetUnearthedPlayCost();
+        if(cost < 0)
+        {
+            return false;
+        }
+        CardInstance? removedCard = player.Tarpits.SearchAndRemove(existingCard => existingCard == card);
+        if(removedCard == null)
+        {
+            return false;
+        }
+        if (!player.SpendBiomass(cost))
+        {
+            player.Tarpits.Push(removedCard);
+            return false;
+        }
+        if(!_board.AddCardToBoard(player, removedCard, biome))
+        {
+            player.AddBiomass(cost);
+            player.Tarpits.Push(removedCard);
+            return false;
+        }
+        if (!removedCard.IncrementUnearthedCounter())
+        {
+            return false;
         }
         CheckWinCondition();
         return true;
@@ -438,7 +517,7 @@ public class GameInstance
         return _activePlayer;
     }
 
-    public bool DeclareAttackers(PlayerState player, List<CardInstance> selectedAttackers, Dictionary<CardInstance, CardInstance>? devastateTarget = null)
+    public bool DeclareAttackers(PlayerState player, List<CardInstance> selectedAttackers, Dictionary<CardInstance, CardInstance>? devastateTarget = null, Dictionary<CardInstance, CardInstance>? grapplerTargets = null, Dictionary<CardInstance, CardInstance>? hunterTargets = null)
     {
         if(_status != GameStatus.active)
         {
@@ -448,10 +527,10 @@ public class GameInstance
         {
             return false;
         }
-        return _combatResolver.DeclareAttackers(player, selectedAttackers, _activePlayer, _combatState, devastateTarget);
+        return _combatResolver.DeclareAttackers(player, selectedAttackers, _activePlayer, _combatState, _turnCount, devastateTarget, grapplerTargets, hunterTargets);
     }
 
-    public bool DeclareBlocker(PlayerState defender, CardInstance attacker, CardInstance blocker)
+    public bool DeclareBlocker(PlayerState defender, CardInstance attacker, CardInstance blocker, CardInstance? grapplerTarget = null)
     {
         if(_status != GameStatus.active)
         {
@@ -461,7 +540,7 @@ public class GameInstance
         {
             return false;
         }
-        return _combatResolver.DeclareBlocker(defender, GetNonActivePlayer(), _activePlayer, attacker, blocker, _combatState, _turnCount);
+        return _combatResolver.DeclareBlocker(defender, GetNonActivePlayer(), _activePlayer, attacker, blocker, _combatState, _turnCount, grapplerTarget);
     }
 
     public bool FinishBlockerDeclaration()
@@ -474,7 +553,7 @@ public class GameInstance
         {
             return false;
         }
-        return _combatResolver.FinishBlockerDeclaration(_combatState);
+        return _combatResolver.FinishBlockerDeclaration(_combatState, _activePlayer, _turnCount);
     }
 
     private bool IsCombatReady()
@@ -625,6 +704,10 @@ public class GameInstance
         {
             return false;
         }
+        if(card.HasKeyword(Keywords.Symbiosis.Name) && target != null && !_board.CanChooseSymbiosisHost(player, card, target, biome))
+        {
+            return false;
+        }
         int cost = card.GetCurrentBiomassCost();
         if (!player.Biomass.Remove(card))
         {
@@ -641,6 +724,10 @@ public class GameInstance
             player.Biomass.Push(card);
             return false;
         }
+        if(card.HasKeyword(Keywords.Symbiosis.Name) && target != null)
+        {
+            _board.ResolveSymbiosisEntry(player, card, target);
+        }
         if(card.HasKeyword(Keywords.SwallowWhole.Name) && target != null)
         {
             _board.ResolveSwallowWhole(card, target);
@@ -651,6 +738,19 @@ public class GameInstance
         }
         CheckWinCondition();
         return true;
+    }
+
+    private bool CanPlayCardNow(CardInstance card)
+    {
+        if(card == null)
+        {
+            return false;
+        }
+        if(_currentPhase == GamePhases.Main && !HasPendingEffects())
+        {
+            return true;
+        }
+        return false;
     }
 
 }

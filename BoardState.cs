@@ -1,7 +1,11 @@
+
+using System.Security.Cryptography.X509Certificates;
+
 public class BoardState
 {
     public List<CardInstance> CardsInPlay = new List<CardInstance>();
     private Dictionary<long, PlayerState> _cardControllers = new Dictionary<long, PlayerState>();
+    private Dictionary<CardInstance, CardInstance> _symbiosisHosts = new Dictionary<CardInstance, CardInstance>();
 
     public CardInstance CurrentPhenomenon;
 
@@ -146,6 +150,7 @@ public class BoardState
         {
             return false;
         }
+        ResolveSymbiosisHostLeaving(card);
         CardsInPlay.Remove(card);
         _cardControllers.Remove(card.GetInstanceID());
         return true;
@@ -589,6 +594,47 @@ public class BoardState
         return target.ExtendCannotBlockUntilTurn(currentTurn + 1);
     }
 
+    public bool ResolveGrappler(CardInstance source, CardInstance target, int currentTurn)
+    {
+        if(source == null || target == null)
+        {
+            return false;
+        }
+        if(currentTurn < 0)
+        {
+            return false;
+        }
+        if(!IsCardInPlay(source) || !IsCardInPlay(target))
+        {
+            return false;
+        }
+        if (!source.HasKeyword(Keywords.Grappler.Name))
+        {
+            return false;
+        }
+        if(source == target)
+        {
+            return false;
+        }
+        if(GetController(source) == GetController(target))
+        {
+            return false;
+        }
+        if(source.GetCurrentBiome() != target.GetCurrentBiome())
+        {
+            return false;
+        }
+        if(source.GetCurrentSize() - target.GetCurrentSize() < 2)
+        {
+            return false;
+        }
+        if(!target.IsTapped() && !target.TapCard())
+        {
+            return false;
+        }
+        return target.ExtendCannotActUntilTurn(currentTurn);
+    }
+
     public bool AttachAdaptation(PlayerState owner, CardInstance host, CardInstance adaptation)
     {
         if(owner == null || host == null || adaptation == null)
@@ -698,6 +744,215 @@ public class BoardState
         _phenomenonController = player;
         _cardControllers[phenomenon.GetInstanceID()] = player;
         return true;
+    }
+
+    public bool CanTargetCard(CardInstance source, CardInstance target)
+    {
+        if (source == null || target == null)
+        {
+            return false;
+        }
+        if (!IsCardInPlay(source) || !IsCardInPlay(target))
+        {
+            return false;
+        }
+        if(source.GetCardType() != CardType.Dino || target.GetCardType() != CardType.Dino)
+        {
+            return false;
+        }
+        if(source == target)
+        {
+            return false;
+        }
+        if(GetController(source) == null || GetController(source) == GetController(target))
+        {
+            return false;
+        }
+        if(source.GetCurrentBiome() != target.GetCurrentBiome())
+        {
+            return false;
+        }
+        if (!target.IsCamoActive())
+        {
+            return true;
+        }
+        return source.HasKeyword(Keywords.KeenEyes.Name);
+    }
+
+    private bool CanBeSymbiosisHost(CardInstance symbiote, CardInstance candidate)
+    {
+        if(symbiote == null || candidate == null)
+        {
+            return false;
+        }
+        if(!IsCardInPlay(symbiote) || !IsCardInPlay(candidate))
+        {
+            return false;
+        }
+        if(symbiote == candidate)
+        {
+            return false;
+        }
+        if(symbiote.GetCardType() != CardType.Dino || candidate.GetCardType() != CardType.Dino)
+        {
+            return false;
+        }
+        if(GetController(symbiote) != GetController(candidate))
+        {
+            return false;
+        }
+        if(symbiote.GetCurrentBiome() != candidate.GetCurrentBiome())
+        {
+            return false;
+        }
+        return candidate.GetCurrentSize() >= 3;
+    }
+
+    public bool ResolveSymbiosisEntry(PlayerState player, CardInstance symbiote, CardInstance host)
+    {
+        if(player == null || symbiote == null || host == null)
+        {
+            return false;
+        }
+        if (!symbiote.HasKeyword(Keywords.Symbiosis.Name))
+        {
+            return false;
+        }
+        if(GetController(symbiote) != player)
+        {
+            return false;
+        }
+        if(!CanBeSymbiosisHost(symbiote, host))
+        {
+            return false;
+        }
+        if (_symbiosisHosts.ContainsKey(symbiote))
+        {
+            return false;
+        }
+        _symbiosisHosts[symbiote] = host;
+        return host.ModifyCurrentHealth(3, false);
+    }
+
+    public bool CanChooseSymbiosisHost(PlayerState player, CardInstance symbiote, CardInstance host, BiomeType entryBiome)
+    {
+        if(player == null || symbiote == null || host == null)
+        {
+            return false;
+        }
+        if(!symbiote.HasKeyword(Keywords.Symbiosis.Name) || symbiote.GetCardType() != CardType.Dino)
+        {
+            return false;
+        }
+        if(!IsCardInPlay(host) || host.GetCardType() != CardType.Dino)
+        {
+            return false;
+        }
+        if(GetController(host) != player)
+        {
+            return false;
+        }
+        if(host.GetCurrentBiome() != entryBiome)
+        {
+            return false;
+        }
+        return host.GetCurrentSize() >= 3;
+    }
+
+    public bool ResolveSymbiosisUpkeep(PlayerState player)
+    {
+        if(player == null)
+        {
+            return false;
+        }
+        bool healedAnyHost = false;
+        foreach(KeyValuePair<CardInstance, CardInstance> relationship in _symbiosisHosts.ToList())
+        {
+            CardInstance symbiote = relationship.Key;
+            CardInstance host = relationship.Value;
+            if(GetController(symbiote) != player)
+            {
+                continue;
+            }
+            if(symbiote.GetCurrentBiome() != host.GetCurrentBiome())
+            {
+                continue;
+            }
+            host.ModifyCurrentHealth(3, false);
+            healedAnyHost = true;
+        }
+        return healedAnyHost;
+    }
+
+    private CardInstance? FindReplacementSymbiosisHost(CardInstance symbiote, CardInstance leavingHost)
+    {
+        PlayerState? controller = GetController(symbiote);
+        if(controller == null)
+        {
+            return null;
+        }
+        // Find the first same-controller dinosaur in the Symbiosis dinosaur's biome that is in play, is not the Symbiosis dinosaur or departing host, and is Size 3 or greater.
+        foreach(CardInstance candidiate in CardsInPlay)
+        {
+            if(candidiate == symbiote || candidiate == leavingHost)
+            {
+                continue;
+            }
+            if (!candidiate.IsInPlay())
+            {
+                continue;
+            }
+            if(candidiate.GetCardType() != CardType.Dino)
+            {
+                continue;
+            }
+            if(GetController(candidiate) != controller)
+            {
+                continue;
+            }
+            if(candidiate.GetCurrentBiome() != symbiote.GetCurrentBiome())
+            {
+                continue;
+            }
+            if(candidiate.GetCurrentSize() < 3)
+            {
+                continue;
+            }
+            return candidiate;
+        }
+        return null;
+    }
+
+    private void ResolveSymbiosisHostLeaving(CardInstance leavingCard)
+    {
+        if(leavingCard == null)
+        {
+            return;
+        }
+        _symbiosisHosts.Remove(leavingCard);
+        List<CardInstance> affectedSymbiotes = _symbiosisHosts.Where(relationship => relationship.Value == leavingCard).Select(relationship => relationship.Key).ToList();
+        foreach(CardInstance symbiote in affectedSymbiotes)
+        {
+            CardInstance? replacement = FindReplacementSymbiosisHost(symbiote, leavingCard);
+            if(replacement == null)
+            {
+                _symbiosisHosts.Remove(symbiote);
+            }
+            else
+            {
+                _symbiosisHosts[symbiote] = replacement;
+            }
+        }
+    }
+
+    public CardInstance? GetSymbiosisHost(CardInstance symbiote)
+    {
+        if(symbiote == null)
+        {
+            return null;
+        }
+        _symbiosisHosts.TryGetValue(symbiote, out CardInstance? host);
+        return host;
     }
 
 }
