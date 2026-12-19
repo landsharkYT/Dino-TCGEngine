@@ -1,20 +1,26 @@
-
-using System.Security.Cryptography.X509Certificates;
-
 public class BoardState
 {
-    public List<CardInstance> CardsInPlay = new List<CardInstance>();
-    private Dictionary<long, PlayerState> _cardControllers = new Dictionary<long, PlayerState>();
-    private Dictionary<CardInstance, CardInstance> _symbiosisHosts = new Dictionary<CardInstance, CardInstance>();
+    private readonly List<CardInstance> _cardsInPlay = new List<CardInstance>();
 
-    public CardInstance CurrentPhenomenon;
-
-    private CardInstance _nullPhenomenon = new CardInstance(new EffectCardData("No Phenomenon", -1, 0, -1, CardType.Phenomenon), 0);
-    private PlayerState? _phenomenonController;
-
+    public IReadOnlyList<CardInstance> CardsInPlay => _cardsInPlay;
+    private readonly Dictionary<long, PlayerState> _cardControllers = new Dictionary<long, PlayerState>();
+    public CardInstance CurrentPhenomenon => _phenomenonResolver.CurrentPhenomenon;
+    private readonly BoardStatCalculator _statCalculator;
+    private readonly BoardAbilityResolver _abilityResolver;
+    private readonly AttachmentResolver _attachmentResolver;
+    private readonly BoardLifecycleResolver _lifecycleResolver;
+    private readonly DeathResolver _deathResolver;
+    private readonly SymbiosisResolver _symbiosisResolver;
+    private readonly PhenomenonResolver _phenomenonResolver;
     public BoardState()
     {
-        CurrentPhenomenon = _nullPhenomenon;
+        _statCalculator = new BoardStatCalculator(this);
+        _abilityResolver = new BoardAbilityResolver(this);
+        _attachmentResolver = new AttachmentResolver(this);
+        _lifecycleResolver = new BoardLifecycleResolver(this);
+        _deathResolver = new DeathResolver(this);
+        _symbiosisResolver = new SymbiosisResolver(this);
+        _phenomenonResolver = new PhenomenonResolver(this);
     }
 
     public PlayerState? GetController(CardInstance card)
@@ -31,112 +37,71 @@ public class BoardState
 
         return null;
     }
-    
-    public bool IsCurrentPhenomenon(CardInstance card)
+
+    internal void SetController(CardInstance card, PlayerState controller)
     {
-        return card != null && card == CurrentPhenomenon && card != _nullPhenomenon && card.GetCurrentZoneName() == CardZones.InPlay;
+        ArgumentNullException.ThrowIfNull(card);
+        ArgumentNullException.ThrowIfNull(controller);
+        _cardControllers[card.GetInstanceID()] = controller;
     }
 
-    public bool DestoryCurrentPhenomenon()
+    internal void RemoveController(CardInstance card)
     {
-        if (!IsCurrentPhenomenon(CurrentPhenomenon))
+        ArgumentNullException.ThrowIfNull(card);
+        _cardControllers.Remove(card.GetInstanceID());
+    }
+    public bool IsCurrentPhenomenon(CardInstance? card)
+    {
+        return _phenomenonResolver.IsCurrentPhenomenon(card);
+    }
+
+    internal bool AddCardToPlay(CardInstance card)
+    {
+        if(card == null)
         {
             return false;
         }
-        if(_phenomenonController == null)
+        if (_cardsInPlay.Contains(card))
         {
             return false;
         }
-        CardInstance phenomenon = CurrentPhenomenon;
-        if (!phenomenon.SendToTarpits())
-        {
-            return false;
-        }
-        if (!_phenomenonController.AddCardToTarpits(phenomenon))
-        {
-            return false;
-        }
-        _cardControllers.Remove(phenomenon.GetInstanceID());
-        _phenomenonController = null;
-        CurrentPhenomenon = _nullPhenomenon;
+        _cardsInPlay.Add(card);
         return true;
+    }
+
+    internal bool RemoveCardFromPlay(CardInstance card)
+    {
+        if (card == null)
+        {
+            return false;
+        }
+        return _cardsInPlay.Remove(card);
+    }
+
+    public bool DestroyCurrentPhenomenon()
+    {
+        return _phenomenonResolver.DestroyCurrentPhenomenon();
     }
 
     public bool ResolveDevastate(CardInstance source, CardInstance target)
     {
-        if(source == null || target == null)
-        {
-            return false;
-        }
-        if (!IsCardInPlay(source))
-        {
-            return false;
-        }
-        if (!source.HasKeyword(Keywords.Devastate.Name))
-        {
-            return false;
-        }
-        if (!IsCurrentPhenomenon(target))
-        {
-            return false;
-        }
-        return DestoryCurrentPhenomenon();
+        return _abilityResolver.ResolveDevastate(source, target);
     }
 
     public IReadOnlyList<CardInstance> GetCardsInPlay()
     {
-        return CardsInPlay.AsReadOnly();
+        return _cardsInPlay.AsReadOnly();
     }
 
 
     public bool AddCardToBoard(PlayerState player, CardInstance card, BiomeType biome)
     {
-        if(card == null)
-        {
-            return false;
-        }
-
-        if (card.IsGone())
-        {
-            return false;
-        }
-
-        if (!global::Biome.IsPlayableBiome(biome))
-        {
-            return false;
-        }
-
-        if(card.HasTrait(Traits.Aquatic) && !GetBiomeEnvironment(biome).AllowsAquaticEntry)
-        {
-            return false;
-        }
-
-        if (CardsInPlay.Contains(card)) // checks duplicate card instances
-        {
-            return false;
-        }
-
-        if (!card.DinoEnterPlay(biome))
-        {
-            return false;
-        }
-        _cardControllers[card.GetInstanceID()] = player;
-        CardsInPlay.Add(card);
-        return true;
+        return _lifecycleResolver.AddCardToBoard(player, card, biome);
     }
 
     public bool MigrateCard(CardInstance card, BiomeType destination)
     {
-        if(card == null)
-        {
-            return false;
-        }
-        if (!CardsInPlay.Contains(card))
-        {
-            return false;
-        }
-
-        return card.Migrate(destination);
+        return _lifecycleResolver.MigrateCard(card, destination);
     }
 
     public List<CardInstance> GetCardsInBiome(BiomeType biome)
@@ -146,77 +111,22 @@ public class BoardState
 
     public bool RemoveCardFromBoard(CardInstance card)
     {
-        if (!CardsInPlay.Contains(card))
-        {
-            return false;
-        }
-        ResolveSymbiosisHostLeaving(card);
-        CardsInPlay.Remove(card);
-        _cardControllers.Remove(card.GetInstanceID());
-        return true;
+        return _lifecycleResolver.RemoveCardFromBoard(card);
     }
 
     public bool SendCardToTarpits(CardInstance card)
     {
-        if(card == null || !CardsInPlay.Contains(card))
-        {
-            return false;
-        }
-        if (card.IsHatching())
-        {
-            if (!card.SendToVoid())
-            {
-                return false;
-            }
-            return RemoveCardFromBoard(card);
-        }
-        PlayerState? controller = GetController(card);
-        if (!card.SendToTarpits())
-        {
-            return false;
-        }
-        RemoveCardFromBoard(card);
-        if(controller != null)
-        {
-            controller.AddCardToTarpits(card);
-        }
-        ResolveDecompose(card, controller);
-        return true;
+        return _lifecycleResolver.SendCardToTarpits(card);
     }
 
     public bool ResolveUpkeep(PlayerState player)
     {
-        bool resolvedAnyCard = false;
-        foreach(CardInstance card in CardsInPlay.ToList())
-        {
-            if(GetController(card) != player)
-            {
-                continue;
-            }
-            if(card.IsInTarpits())
-            {
-                continue;
-            }
-            resolvedAnyCard = true;
-            card.UpkeepCounterChecks();
-            if(card.GetCurrentHealth() <= 0)
-            {
-                ResolveLethalCard(card);
-            }
-        }
-        return resolvedAnyCard;
+        return _lifecycleResolver.ResolveUpkeep(player);
     }
 
     public bool ResolveUntap(PlayerState player)
     {
-        foreach(CardInstance card in CardsInPlay)
-        {
-            if(GetController(card) == player)
-            {
-                card.ResetForTurn();
-            }
-        }
-        return true;
+        return _lifecycleResolver.ResolveUntap(player);
     }
 
     public List<CardInstance> GetCardsControlledBy(PlayerState player)
@@ -226,199 +136,52 @@ public class BoardState
 
     public bool CollectCardsSentToTarpits()
     {
-        foreach(CardInstance card in CardsInPlay.ToList())
-        {
-            if(!card.IsInTarpits())
-            {
-                continue;
-            }
-            PlayerState? controller = GetController(card);
-            RemoveCardFromBoard(card);
-            if(controller != null)
-            {
-                controller.AddCardToTarpits(card);
-                ResolveDecompose(card, controller);
-            }
-        }
-        return true;
+        return _lifecycleResolver.CollectCardsSentToTarpits();
     }
 
     public bool ResolveFeeder(PlayerState player)
     {
-        if(player == null)
-        {
-            return false;
-        }
-        bool resolvedAnyFeeder = false;
-        foreach(CardInstance card in CardsInPlay.ToList())
-        {
-            if(GetController(card) != player)
-            {
-                continue;
-            }
-            if (!card.CanTriggerFeeder())
-            {
-                continue;
-            }
-            player.AddBiomass(1);
-            resolvedAnyFeeder = true;
-        }
-        return resolvedAnyFeeder;
+        return _lifecycleResolver.ResolveFeeder(player);
     }
 
     public bool MigrateWithRunner(PlayerState player, CardInstance card, BiomeType destination)
     {
-        if(player == null || card == null)
-        {
-            return false;
-        }
-        if (!CardsInPlay.Contains(card))
-        {
-            return false;
-        }
-        if(GetController(card) != player)
-        {
-            return false;
-        }
-        return card.MigrateWithRunner(destination);
+        return _lifecycleResolver.MigrateWithRunner(player, card, destination);
     }
 
     public bool ResolveLethalCard(CardInstance card, CardInstance? combatSource = null)
     {
-        if(card == null)
-        {
-            return false;
-        }
-        if (!CardsInPlay.Contains(card))
-        {
-            return false;
-        }
-        if(card.GetCurrentHealth() > 0)
-        {
-            return false;
-        }
-        PlayerState? controller = GetController(card);
-        if(controller != null && card.GetKeywordLevel(Keywords.Regeneration.Name) > 0 && !card.HasUsedRegenerationThisTurn() && controller.GetCurrentBiomass() >= 2)
-        {
-            if(controller.SpendBiomass(2) && card.Regenerate())
-            {
-                return true;
-            }
-            controller.AddBiomass(2);
-        }
-        ResolveDeathTriggers(card, combatSource);
-        return SendCardToTarpits(card);
+        return _deathResolver.ResolveLethalCard(card, combatSource);
     }
 
     public BiomeTemperature GetBiomeTemperature(BiomeType biome)
     {
-        return Biome.GetBiomeTemperature(biome);
+        return _statCalculator.GetBiomeTemperature(biome);
     }
 
     public int GetEffectiveAttack(CardInstance card)
     {
-        if(card == null)
-        {
-            return 0;
-        }
-        int attack = card.GetCurrentAttack();
-        if(card.HasTrait(Traits.Ectotherm) && GetBiomeTemperature(card.GetCurrentBiome()) == BiomeTemperature.Hot)
-        {
-            attack += 2;
-        }
-        if (HasTerritorialAdvantage(card))
-        {
-            attack += 2;
-        }
-        attack += GetPackAnimalBonus(card);
-        return attack;
+        return _statCalculator.GetEffectiveAttack(card);
     }
 
     public int GetEffectiveDefense(CardInstance card)
     {
-        if(card == null)
-        {
-            return 0;
-        }
-        int defense = card.GetCurrentDefense();
-        defense += GetBoneCollectorBonus(card);
-        defense += GetHerdBonus(card);
-        if (HasTerritorialAdvantage(card))
-        {
-            defense += 1;
-        }
-        return defense;
+        return _statCalculator.GetEffectiveDefense(card);
     }
 
     public BiomeEnvironment GetBiomeEnvironment(BiomeType biome)
     {
-        return global::Biome.GetBaseEnvironment(biome);
+        return _statCalculator.GetBiomeEnvironment(biome);
     }
 
     public int GetBoneCollectorBonus(CardInstance card)
     {
-        if(card == null)
-        {
-            return 0;
-        }
-        if (!CardsInPlay.Contains(card))
-        {
-            return 0;
-        }
-        if (!card.HasKeyword(Keywords.BoneCollector.Name))
-        {
-            return 0;
-        }
-        PlayerState? controller = GetController(card);
-        if(controller == null){
-            return 0;
-        }
-        return Math.Min(3, controller.Tarpits.Size() / 2);
+        return _statCalculator.GetBoneCollectorBonus(card);
     }
 
-    private bool ResolveDecompose(CardInstance card, PlayerState? controller)
+    internal bool ResolveDecompose(CardInstance card, PlayerState? controller)
     {
-        if(card == null || controller == null)
-        {
-            return false;
-        }
-        if (!card.HasKeyword(Keywords.Decompose.Name))
-        {
-            return false;
-        }
-        return controller.AddBiomass(1);
-    }
-
-    private void ResolveDeathTriggers(CardInstance deadCard, CardInstance? combatSource)
-    {
-        if(combatSource == null)
-        {
-            return;
-        }
-        if (!deadCard.HasKeyword(Keywords.DeathThroes.Name))
-        {
-            return;
-        }
-        if (!CardsInPlay.Contains(combatSource))
-        {
-            return;
-        }
-        PlayerState? deadCardController = GetController(deadCard);
-        PlayerState? sourceController = GetController(combatSource);
-        if(deadCardController == null || sourceController == null)
-        {
-            return;
-        }
-        if(deadCardController == sourceController)
-        {
-            return;
-        }
-        int damage = deadCard.GetPrintedAttack();
-        combatSource.ModifyCurrentHealthWithoutDeathResolution(-damage, false);
-        if(combatSource.GetCurrentHealth() <= 0)
-        {
-            ResolveLethalCard(combatSource);
-        }
+        return _deathResolver.ResolveDecompose(card, controller);
     }
 
     public bool IsCardInPlay(CardInstance? card)
@@ -426,533 +189,101 @@ public class BoardState
         return card != null && CardsInPlay.Contains(card) && card.IsInPlay();
     }
 
-    private bool HasTerritorialAdvantage(CardInstance card)
-    {
-        if (!IsCardInPlay(card))
-        {
-            return false;
-        }
-        if (!card.HasKeyword(Keywords.Territorial.Name))
-        {
-            return false;
-        }
-        PlayerState? controller = GetController(card);
-        if(controller == null)
-        {
-            return false;
-        }
-        return !GetCardsInBiome(card.GetCurrentBiome()).Any(otherCard => otherCard != card && GetController(otherCard) == controller);
-    }
-
     public int GetHerdBonus(CardInstance card)
     {
-        if (!IsCardInPlay(card))
-        {
-            return 0;
-        }
-        if (!card.HasKeyword(Keywords.Herd.Name))
-        {
-            return 0;
-        }
-        PlayerState? controller = GetController(card);
-        if(controller == null)
-        {
-            return 0;
-        }
-        // Count other Herd dinosaurs controlled by the same player in this card's biome.
-        return CardsInPlay.Count(otherCard => otherCard != card && otherCard.IsInPlay() && otherCard.GetCurrentBiome() == card.GetCurrentBiome() && GetController(otherCard) == controller && otherCard.HasKeyword(Keywords.Herd.Name));
+        return _statCalculator.GetHerdBonus(card);
     }
 
     public int GetPackAnimalBonus(CardInstance card)
     {
-        if (!IsCardInPlay(card))
-        {
-            return 0;
-        }
-        if (card.IsHatching())
-        {
-            return 0;
-        }
-        if (!card.HasKeyword(Keywords.PackAnimal.Name))
-        {
-            return 0;
-        }
-        PlayerState? controller = GetController(card);
-        if(controller == null)
-        {
-            return 0;
-        }
-        int speciesID = card.GetSpeciesID();
-        // Count other same-species, non-Hatchling Pack Animals controlled by the same player in this biome.
-        return CardsInPlay.Count(otherCard => otherCard != card && otherCard.IsInPlay() && !otherCard.IsHatching() && otherCard.GetCurrentBiome() == card.GetCurrentBiome() && GetController(otherCard) == controller && otherCard.HasKeyword(Keywords.PackAnimal.Name) && otherCard.GetSpeciesID() == speciesID);
+        return _statCalculator.GetPackAnimalBonus(card);
     }
 
     public bool ResolveNesting(PlayerState player, CardInstanceIDGenerator idGenerator)
     {
-        if(player == null || idGenerator == null)
-        {
-            return false;
-        }
-        bool createdAnyHatchling = false;
-
-        foreach(CardInstance parent in CardsInPlay.ToList())
-        {
-            if(GetController(parent) != player)
-            {
-                continue;
-            }
-            if (!parent.IsInPlay())
-            {
-                continue;
-            }
-            if (parent.HasUsedNestingThisTurn())
-            {
-                continue;
-            }
-            if (!parent.HasKeyword(Keywords.Nesting.Name))
-            {
-                continue;
-            }
-            CardInstance hatchling = Hatchling.Create(parent, idGenerator.GetNextID());
-            if(!AddCardToBoard(player, hatchling, parent.GetCurrentBiome()))
-            {
-                continue;
-            }
-            parent.MarkNestingUsedThisTurn();
-            createdAnyHatchling = true;
-        }
-        return createdAnyHatchling;
+        return _abilityResolver.ResolveNesting(player, idGenerator);
     }
-
     public bool ResolveSwallowWhole(CardInstance source, CardInstance target)
     {
-        if(source == null || target == null)
-        {
-            return false;
-        }
-        if(!IsCardInPlay(source) || !IsCardInPlay(target))
-        {
-            return false;
-        }
-        if (!source.HasKeyword(Keywords.SwallowWhole.Name))
-        {
-            return false;
-        }
-        if(source == target)
-        {
-            return false;
-        }
-        if(GetController(source) == GetController(target))
-        {
-            return false;
-        }
-        if(source.GetCurrentBiome() != target.GetCurrentBiome())
-        {
-            return false;
-        }
-        if(target.GetCurrentSize() > 2)
-        {
-            return false;
-        }
-        return SendCardToTarpits(target);
+        return _abilityResolver.ResolveSwallowWhole(source, target);
     }
 
     public bool ResolveIntimidate(CardInstance source, CardInstance target, int currentTurn)
     {
-        if(source == null || target == null)
-        {
-            return false;
-        }
-        if(currentTurn < 0)
-        {
-            return false;
-        }
-        if(!IsCardInPlay(source) || !IsCardInPlay(target))
-        {
-            return false;
-        }
-        if (!source.HasKeyword(Keywords.Intimidate.Name))
-        {
-            return false;
-        }
-        if(source == target)
-        {
-            return false;
-        }
-        if(GetController(source) == GetController(target))
-        {
-            return false;
-        }
-        if(source.GetCurrentBiome() != target.GetCurrentBiome())
-        {
-            return false;
-        }
-        if(target.GetCurrentSize() >= source.GetCurrentSize())
-        {
-            return false;
-        }
-        return target.ExtendCannotBlockUntilTurn(currentTurn + 1);
+        return _abilityResolver.ResolveIntimidate(source, target, currentTurn);
     }
 
     public bool ResolveGrappler(CardInstance source, CardInstance target, int currentTurn)
     {
-        if(source == null || target == null)
-        {
-            return false;
-        }
-        if(currentTurn < 0)
-        {
-            return false;
-        }
-        if(!IsCardInPlay(source) || !IsCardInPlay(target))
-        {
-            return false;
-        }
-        if (!source.HasKeyword(Keywords.Grappler.Name))
-        {
-            return false;
-        }
-        if(source == target)
-        {
-            return false;
-        }
-        if(GetController(source) == GetController(target))
-        {
-            return false;
-        }
-        if(source.GetCurrentBiome() != target.GetCurrentBiome())
-        {
-            return false;
-        }
-        if(source.GetCurrentSize() - target.GetCurrentSize() < 2)
-        {
-            return false;
-        }
-        if(!target.IsTapped() && !target.TapCard())
-        {
-            return false;
-        }
-        return target.ExtendCannotActUntilTurn(currentTurn);
+        return _abilityResolver.ResolveGrappler(source, target, currentTurn);
     }
 
     public bool AttachAdaptation(PlayerState owner, CardInstance host, CardInstance adaptation)
     {
-        if(owner == null || host == null || adaptation == null)
-        {
-            return false;
-        }
-        if (!IsCardInPlay(host))
-        {
-            return false;
-        }
-        if(GetController(host) != owner)
-        {
-            return false;
-        }
-        if(adaptation.GetCardType() != CardType.Adaptation)
-        {
-            return false;
-        }
-        if (!owner.Hand.Contains(adaptation))
-        {
-            return false;
-        }
-        if (!owner.Hand.Remove(adaptation))
-        {
-            return false;
-        }
-        if (!adaptation.SendToAttached())
-        {
-            owner.Hand.Push(adaptation);
-            return false;
-        }
-        if (!host.AttachCard(adaptation))
-        {
-            adaptation.SendToHand();
-            return false;
-        }
-        _cardControllers[adaptation.GetInstanceID()] = owner;
-        return true;
+        return _attachmentResolver.AttachAdaptation(owner, host, adaptation);
     }
 
     public bool DestroyAttachedAdaptations(CardInstance host)
     {
-        if(host == null || !IsCardInPlay(host))
-        {
-            return false;
-        }
-        // Validate ownership before changing any attachment state.
-        List<CardInstance> adaptations = host.GetAttachedCards().Where(card => card.GetCardType() == CardType.Adaptation).ToList();
-        foreach(CardInstance adaptation in adaptations)
-        {
-            if(GetController(adaptation) == null)
-            {
-                return false;
-            }
-        }
-        foreach(CardInstance adaptation in adaptations)
-        {
-            PlayerState? owner = GetController(adaptation);
-            if(owner == null)
-            {
-                return false;
-            }
-            CardInstance? detached = host.DetachSpecificCard(adaptation.GetInstanceID());
-            if(detached == null)
-            {
-                return false;
-            }
-            if (!detached.SendToTarpits())
-            {
-                return false;
-            }
-            if (!owner.AddCardToTarpits(detached))
-            {
-                return false;
-            }
-            _cardControllers.Remove(detached.GetInstanceID());
-        }
-        return true;
+        return _attachmentResolver.DestroyAttachedAdaptations(host);
     }
 
     public bool AddPhenomenonToBoard(PlayerState player, CardInstance phenomenon)
     {
-        if(player == null || phenomenon == null)
-        {
-            return false;
-        }
-        if(phenomenon.GetCardType() != CardType.Phenomenon)
-        {
-            return false;
-        }
-        if (phenomenon.IsGone())
-        {
-            return false;
-        }
-        if(CurrentPhenomenon != _nullPhenomenon)
-        {
-            if (!DestoryCurrentPhenomenon())
-            {
-                return false;
-            }
-        }
-        if (!phenomenon.EffectEnterPlay())
-        {
-            return false;
-        }
-        CurrentPhenomenon = phenomenon;
-        _phenomenonController = player;
-        _cardControllers[phenomenon.GetInstanceID()] = player;
-        return true;
+        return _phenomenonResolver.AddPhenomenonToBoard(player, phenomenon);
     }
 
-    public bool CanTargetCard(CardInstance source, CardInstance target)
+    internal bool AreOpposingCardsInSameBiome(CardInstance source, CardInstance target)
     {
-        if (source == null || target == null)
-        {
-            return false;
-        }
         if (!IsCardInPlay(source) || !IsCardInPlay(target))
         {
             return false;
         }
-        if(source.GetCardType() != CardType.Dino || target.GetCardType() != CardType.Dino)
+        if (source == target)
         {
             return false;
         }
-        if(source == target)
+        PlayerState? sourceController = GetController(source);
+        PlayerState? targetController = GetController(target);
+        if (sourceController == null || targetController == null)
         {
             return false;
         }
-        if(GetController(source) == null || GetController(source) == GetController(target))
+        if (sourceController == targetController)
         {
             return false;
         }
-        if(source.GetCurrentBiome() != target.GetCurrentBiome())
-        {
-            return false;
-        }
-        if (!target.IsCamoActive())
-        {
-            return true;
-        }
-        return source.HasKeyword(Keywords.KeenEyes.Name);
+        return source.GetCurrentBiome() == target.GetCurrentBiome();
     }
 
-    private bool CanBeSymbiosisHost(CardInstance symbiote, CardInstance candidate)
+    public bool CanTargetCard(CardInstance source, CardInstance target)
     {
-        if(symbiote == null || candidate == null)
-        {
-            return false;
-        }
-        if(!IsCardInPlay(symbiote) || !IsCardInPlay(candidate))
-        {
-            return false;
-        }
-        if(symbiote == candidate)
-        {
-            return false;
-        }
-        if(symbiote.GetCardType() != CardType.Dino || candidate.GetCardType() != CardType.Dino)
-        {
-            return false;
-        }
-        if(GetController(symbiote) != GetController(candidate))
-        {
-            return false;
-        }
-        if(symbiote.GetCurrentBiome() != candidate.GetCurrentBiome())
-        {
-            return false;
-        }
-        return candidate.GetCurrentSize() >= 3;
+        return _abilityResolver.CanTargetCard(source, target);
     }
 
     public bool ResolveSymbiosisEntry(PlayerState player, CardInstance symbiote, CardInstance host)
     {
-        if(player == null || symbiote == null || host == null)
-        {
-            return false;
-        }
-        if (!symbiote.HasKeyword(Keywords.Symbiosis.Name))
-        {
-            return false;
-        }
-        if(GetController(symbiote) != player)
-        {
-            return false;
-        }
-        if(!CanBeSymbiosisHost(symbiote, host))
-        {
-            return false;
-        }
-        if (_symbiosisHosts.ContainsKey(symbiote))
-        {
-            return false;
-        }
-        _symbiosisHosts[symbiote] = host;
-        return host.ModifyCurrentHealth(3, false);
+        return _symbiosisResolver.ResolveSymbiosisEntry(player, symbiote, host);
     }
 
     public bool CanChooseSymbiosisHost(PlayerState player, CardInstance symbiote, CardInstance host, BiomeType entryBiome)
     {
-        if(player == null || symbiote == null || host == null)
-        {
-            return false;
-        }
-        if(!symbiote.HasKeyword(Keywords.Symbiosis.Name) || symbiote.GetCardType() != CardType.Dino)
-        {
-            return false;
-        }
-        if(!IsCardInPlay(host) || host.GetCardType() != CardType.Dino)
-        {
-            return false;
-        }
-        if(GetController(host) != player)
-        {
-            return false;
-        }
-        if(host.GetCurrentBiome() != entryBiome)
-        {
-            return false;
-        }
-        return host.GetCurrentSize() >= 3;
+        return _symbiosisResolver.CanChooseSymbiosisHost(player, symbiote, host, entryBiome);
     }
 
     public bool ResolveSymbiosisUpkeep(PlayerState player)
     {
-        if(player == null)
-        {
-            return false;
-        }
-        bool healedAnyHost = false;
-        foreach(KeyValuePair<CardInstance, CardInstance> relationship in _symbiosisHosts.ToList())
-        {
-            CardInstance symbiote = relationship.Key;
-            CardInstance host = relationship.Value;
-            if(GetController(symbiote) != player)
-            {
-                continue;
-            }
-            if(symbiote.GetCurrentBiome() != host.GetCurrentBiome())
-            {
-                continue;
-            }
-            host.ModifyCurrentHealth(3, false);
-            healedAnyHost = true;
-        }
-        return healedAnyHost;
+        return _symbiosisResolver.ResolveSymbiosisUpkeep(player);
     }
 
-    private CardInstance? FindReplacementSymbiosisHost(CardInstance symbiote, CardInstance leavingHost)
-    {
-        PlayerState? controller = GetController(symbiote);
-        if(controller == null)
-        {
-            return null;
-        }
-        // Find the first same-controller dinosaur in the Symbiosis dinosaur's biome that is in play, is not the Symbiosis dinosaur or departing host, and is Size 3 or greater.
-        foreach(CardInstance candidiate in CardsInPlay)
-        {
-            if(candidiate == symbiote || candidiate == leavingHost)
-            {
-                continue;
-            }
-            if (!candidiate.IsInPlay())
-            {
-                continue;
-            }
-            if(candidiate.GetCardType() != CardType.Dino)
-            {
-                continue;
-            }
-            if(GetController(candidiate) != controller)
-            {
-                continue;
-            }
-            if(candidiate.GetCurrentBiome() != symbiote.GetCurrentBiome())
-            {
-                continue;
-            }
-            if(candidiate.GetCurrentSize() < 3)
-            {
-                continue;
-            }
-            return candidiate;
-        }
-        return null;
-    }
 
-    private void ResolveSymbiosisHostLeaving(CardInstance leavingCard)
+    internal void ResolveSymbiosisHostLeaving(CardInstance leavingCard)
     {
-        if(leavingCard == null)
-        {
-            return;
-        }
-        _symbiosisHosts.Remove(leavingCard);
-        List<CardInstance> affectedSymbiotes = _symbiosisHosts.Where(relationship => relationship.Value == leavingCard).Select(relationship => relationship.Key).ToList();
-        foreach(CardInstance symbiote in affectedSymbiotes)
-        {
-            CardInstance? replacement = FindReplacementSymbiosisHost(symbiote, leavingCard);
-            if(replacement == null)
-            {
-                _symbiosisHosts.Remove(symbiote);
-            }
-            else
-            {
-                _symbiosisHosts[symbiote] = replacement;
-            }
-        }
+        _symbiosisResolver.ResolveSymbiosisHostLeaving(leavingCard);
     }
 
     public CardInstance? GetSymbiosisHost(CardInstance symbiote)
     {
-        if(symbiote == null)
-        {
-            return null;
-        }
-        _symbiosisHosts.TryGetValue(symbiote, out CardInstance? host);
-        return host;
+        return _symbiosisResolver.GetSymbiosisHost(symbiote);
     }
-
 }

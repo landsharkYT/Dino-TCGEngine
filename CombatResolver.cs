@@ -80,7 +80,7 @@ public class CombatResolver
         {
             return false;
         }
-        if(!_board.CardsInPlay.Contains(blocker) || !_board.CardsInPlay.Contains(attacker))
+        if(!_board.IsCardInPlay(blocker) ||!_board.IsCardInPlay(attacker))
         {
             return false;
         }
@@ -207,7 +207,7 @@ public class CombatResolver
             {
                 return false;
             }
-            if (!_board.CardsInPlay.Contains(attacker))
+            if (!_board.IsCardInPlay(attacker))
             {
                 return false;
             }

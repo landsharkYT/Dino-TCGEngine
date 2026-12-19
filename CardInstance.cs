@@ -1,5 +1,3 @@
-using System.Reflection.Metadata.Ecma335;
-
 public class CardInstance
 {
     private cardData _cardData;
@@ -647,6 +645,28 @@ public class CardInstance
         _currentZone = new CardZoneType(CardZones.Attached, BiomeType.None);
         return true;
     }
+    public bool SendToStack()
+    {
+        if(_currentZone.Zone != CardZones.Hand)
+        {
+            return false;
+        }
+        if(_cardData.CardType != CardType.Instant)
+        {
+            return false;
+        }
+        if (_isHatchling)
+        {
+            return false;
+        }
+        _currentZone = new CardZoneType(CardZones.Stack, BiomeType.None);
+        return true;
+    }
+    
+    public bool IsOnStack()
+    {
+        return _currentZone.Zone == CardZones.Stack;
+    }
 
     public bool AttachCard(CardInstance card)
     {
@@ -1006,7 +1026,5 @@ public class CardInstance
         _camoBroken = true;
         return true;
     }
-
-    
 
 }

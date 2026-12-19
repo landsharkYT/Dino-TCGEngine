@@ -335,6 +335,21 @@ internal sealed class HistoricalSmokeCaseOrderer : ITestCaseOrderer
             ["SymbiosisCleanupAndMultiplicitySmoke"] = 318,
             ["SymbiosisHostExileAndHandReplacementSmoke"] = 319,
             ["SymbiosisHostlessAndReentrySmoke"] = 320,
+            ["EffectStackSmoke"] = 321,
+            ["ResponseWindowLifecycleSmoke"] = 322,
+            ["ResponseWindowResolutionOrderSmoke"] = 323,
+            ["ResponseWindowValidationSmoke"] = 324,
+            ["ResponseWindowOpeningBoundariesSmoke"] = 325,
+            ["InstantPlayValidationSmoke"] = 326,
+            ["InstantPlayAndResolutionSmoke"] = 327,
+            ["InstantResolutionOrderSmoke"] = 328,
+            ["InstantRollbackAndRejectionSmoke"] = 329,
+            ["InstantTimingBoundariesSmoke"] = 330,
+            ["InstantCostAndMovementBoundariesSmoke"] = 331,
+            ["InstantStackAndFailureBoundariesSmoke"] = 332,
+            ["InstantTargetingBoundariesSmoke"] = 333,
+            ["ProwlerResponseWindowPlaySmoke"] = 334,
+            ["ProwlerAndHasteAbilityTimingSmoke"] = 335,
         };
 
     public IEnumerable<TTestCase> OrderTestCases<TTestCase>(

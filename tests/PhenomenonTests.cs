@@ -22,7 +22,7 @@ internal static partial class SmokeTests
             "A board should start with the null Phenomenon.");
         Check(board.CurrentPhenomenon!.GetCurrentZoneName() != CardZones.InPlay,
             "The null Phenomenon should not be in play.");
-        Check(board.DestoryCurrentPhenomenon() == false,
+        Check(board.DestroyCurrentPhenomenon() == false,
             "Destroying the null Phenomenon should return false.");
     }
 
@@ -118,14 +118,14 @@ internal static partial class SmokeTests
         var phenomenon = Phenomenon(41009);
 
         Check(board.AddPhenomenonToBoard(owner, phenomenon) &&
-            board.DestoryCurrentPhenomenon(),
+            board.DestroyCurrentPhenomenon(),
             "Destroying the current Phenomenon should succeed.");
         Check(phenomenon.GetCurrentZoneName() == CardZones.Tarpits &&
             owner.Tarpits.Contains(phenomenon) &&
             board.GetController(phenomenon) == null &&
             !board.IsCurrentPhenomenon(phenomenon),
             "Destroyed Phenomenon state should be cleared completely.");
-        Check(board.DestoryCurrentPhenomenon() == false,
+        Check(board.DestroyCurrentPhenomenon() == false,
             "A Phenomenon should not be destroyed twice.");
     }
 

@@ -1,0 +1,216 @@
+public class BoardLifecycleResolver
+{
+    private readonly BoardState _board;
+
+    public BoardLifecycleResolver(BoardState board)
+    {
+        ArgumentNullException.ThrowIfNull(board);
+        _board = board;
+    }
+
+    public bool AddCardToBoard(PlayerState player, CardInstance card, BiomeType biome)
+    {
+        if (player == null || card == null)
+        {
+            return false;
+        }
+        if (card.IsGone())
+        {
+            return false;
+        }
+        if (!Biome.IsPlayableBiome(biome))
+        {
+            return false;
+        }
+        if (card.HasTrait(Traits.Aquatic) && !_board.GetBiomeEnvironment(biome).AllowsAquaticEntry)
+        {
+            return false;
+        }
+        if (_board.CardsInPlay.Contains(card))
+        {
+            return false;
+        }
+        if (!card.DinoEnterPlay(biome))
+        {
+            return false;
+        }
+        if (!_board.AddCardToPlay(card))
+        {
+            return false;
+        }
+        _board.SetController(card, player);
+        return true;
+    }
+
+    public bool MigrateCard(CardInstance card, BiomeType destination)
+    {
+        if (card == null)
+        {
+            return false;
+        }
+        if (!_board.IsCardInPlay(card))
+        {
+            return false;
+        }
+        return card.Migrate(destination);
+    }
+
+    public bool MigrateWithRunner(PlayerState player, CardInstance card, BiomeType destination)
+    {
+        if (player == null || card == null)
+        {
+            return false;
+        }
+        if (!_board.IsCardInPlay(card))
+        {
+            return false;
+        }
+        if (_board.GetController(card) != player)
+        {
+            return false;
+        }
+        return card.MigrateWithRunner(destination);
+    }
+
+    public bool ResolveUpkeep(PlayerState player)
+    {
+        if (player == null)
+        {
+            return false;
+        }
+        bool resolvedAnyCard = false;
+        foreach (CardInstance card in _board.CardsInPlay.ToList())
+        {
+            if (_board.GetController(card) != player)
+            {
+                continue;
+            }
+            if (card.IsInTarpits())
+            {
+                continue;
+            }
+            resolvedAnyCard = true;
+            card.UpkeepCounterChecks();
+
+            if (card.GetCurrentHealth() <= 0)
+            {
+                _board.ResolveLethalCard(card);
+            }
+        }
+        return resolvedAnyCard;
+    }
+
+    public bool ResolveUntap(PlayerState player)
+    {
+        if (player == null)
+        {
+            return false;
+        }
+        foreach (CardInstance card in _board.CardsInPlay)
+        {
+            if (_board.GetController(card) == player)
+            {
+                card.ResetForTurn();
+            }
+        }
+        return true;
+    }
+
+    public bool ResolveFeeder(PlayerState player)
+    {
+        if (player == null)
+        {
+            return false;
+        }
+        bool resolvedAnyFeeder = false;
+        foreach (CardInstance card in _board.CardsInPlay.ToList())
+        {
+            if (_board.GetController(card) != player)
+            {
+                continue;
+            }
+            if (!card.CanTriggerFeeder())
+            {
+                continue;
+            }
+            player.AddBiomass(1);
+            resolvedAnyFeeder = true;
+        }
+        return resolvedAnyFeeder;
+    }
+
+    public bool RemoveCardFromBoard(CardInstance card)
+    {
+        if (card == null)
+        {
+            return false;
+        }
+        if (!_board.CardsInPlay.Contains(card))
+        {
+            return false;
+        }
+        _board.ResolveSymbiosisHostLeaving(card);
+        if (!_board.RemoveCardFromPlay(card))
+        {
+            return false;
+        }
+        _board.RemoveController(card);
+        return true;
+    }
+
+    public bool SendCardToTarpits(CardInstance card)
+    {
+        if (card == null ||
+            !_board.CardsInPlay.Contains(card))
+        {
+            return false;
+        }
+        if (card.IsHatching())
+        {
+            if (!card.SendToVoid())
+            {
+                return false;
+            }
+
+            return RemoveCardFromBoard(card);
+        }
+        PlayerState? controller = _board.GetController(card);
+        if (!card.SendToTarpits())
+        {
+            return false;
+        }
+        if (!RemoveCardFromBoard(card))
+        {
+            return false;
+        }
+        if (controller != null)
+        {
+            _ = controller.AddCardToTarpits(card);
+        }
+        _board.ResolveDecompose(card, controller);
+        return true;
+    }
+
+    public bool CollectCardsSentToTarpits()
+    {
+        foreach (CardInstance card in _board.GetCardsInPlay().ToList())
+        {
+            if (!card.IsInTarpits())
+            {
+                continue;
+            }
+            PlayerState? controller = _board.GetController(card);
+            if (!_board.RemoveCardFromBoard(card))
+            {
+                continue;
+            }
+            if (controller == null)
+            {
+                continue;
+            }
+            controller.AddCardToTarpits(card);
+            _board.ResolveDecompose(card, controller);
+        }
+        return true;
+    }
+}

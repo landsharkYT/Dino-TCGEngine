@@ -6,6 +6,7 @@ public static class CardZones
     public const string Void = "void";
     public const string Attached = "attached";
     public const string Hand = "hand";
+    public const string Stack = "stack";
     public static readonly string[] AllZones = new string[]
     {
         "deck",
@@ -15,7 +16,8 @@ public static class CardZones
         "exile",
         "biomass",
         "void",
-        "attached"
+        "attached",
+        "stack"
     };
 
     public static bool IsValidZone(string zone)

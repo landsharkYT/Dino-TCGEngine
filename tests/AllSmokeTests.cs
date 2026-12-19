@@ -1008,6 +1008,51 @@ public sealed class HistoricalSmokeTests
     [Fact(DisplayName = "SymbiosisHostlessAndReentrySmoke")]
     public void SymbiosisHostlessAndReentrySmoke() => Invoke("SymbiosisHostlessAndReentrySmoke");
 
+    [Fact(DisplayName = "EffectStackSmoke")]
+    public void EffectStackSmoke() => Invoke("EffectStackSmoke");
+
+    [Fact(DisplayName = "ResponseWindowLifecycleSmoke")]
+    public void ResponseWindowLifecycleSmoke() => Invoke("ResponseWindowLifecycleSmoke");
+
+    [Fact(DisplayName = "ResponseWindowResolutionOrderSmoke")]
+    public void ResponseWindowResolutionOrderSmoke() => Invoke("ResponseWindowResolutionOrderSmoke");
+
+    [Fact(DisplayName = "ResponseWindowValidationSmoke")]
+    public void ResponseWindowValidationSmoke() => Invoke("ResponseWindowValidationSmoke");
+
+    [Fact(DisplayName = "ResponseWindowOpeningBoundariesSmoke")]
+    public void ResponseWindowOpeningBoundariesSmoke() => Invoke("ResponseWindowOpeningBoundariesSmoke");
+
+    [Fact(DisplayName = "InstantPlayValidationSmoke")]
+    public void InstantPlayValidationSmoke() => Invoke("InstantPlayValidationSmoke");
+
+    [Fact(DisplayName = "InstantPlayAndResolutionSmoke")]
+    public void InstantPlayAndResolutionSmoke() => Invoke("InstantPlayAndResolutionSmoke");
+
+    [Fact(DisplayName = "InstantResolutionOrderSmoke")]
+    public void InstantResolutionOrderSmoke() => Invoke("InstantResolutionOrderSmoke");
+
+    [Fact(DisplayName = "InstantRollbackAndRejectionSmoke")]
+    public void InstantRollbackAndRejectionSmoke() => Invoke("InstantRollbackAndRejectionSmoke");
+
+    [Fact(DisplayName = "InstantTimingBoundariesSmoke")]
+    public void InstantTimingBoundariesSmoke() => Invoke("InstantTimingBoundariesSmoke");
+
+    [Fact(DisplayName = "InstantCostAndMovementBoundariesSmoke")]
+    public void InstantCostAndMovementBoundariesSmoke() => Invoke("InstantCostAndMovementBoundariesSmoke");
+
+    [Fact(DisplayName = "InstantStackAndFailureBoundariesSmoke")]
+    public void InstantStackAndFailureBoundariesSmoke() => Invoke("InstantStackAndFailureBoundariesSmoke");
+
+    [Fact(DisplayName = "InstantTargetingBoundariesSmoke")]
+    public void InstantTargetingBoundariesSmoke() => Invoke("InstantTargetingBoundariesSmoke");
+
+    [Fact(DisplayName = "ProwlerResponseWindowPlaySmoke")]
+    public void ProwlerResponseWindowPlaySmoke() => Invoke("ProwlerResponseWindowPlaySmoke");
+
+    [Fact(DisplayName = "ProwlerAndHasteAbilityTimingSmoke")]
+    public void ProwlerAndHasteAbilityTimingSmoke() => Invoke("ProwlerAndHasteAbilityTimingSmoke");
+
     private static void Invoke(string methodName)
     {
         var method = typeof(SmokeTests).GetMethod(
