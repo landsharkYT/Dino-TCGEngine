@@ -269,7 +269,10 @@ public class GameInstance
     }
     public bool PlayCard(PlayerState player, CardInstance card, BiomeType biome, CardInstance? target = null) //target is for targetting keywords like swallow whole, devestate, intimidate
     {
-        return _cardActionResolver.PlayCard(player, card, biome, target);
+        lock (_stateLock)
+        {
+            return _cardActionResolver.PlayCard(player, card, biome, target);
+        }
     }
 
     public bool PlayUnearthed(PlayerState player, CardInstance card, BiomeType biome)
@@ -283,7 +286,10 @@ public class GameInstance
 
     public bool BiomassCard(PlayerState player, CardInstance card)
     {
-        return _cardActionResolver.BiomassCard(player, card);
+        lock (_stateLock)
+        {
+            return _cardActionResolver.BiomassCard(player, card);
+        }
     }
     internal bool CheckWinCondition()
     {
@@ -440,70 +446,76 @@ public class GameInstance
     }
     public bool PassPriority(PlayerState player)
     {
-        if (_status != GameStatus.active)
+        lock (_stateLock)
         {
-            return false;
-        }
-        if (!_responseWindow.IsOpen)
-        {
-            return false;
-        }
-        if (_responseWindow.PriorityPlayer != player)
-        {
-            return false;
-        }
-        if (!_responseWindow.RegisterPass())
-        {
-            return false;
-        }
-        if (_responseWindow.ConsecutivePasses < 2)
-        {
-            PlayerState? opponent = GetOpponent(player);
-            if (opponent == null)
+            if (_status != GameStatus.active)
             {
                 return false;
             }
-            return _responseWindow.SetPriority(opponent);
+            if (!_responseWindow.IsOpen)
+            {
+                return false;
+            }
+            if (_responseWindow.PriorityPlayer != player)
+            {
+                return false;
+            }
+            if (!_responseWindow.RegisterPass())
+            {
+                return false;
+            }
+            if (_responseWindow.ConsecutivePasses < 2)
+            {
+                PlayerState? opponent = GetOpponent(player);
+                if (opponent == null)
+                {
+                    return false;
+                }
+                return _responseWindow.SetPriority(opponent);
+            }
+            PendingEffect? effect = _responseWindow.PeekEffect();
+            if (effect == null)
+            {
+                _responseWindow.Close();
+                return true;
+            }
+            if (!effect.Resolve(this))
+            {
+                return false;
+            }
+            _responseWindow.PopEffect();
+            _responseWindow.ResetPasses();
+            if (!_responseWindow.HasPendingEffects())
+            {
+                _responseWindow.Close();
+                return true;
+            }
+            if (_activePlayer == null)
+            {
+                return false;
+            }
+            return _responseWindow.SetPriority(_activePlayer);
         }
-        PendingEffect? effect = _responseWindow.PeekEffect();
-        if (effect == null)
-        {
-            _responseWindow.Close();
-            return true;
-        }
-        if (!effect.Resolve(this))
-        {
-            return false;
-        }
-        _responseWindow.PopEffect();
-        _responseWindow.ResetPasses();
-        if (!_responseWindow.HasPendingEffects())
-        {
-            _responseWindow.Close();
-            return true;
-        }
-        if (_activePlayer == null)
-        {
-            return false;
-        }
-        return _responseWindow.SetPriority(_activePlayer);
     }
 
     public bool OpenResponseWindow(PlayerState firstPriorityPlayer)
     {
-        if (_status != GameStatus.active)
+        lock (_stateLock)
         {
-            return false;
+            if (_status != GameStatus.active)
+            {
+                return false;
+            }
+            if (firstPriorityPlayer == null)
+            {
+                return false;
+            }
+            if (GetOpponent(firstPriorityPlayer) == null)
+            {
+                return false;
+            }
+            return _responseWindow.Open(firstPriorityPlayer);
         }
-        if (firstPriorityPlayer == null)
-        {
-            return false;
-        }
-        if (GetOpponent(firstPriorityPlayer) == null)
-        {
-            return false;
-        }
-        return _responseWindow.Open(firstPriorityPlayer);
     }
 
     public bool PlayInstant(PlayerState player, CardInstance card, InstantEffect effect)

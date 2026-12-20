@@ -11,6 +11,7 @@ public class PlayerState
     private int _health = 40;
     private bool _placedBiomassThisTurn = false;
     private CardInstance? _biomassCardPlacedThisTurn;
+    private readonly object _stateLock = new object();
     public bool SetHealth(int newHealth)
     {
         _health = newHealth;
@@ -34,14 +35,17 @@ public class PlayerState
 
     public bool DrawCard()
     {
-        if(Deck.Size() == 0)
+        lock (_stateLock)
         {
-            return false;
+            if(Deck.Size() == 0)
+            {
+                return false;
+            }
+            CardInstance card = Deck.Pop();
+            card.SendToHand();
+            Hand.Push(card);
+            return true;
         }
-        CardInstance card = Deck.Pop();
-        card.SendToHand();
-        Hand.Push(card);
-        return true;
     }
 
     public bool DrawCards(int numCards)
