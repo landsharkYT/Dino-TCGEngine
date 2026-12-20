@@ -16,6 +16,7 @@ public class GameInstance
     private readonly CardActionResolver _cardActionResolver;
     private readonly DinosaurAbilityActionResolver _dinosaurAbilityActionResolver;
     private readonly CombatCoordinator _combatCoordinator;
+    private readonly object _stateLock = new object();
     public enum GamePhases
     {
         Untap, Upkeep, Draw, Main, Combat, End, Cleanup
@@ -98,7 +99,7 @@ public class GameInstance
         return null;
     }
 
-    public bool StartGame()
+    private bool StartGameInternal()
     {
         if(_status != GameStatus.setup)
         {
@@ -130,7 +131,14 @@ public class GameInstance
         _status = GameStatus.active;
         _turnCount = 1;
         return true;
+    }
 
+    public bool StartGame()
+    {
+        lock (_stateLock)
+        {
+            return StartGameInternal();
+        }
     }
     private bool DrawCard()
     {
@@ -162,7 +170,8 @@ public class GameInstance
         }
         return true;
     }
-    public bool AdvancePhase()
+
+    private bool AdvancePhaseInternal()
     {
         if(_status != GameStatus.active)
         {
@@ -226,7 +235,14 @@ public class GameInstance
         {
             return false;
         }
-        return true;
+        return true; 
+    }
+    public bool AdvancePhase()
+    {
+        lock (_stateLock)
+        {
+            return AdvancePhaseInternal();
+        }
     }
     private bool EndTurn()
     {
@@ -404,6 +420,10 @@ public class GameInstance
             return false;
         }
         if (effect == null || playerWhoPlayedIt == null)
+        {
+            return false;
+        }
+        if(effect.Controller != playerWhoPlayedIt)
         {
             return false;
         }

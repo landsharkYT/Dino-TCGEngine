@@ -6,7 +6,7 @@ internal static partial class SmokeTests
         if (keenEyes) keywords.Add(Keywords.KeenEyes);
         if (camo) keywords.Add(Keywords.Camo);
         return new CardInstance(
-            new DinoCardData("Keen Eyes Dinosaur", 1, 2, 5, 3, 2, 2, 7, 12,
+            new DinoCardData("Keen Eyes Dinosaur", 1, 2, 5, 3, 2, 2, 7, "species-12", (int)TribeType.Tyrannosaurs,
                 new List<string> { Traits.Carnivore }, keywords), id);
     }
 

@@ -14,7 +14,7 @@ public static class Hatchling
             throw new InvalidOperationException("A Hatchling parent must have exactly one diet trait");
         }
         // Create the Hatchling's synthetic card data: 1 HP, 1 ATK, 0 DEF, Size 1, no cost, no ability, no species, and only the inherited diet.
-        DinoCardData hatchlingData = new DinoCardData("Hatchling", -1, 0, 1, 1, 0, 1, -1, -1, dietTraits, new List<KeywordType>());
+        DinoCardData hatchlingData = new DinoCardData("Hatchling", -1, 0, 1, 1, 0, 1, -1, null, -1, dietTraits, new List<KeywordType>());
         return new CardInstance(hatchlingData, instanceID, true);
     }
 }

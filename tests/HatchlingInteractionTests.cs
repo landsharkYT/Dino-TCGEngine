@@ -16,11 +16,11 @@ internal static partial class SmokeTests
         var ids = new CardInstanceIDGenerator();
         Check(board.ResolveNesting(player, ids),
             "Nesting should resolve before Upkeep damage.");
-        var hatchlingsBeforeUpkeep = board.GetCardsControlledBy(player).Where(card => card.IsHatching()).ToList();
+        var hatchlingsBeforeUpkeep = board.GetCardsControlledBy(player).Where(card => card.IsHatchling()).ToList();
         Check(hatchlingsBeforeUpkeep.Count == 1 &&
             board.ResolveUpkeep(player) &&
             parent.IsInPlay() && parent.GetCurrentHealth() == 5 &&
-            board.GetCardsControlledBy(player).Count(card => card.IsHatching()) == 1,
+            board.GetCardsControlledBy(player).Count(card => card.IsHatchling()) == 1,
             "Regeneration should save the parent after its Hatchling is created during the same Upkeep sequence.");
 
         var lethalParent = Instance(50101,
@@ -32,7 +32,7 @@ internal static partial class SmokeTests
             board.ResolveNesting(player, ids) &&
             board.ResolveUpkeep(player) &&
             !lethalParent.IsInPlay() &&
-            board.GetCardsControlledBy(player).Count(card => card.IsHatching()) == 2,
+            board.GetCardsControlledBy(player).Count(card => card.IsHatchling()) == 2,
             "A parent dying after Nesting should leave its already-created Hatchling independent in play.");
     }
 
@@ -48,7 +48,7 @@ internal static partial class SmokeTests
             "The Nesting parent should migrate before resolution.");
         Check(board.ResolveNesting(player, new CardInstanceIDGenerator()),
             "Nesting should resolve after the parent migrates.");
-        var hatchling = board.GetCardsControlledBy(player).Single(card => card.IsHatching());
+        var hatchling = board.GetCardsControlledBy(player).Single(card => card.IsHatchling());
         Check(hatchling.GetCurrentBiome() == BiomeType.Wetlands,
             "A Hatchling should use the parent's current biome at creation time.");
 
@@ -145,7 +145,7 @@ internal static partial class SmokeTests
             board.AddCardToBoard(player, second, BiomeType.Wetlands) &&
             board.ResolveNesting(player, new CardInstanceIDGenerator()),
             "Multiple valid Nesting parents should resolve independently.");
-        var firstBatch = board.GetCardsControlledBy(player).Where(card => card.IsHatching()).ToList();
+        var firstBatch = board.GetCardsControlledBy(player).Where(card => card.IsHatchling()).ToList();
         Check(firstBatch.Count == 2 &&
             firstBatch.Select(card => card.GetInstanceID()).Distinct().Count() == 2,
             "Each successful Nesting parent should create one uniquely identified Hatchling.");
@@ -153,7 +153,7 @@ internal static partial class SmokeTests
             "The same Nesting parents should not resolve twice in one turn.");
         Check(board.ResolveUntap(player) && board.ResolveNesting(player, new CardInstanceIDGenerator()),
             "Resetting the turn should allow Nesting again.");
-        Check(board.GetCardsControlledBy(player).Count(card => card.IsHatching()) == 4,
+        Check(board.GetCardsControlledBy(player).Count(card => card.IsHatchling()) == 4,
             "Each Nesting parent should create one new Hatchling after the next turn reset.");
     }
 }

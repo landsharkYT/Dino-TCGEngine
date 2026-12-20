@@ -26,13 +26,13 @@ internal static partial class SmokeTests
             new List<KeywordType> { Keywords.Nesting, Keywords.PackAnimal });
         var hatchling = CreateHatchling(parent, 50001);
 
-        Check(hatchling.IsHatching() && hatchling.GetInstanceID() == 50001,
+        Check(hatchling.IsHatchling() && hatchling.GetInstanceID() == 50001,
             "A valid parent should create a Hatchling with the supplied instance ID.");
         Check(hatchling.GetCurrentHealth() == 1 && hatchling.GetCurrentAttack() == 1 &&
             hatchling.GetCurrentDefense() == 0 && hatchling.GetCurrentSize() == 1 &&
             hatchling.GetCurrentBiomassCost() == 0,
             "A Hatchling should have 1 HP, 1 ATK, 0 DEF, Size 1, and zero Biomass cost.");
-        Check(hatchling.GetCurrentKeywords().Count == 0 && hatchling.GetSpeciesID() == -1,
+        Check(hatchling.GetCurrentKeywords().Count == 0 && hatchling.GetSpeciesKey() == null,
             "A Hatchling should have no keywords and no species.");
         Check(hatchling.HasTrait(Traits.Herbivore) &&
             !hatchling.HasTrait(Traits.Ectotherm) &&
@@ -132,11 +132,11 @@ internal static partial class SmokeTests
         var ids = new CardInstanceIDGenerator();
         Check(board.ResolveNesting(player, ids),
             "The active controller's Nesting dinosaur should create one Hatchling.");
-        var playerHatchlings = board.GetCardsControlledBy(player).Where(card => card.IsHatching()).ToList();
+        var playerHatchlings = board.GetCardsControlledBy(player).Where(card => card.IsHatchling()).ToList();
         Check(playerHatchlings.Count == 1 && playerHatchlings[0].GetCurrentBiome() == BiomeType.Plains &&
             playerHatchlings[0].HasTrait(Traits.Omnivore) && playerHatchlings[0].IsTapped(),
             "The created Hatchling should use the parent's biome, diet, and normal tapped entry state.");
-        Check(board.GetCardsControlledBy(opponent).All(card => !card.IsHatching()),
+        Check(board.GetCardsControlledBy(opponent).All(card => !card.IsHatchling()),
             "The opponent should not receive a Hatchling from the active player's Upkeep.");
 
         var secondParent = Instance(50018, traits: new List<string> { Traits.Omnivore },
@@ -144,21 +144,21 @@ internal static partial class SmokeTests
         Check(board.AddCardToBoard(player, secondParent, BiomeType.Plains) &&
             board.ResolveNesting(player, ids),
             "Each additional Nesting dinosaur should create its own Hatchling.");
-        var allPlayerHatchlings = board.GetCardsControlledBy(player).Where(card => card.IsHatching()).ToList();
+        var allPlayerHatchlings = board.GetCardsControlledBy(player).Where(card => card.IsHatchling()).ToList();
         Check(allPlayerHatchlings.Count == 2 &&
             allPlayerHatchlings.Select(card => card.GetInstanceID()).Distinct().Count() == 2,
             "Multiple Nesting parents should create unique Hatchlings.");
 
         var parentCountBeforeRepeat = allPlayerHatchlings.Count;
         Check(!board.ResolveNesting(player, ids) &&
-            board.GetCardsControlledBy(player).Count(card => card.IsHatching()) == parentCountBeforeRepeat,
+            board.GetCardsControlledBy(player).Count(card => card.IsHatchling()) == parentCountBeforeRepeat,
             "Repeating the same Upkeep resolution should not create duplicate Hatchlings.");
 
         Check(board.SendCardToTarpits(parent),
             "The Nesting parent should be removable before a later resolution.");
-        var countBeforeRemovedParentResolution = board.GetCardsControlledBy(player).Count(card => card.IsHatching());
+        var countBeforeRemovedParentResolution = board.GetCardsControlledBy(player).Count(card => card.IsHatchling());
         Check(!board.ResolveNesting(player, ids) &&
-            board.GetCardsControlledBy(player).Count(card => card.IsHatching()) == countBeforeRemovedParentResolution,
+            board.GetCardsControlledBy(player).Count(card => card.IsHatchling()) == countBeforeRemovedParentResolution,
             "A parent that left play should not create a Hatchling.");
     }
 }

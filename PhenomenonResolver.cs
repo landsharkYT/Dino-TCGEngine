@@ -16,15 +16,11 @@ public class PhenomenonResolver
 
     public bool AddPhenomenonToBoard(PlayerState player, CardInstance phenomenon)
     {
-        if (player == null || phenomenon == null)
+        if (player == null || !CanEnterPhenomenon(phenomenon))
         {
             return false;
         }
         if (phenomenon.GetCardType() != CardType.Phenomenon)
-        {
-            return false;
-        }
-        if (phenomenon.IsGone())
         {
             return false;
         }
@@ -70,6 +66,27 @@ public class PhenomenonResolver
         }
         _board.RemoveController(phenomenon);
         _phenomenonState.ClearCurrentPhenomenon();
+        return true;
+    }
+
+    private bool CanEnterPhenomenon(CardInstance phenomenon)
+    {
+        if(phenomenon == null)
+        {
+            return false;
+        }
+        if(phenomenon.GetCardType() != CardType.Phenomenon)
+        {
+            return false;
+        }
+        if (phenomenon.IsGone())
+        {
+            return false;
+        }
+        if (phenomenon.IsInPlay())
+        {
+            return false;
+        }
         return true;
     }
 }

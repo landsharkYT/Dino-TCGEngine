@@ -44,7 +44,7 @@ public class CardActionResolver
         {
             return false;
         }
-        if (!global::Biome.IsPlayableBiome(biome))
+        if (card.GetCardType() != CardType.Phenomenon && !global::Biome.IsPlayableBiome(biome))
         {
             return false;
         }

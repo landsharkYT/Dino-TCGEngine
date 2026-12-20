@@ -350,6 +350,18 @@ internal sealed class HistoricalSmokeCaseOrderer : ITestCaseOrderer
             ["InstantTargetingBoundariesSmoke"] = 333,
             ["ProwlerResponseWindowPlaySmoke"] = 334,
             ["ProwlerAndHasteAbilityTimingSmoke"] = 335,
+            ["AttachmentFailureAtomicitySmoke"] = 336,
+            ["AttachmentLifecycleTransitionSmoke"] = 337,
+            ["AttachmentPreservationSmoke"] = 338,
+            ["InstantTargetPolicySmoke"] = 339,
+            ["InstantControllerAndRetrySmoke"] = 340,
+            ["InstantFailedResolutionRetrySmoke"] = 341,
+            ["AttachmentDuplicateAndHostValidationSmoke"] = 342,
+            ["AttachmentDirectRemovalCleanupSmoke"] = 343,
+            ["AttachmentStateIsolationSmoke"] = 344,
+            ["PhenomenonTimingAndZoneBoundariesSmoke"] = 345,
+            ["PhenomenonReplacementRollbackSmoke"] = 346,
+            ["PhenomenonBiomassReplacementSmoke"] = 347,
         };
 
     public IEnumerable<TTestCase> OrderTestCases<TTestCase>(

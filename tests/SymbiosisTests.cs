@@ -4,7 +4,7 @@ internal static partial class SmokeTests
     {
         return new CardInstance(
             new DinoCardData(
-                $"Symbiosis {id}", 1, 2, 6, 3, 2, size, 7, 12,
+                $"Symbiosis {id}", 1, 2, 6, 3, 2, size, 7, "species-12", (int)TribeType.Tyrannosaurs,
                 new List<string> { Traits.Herbivore },
                 new List<KeywordType> { Keywords.Symbiosis }),
             id);
@@ -14,7 +14,7 @@ internal static partial class SmokeTests
     {
         return new CardInstance(
             new DinoCardData(
-                $"Host {id}", 1, 2, 6, 3, 2, size, 8, 13,
+                $"Host {id}", 1, 2, 6, 3, 2, size, 8, "species-13", (int)TribeType.Tyrannosaurs,
                 new List<string> { Traits.Herbivore },
                 new List<KeywordType>()),
             id);

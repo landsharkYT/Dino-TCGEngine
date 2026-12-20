@@ -1,0 +1,18 @@
+public static class CardFactory
+{
+    public static CardInstance Create(DatabaseCardDefinition definition, long instanceID, int cardID, int abilityID = -1)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        int tribeID = -1;
+        if(definition.CardType.Equals("dinosaur", StringComparison.OrdinalIgnoreCase))
+        {
+            if(definition.TribeName is null || !TribeRegistry.TryGetTribeID(definition.TribeName, out tribeID))
+            {
+                throw new ArgumentException($"Unknown tribe: {definition.TribeName}");
+            }
+        }
+
+        cardData data = CardDefinitionParser.Parse(definition, cardID, abilityID, tribeID);
+        return new CardInstance(data, instanceID);
+    }
+}

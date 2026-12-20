@@ -10,23 +10,7 @@ public class AttachmentResolver
 
     public bool AttachAdaptation(PlayerState owner, CardInstance host, CardInstance adaptation)
     {
-        if (owner == null || host == null || adaptation == null)
-        {
-            return false;
-        }
-        if (!_board.IsCardInPlay(host))
-        {
-            return false;
-        }
-        if (_board.GetController(host) != owner)
-        {
-            return false;
-        }
-        if (adaptation.GetCardType() != CardType.Adaptation)
-        {
-            return false;
-        }
-        if (!owner.Hand.Contains(adaptation))
+        if(!IsValidAdaptationAttachment(owner, host, adaptation))
         {
             return false;
         }
@@ -42,6 +26,7 @@ public class AttachmentResolver
         if (!host.AttachCard(adaptation))
         {
             adaptation.SendToHand();
+            owner.Hand.Push(adaptation);
             return false;
         }
         _board.SetController(adaptation, owner);
@@ -50,11 +35,19 @@ public class AttachmentResolver
 
     public bool DestroyAttachedAdaptations(CardInstance host)
     {
-        if (host == null || !_board.IsCardInPlay(host))
+        if (host == null || !_board.CardsInPlay.Contains(host))
         {
             return false;
         }
         List<CardInstance> adaptations = host.GetAttachedCards().Where(card => card.GetCardType() == CardType.Adaptation).ToList();
+        if(adaptations.Count == 0)
+        {
+            return true;
+        }
+        if (!host.IsInPlay())
+        {
+            return false;
+        }
         foreach (CardInstance adaptation in adaptations)
         {
             if (_board.GetController(adaptation) == null)
@@ -64,12 +57,8 @@ public class AttachmentResolver
         }
         foreach (CardInstance adaptation in adaptations)
         {
-            PlayerState? owner = _board.GetController(adaptation);
-            if (owner == null)
-            {
-                return false;
-            }
-            CardInstance? detached = host.DetachSpecificCard(adaptation.GetInstanceID());
+            PlayerState owner = _board.GetController(adaptation)!;
+            CardInstance? detached =  host.DetachSpecificCard(adaptation.GetInstanceID());
             if (detached == null)
             {
                 return false;
@@ -83,6 +72,35 @@ public class AttachmentResolver
                 return false;
             }
             _board.RemoveController(detached);
+        }
+        return true;
+    }
+
+    private bool IsValidAdaptationAttachment(PlayerState owner, CardInstance host, CardInstance adaptation)
+    {
+        if(owner == null || host == null || adaptation == null)
+        {
+            return false;
+        }
+        if (!_board.IsCardInPlay(host))
+        {
+            return false;
+        }
+        if (host.GetCardType() != CardType.Dino)
+        {
+            return false;
+        }
+        if (adaptation.GetCardType() != CardType.Adaptation)
+        {
+            return false;
+        }
+        if (!owner.Hand.Contains(adaptation))
+        {
+            return false;
+        }
+        if (_board.GetController(host) != owner)
+        {
+            return false;
         }
         return true;
     }

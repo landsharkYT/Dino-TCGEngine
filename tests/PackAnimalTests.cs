@@ -1,6 +1,8 @@
 internal static partial class SmokeTests
 {
-    private static CardInstance PackAnimalCard(long id, int speciesID = 12)
+    private static CardInstance PackAnimalCard(
+        long id,
+        string speciesKey = "species-12")
     {
         var data = new DinoCardData(
             "Packosaurus",
@@ -11,7 +13,8 @@ internal static partial class SmokeTests
             2,
             2,
             7,
-            speciesID,
+            speciesKey,
+            (int)TribeType.Tyrannosaurs,
             new List<string>(),
             new List<KeywordType> { Keywords.PackAnimal });
         return new CardInstance(data, id);
@@ -40,11 +43,12 @@ internal static partial class SmokeTests
         var board = new BoardState();
         var player = new PlayerState(new Deck());
         var opponent = new PlayerState(new Deck());
-        var packAnimal = PackAnimalCard(31002, 12);
-        var differentSpecies = PackAnimalCard(31003, 13);
+        var packAnimal = PackAnimalCard(31002, "species-12");
+        var differentSpecies =
+            PackAnimalCard(31003, "species-13");
         var ordinary = Instance(31004);
-        var opposing = PackAnimalCard(31005, 12);
-        var otherBiome = PackAnimalCard(31006, 12);
+        var opposing = PackAnimalCard(31005, "species-12");
+        var otherBiome = PackAnimalCard(31006, "species-12");
         Check(board.AddCardToBoard(player, packAnimal, BiomeType.Tundra) &&
             board.AddCardToBoard(player, differentSpecies, BiomeType.Tundra) &&
             board.AddCardToBoard(player, ordinary, BiomeType.Tundra) &&
@@ -52,7 +56,7 @@ internal static partial class SmokeTests
             board.AddCardToBoard(player, otherBiome, BiomeType.Wetlands) &&
             board.GetPackAnimalBonus(packAnimal) == 0,
             "Only same-species friendly Pack Animals in the same biome should count.");
-        Check(differentSpecies.GetSpeciesID() != packAnimal.GetSpeciesID() &&
+        Check(differentSpecies.GetSpeciesKey() != packAnimal.GetSpeciesKey() &&
             board.GetPackAnimalBonus(differentSpecies) == 0 &&
             board.GetPackAnimalBonus(opposing) == 0 &&
             board.GetPackAnimalBonus(otherBiome) == 0,

@@ -26,6 +26,38 @@ internal sealed class TestTargetedInstantEffect : TargetedInstantEffect
     }
 }
 
+internal sealed class BoardPolicyTargetedInstantEffect : TargetedInstantEffect
+{
+    private readonly CardInstance _dinosaurSource;
+
+    private static BoardState GetBoard(GameInstance game)
+    {
+        return (BoardState)typeof(GameInstance)
+            .GetField("_board", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .GetValue(game)!;
+    }
+
+    public BoardPolicyTargetedInstantEffect(
+        CardInstance instantCard,
+        PlayerState controller,
+        CardInstance target,
+        CardInstance dinosaurSource)
+        : base(instantCard, controller, target)
+    {
+        _dinosaurSource = dinosaurSource;
+    }
+
+    protected override bool IsTargetLegal(GameInstance game, CardInstance target)
+    {
+        return GetBoard(game).CanTargetCard(_dinosaurSource, target);
+    }
+
+    protected override bool ResolveAgainstTarget(GameInstance game, CardInstance target)
+    {
+        return true;
+    }
+}
+
 internal static partial class SmokeTests
 {
     private static void InstantTimingBoundariesSmoke()
@@ -268,5 +300,97 @@ internal static partial class SmokeTests
             coldGame.AdvancePhase() &&
             !coldGame.DeclareAttackers(coldPlayer, new List<CardInstance> { cold }),
             "Haste and Prowler should not bypass unrelated cold attack restrictions.");
+    }
+
+    private static void InstantTargetPolicySmoke()
+    {
+        var game = NewStartedGame(out var active, out var opponent);
+        var board = GameBoard(game);
+        var normalSource = Instance(54160, keywords: new List<KeywordType> { Keywords.Camo });
+        var keenSource = Instance(54161, keywords: new List<KeywordType> { Keywords.KeenEyes });
+        var camoTarget = Instance(54162, keywords: new List<KeywordType> { Keywords.Camo });
+        var normalTarget = Instance(54163);
+        var friendlyTarget = Instance(54164, keywords: new List<KeywordType> { Keywords.Camo });
+        var offBoardTarget = Instance(54165);
+
+        Check(board.AddCardToBoard(active, normalSource, BiomeType.Tundra) &&
+            board.AddCardToBoard(active, keenSource, BiomeType.Tundra) &&
+            board.AddCardToBoard(opponent, camoTarget, BiomeType.Tundra) &&
+            board.AddCardToBoard(opponent, normalTarget, BiomeType.Tundra) &&
+            board.AddCardToBoard(active, friendlyTarget, BiomeType.Tundra) &&
+            normalSource.UntapCard() && keenSource.UntapCard() &&
+            camoTarget.UntapCard() && normalTarget.UntapCard() && friendlyTarget.UntapCard(),
+            "The Instant target-policy fixture should place all board cards in the same biome.");
+
+        Check(!board.CanTargetCard(normalSource, camoTarget) &&
+            board.CanTargetCard(keenSource, camoTarget) &&
+            board.CanTargetCard(keenSource, normalTarget) &&
+            !board.CanTargetCard(keenSource, friendlyTarget) &&
+            !board.CanTargetCard(keenSource, offBoardTarget),
+            "Instant targeting should preserve Camo, Keen Eyes, ownership, and board-membership restrictions.");
+
+        var instant = InstantCard(54166);
+        PutInstantInHand(active, instant);
+        Check(active.AddBiomass(2) && game.OpenResponseWindow(active),
+            "The target-policy fixture should open a response window.");
+        var camoBlocked = new BoardPolicyTargetedInstantEffect(instant, active, camoTarget, normalSource);
+        Check(!camoBlocked.HasLegalTarget(game) && !game.PlayInstant(active, instant, camoBlocked) &&
+            active.GetCurrentBiomass() == 2 && active.Hand.Contains(instant),
+            "An Instant targeting enemy Camo without Keen Eyes should be rejected before payment.");
+
+        var keenInstant = InstantCard(54167);
+        PutInstantInHand(active, keenInstant);
+        var keenEffect = new BoardPolicyTargetedInstantEffect(keenInstant, active, camoTarget, keenSource);
+        Check(keenEffect.HasLegalTarget(game) && game.PlayInstant(active, keenInstant, keenEffect),
+            "Keen Eyes should allow an Instant to target an enemy Camo dinosaur in the same biome.");
+    }
+
+    private static void InstantControllerAndRetrySmoke()
+    {
+        var game = NewStartedGame(out var active, out var opponent);
+        var outsider = new PlayerState(new Deck());
+        var order = new List<int>();
+        var invalid = Pending(outsider, 54170, order);
+        Check(!game.AddPendingEffect(invalid, active) &&
+            !game.HasPendingEffects() &&
+            !game.IsResponseWindowOpen(),
+            "An effect controlled by another player should not be added under the active player's action.");
+
+        var card = InstantCard(54171);
+        PutInstantInHand(active, card);
+        Check(active.AddBiomass(2) && game.OpenResponseWindow(active),
+            "The failed-resolution retry fixture should open a response window.");
+        var failed = new RecordingInstantEffect(card, active, 54171, order, shouldResolve: false);
+        Check(game.PlayInstant(active, card, failed) &&
+            game.PassPriority(opponent) &&
+            !game.PassPriority(active) &&
+            game.HasPendingEffects() &&
+            game.GetPriorityPlayer() == active,
+            "A failed resolution should remain pending with the same priority player.");
+        Check(!game.PassPriority(active) && failed.ResolveCount == 2 &&
+            game.HasPendingEffects(),
+            "A failed effect should remain retryable and never disappear silently.");
+    }
+
+    private static void InstantFailedResolutionRetrySmoke()
+    {
+        var game = NewStartedGame(out var active, out var opponent);
+        var order = new List<int>();
+        var card = InstantCard(54172);
+        PutInstantInHand(active, card);
+        Check(active.AddBiomass(2) && game.OpenResponseWindow(active),
+            "The failed-resolution retry fixture should open a response window.");
+        var failed = new RecordingInstantEffect(card, active, 54172, order, shouldResolve: false);
+        Check(game.PlayInstant(active, card, failed) &&
+            game.PassPriority(opponent) &&
+            !game.PassPriority(active) &&
+            game.GetPriorityPlayer() == active &&
+            failed.ResolveCount == 1,
+            "The first failed resolution should retain the effect and priority.");
+        Check(!game.PassPriority(active) &&
+            failed.ResolveCount == 2 &&
+            game.HasPendingEffects() &&
+            card.IsOnStack(),
+            "A failed effect should be retryable without disappearing from the stack.");
     }
 }

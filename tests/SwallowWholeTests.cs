@@ -28,7 +28,8 @@ internal static partial class SmokeTests
             2,
             size,
             7,
-            12,
+            "species-12",
+            (int)TribeType.Tyrannosaurs,
             new List<string> { Traits.Carnivore },
             keywords ?? new List<KeywordType>());
         return new CardInstance(data, id);

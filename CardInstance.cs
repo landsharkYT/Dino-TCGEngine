@@ -76,6 +76,15 @@ public class CardInstance
     public IReadOnlyList<string> GetCurrentTraits() => _currentTraits;
     public IReadOnlyList<KeywordType> GetCurrentKeywords() => _currentKeywords;
     public int GetCurrentAbilityID() => _currentAbilityID;
+
+    public int GetTribeID()
+    {
+        if(_cardData is not DinoCardData dinoCardData)
+        {
+            return -1;
+        }
+        return dinoCardData.TribeID;
+    }
     public int GetUnearthedCounter() => _unearthedCounter;
     public int GetUnearthedPlayCost()
     {
@@ -97,17 +106,17 @@ public class CardInstance
         return _currentZone.Zone == CardZones.Biomass;
     }
 
-    public int GetSpeciesID()
+    public string? GetSpeciesKey()
     {
         if(_cardData is not DinoCardData dinoCardData)
         {
-            return -1;
+            return null;
         }
-        return dinoCardData.SpeciesID;
+        return dinoCardData.SpeciesKey;
     }
     //public long GetControllerID => controllerID;
     //public long GetOwnerID => ownerID;
-    public bool IsHatching()
+    public bool IsHatchling()
     {
         return _isHatchling;
     }

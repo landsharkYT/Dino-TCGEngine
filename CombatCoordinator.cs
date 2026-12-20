@@ -30,42 +30,19 @@ public class CombatCoordinator
         {
             return false;
         }
-
         PlayerState? defender =
-            _game.GetNonActivePlayer();
-
+        _game.GetNonActivePlayer();
         if (defender == null)
         {
             return false;
         }
-
-        List<(CardInstance source, CardInstance target, int damage)>
-            firstHit =
-                _game.CombatResolver.ResolveFirstCombatHit(
-                    defender,
-                    _game.CombatState);
-
-        _game.CombatResolver.ApplyPendingCombatDamage(
-            firstHit,
-            _game.CombatState);
-
+        List<(CardInstance source, CardInstance target, int damage)> firstHit = _game.CombatResolver.ResolveFirstCombatHit(defender, _game.CombatState);
+        _game.CombatResolver.ApplyPendingCombatDamage(firstHit, _game.CombatState);
         _game.Board.CollectCardsSentToTarpits();
-
-        List<(CardInstance source, CardInstance target, int damage)>
-            secondHit =
-                _game.CombatResolver.ResolveSecondCombatHit(
-                    defender,
-                    _game.CombatState);
-
-        _game.CombatResolver.ApplyPendingCombatDamage(
-            secondHit,
-            _game.CombatState);
-
+        List<(CardInstance source, CardInstance target, int damage)> secondHit = _game.CombatResolver.ResolveSecondCombatHit(defender, _game.CombatState);
+        _game.CombatResolver.ApplyPendingCombatDamage(secondHit, _game.CombatState);
         _game.Board.CollectCardsSentToTarpits();
-
-        _game.CombatState.Step =
-            GameInstance.CombatStep.None;
-
+        _game.CombatState.Step = GameInstance.CombatStep.None;
         _game.CheckWinCondition();
         return true;
     }

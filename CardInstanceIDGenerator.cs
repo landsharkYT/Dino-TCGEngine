@@ -1,8 +1,9 @@
-public class CardInstanceIDGenerator
+using System.Threading;
+public sealed class CardInstanceIDGenerator
 {
-    private long _nextID = 1;
+    private long _nextID = 0;
     public long GetNextID()
     {
-        return _nextID++;
+        return Interlocked.Increment(ref _nextID);
     }
 }

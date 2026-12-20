@@ -149,6 +149,10 @@ public class BoardLifecycleResolver
         {
             return false;
         }
+        if (!_board.DestroyAttachedAdaptations(card))
+        {
+            return false;
+        }
         _board.ResolveSymbiosisHostLeaving(card);
         if (!_board.RemoveCardFromPlay(card))
         {
@@ -165,8 +169,12 @@ public class BoardLifecycleResolver
         {
             return false;
         }
-        if (card.IsHatching())
+        if (card.IsHatchling())
         {
+            if (!_board.DestroyAttachedAdaptations(card))
+            {
+                return false;
+            }
             if (!card.SendToVoid())
             {
                 return false;
@@ -175,6 +183,10 @@ public class BoardLifecycleResolver
             return RemoveCardFromBoard(card);
         }
         PlayerState? controller = _board.GetController(card);
+        if (!_board.DestroyAttachedAdaptations(card))
+        {
+            return false;
+        }
         if (!card.SendToTarpits())
         {
             return false;

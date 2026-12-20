@@ -87,11 +87,83 @@ public sealed class HistoricalSmokeTests
     [Fact(DisplayName = "AttachmentMissingOwnerSmoke")]
     public void AttachmentMissingOwnerSmoke() => Invoke("AttachmentMissingOwnerSmoke");
 
+    [Fact(DisplayName = "AttachmentFailureAtomicitySmoke")]
+    public void AttachmentFailureAtomicitySmoke() => Invoke("AttachmentFailureAtomicitySmoke");
+
+    [Fact(DisplayName = "AttachmentLifecycleTransitionSmoke")]
+    public void AttachmentLifecycleTransitionSmoke() => Invoke("AttachmentLifecycleTransitionSmoke");
+
+    [Fact(DisplayName = "AttachmentPreservationSmoke")]
+    public void AttachmentPreservationSmoke() => Invoke("AttachmentPreservationSmoke");
+
+    [Fact(DisplayName = "AttachmentDuplicateAndHostValidationSmoke")]
+    public void AttachmentDuplicateAndHostValidationSmoke() => Invoke("AttachmentDuplicateAndHostValidationSmoke");
+
+    [Fact(DisplayName = "AttachmentDirectRemovalCleanupSmoke")]
+    public void AttachmentDirectRemovalCleanupSmoke() => Invoke("AttachmentDirectRemovalCleanupSmoke");
+
+    [Fact(DisplayName = "AttachmentStateIsolationSmoke")]
+    public void AttachmentStateIsolationSmoke() => Invoke("AttachmentStateIsolationSmoke");
+
     [Fact(DisplayName = "AttachmentSetupSmoke")]
     public void AttachmentSetupSmoke() => Invoke("AttachmentSetupSmoke");
 
     [Fact(DisplayName = "AttachmentSetupValidationSmoke")]
     public void AttachmentSetupValidationSmoke() => Invoke("AttachmentSetupValidationSmoke");
+
+    [Fact(DisplayName = "DeckListSmoke")]
+    public void DeckListSmoke() => Invoke("DeckListSmoke");
+
+    [Fact(DisplayName = "DeckValidationSizeAndCopyLimitsSmoke")]
+    public void DeckValidationSizeAndCopyLimitsSmoke() => Invoke("DeckValidationSizeAndCopyLimitsSmoke");
+
+    [Fact(DisplayName = "DeckValidationNonDinosaurLimitsSmoke")]
+    public void DeckValidationNonDinosaurLimitsSmoke() => Invoke("DeckValidationNonDinosaurLimitsSmoke");
+
+    [Fact(DisplayName = "DeckValidationCatalogAndErrorsSmoke")]
+    public void DeckValidationCatalogAndErrorsSmoke() => Invoke("DeckValidationCatalogAndErrorsSmoke");
+
+    [Fact(DisplayName = "DeckBuilderBasicSmoke")]
+    public void DeckBuilderBasicSmoke() => Invoke("DeckBuilderBasicSmoke");
+
+    [Fact(DisplayName = "DeckBuilderFailureAndNullSafetySmoke")]
+    public void DeckBuilderFailureAndNullSafetySmoke() => Invoke("DeckBuilderFailureAndNullSafetySmoke");
+
+    [Fact(DisplayName = "DeckBuilderIdentityAndMetadataSmoke")]
+    public void DeckBuilderIdentityAndMetadataSmoke() => Invoke("DeckBuilderIdentityAndMetadataSmoke");
+
+    [Fact(DisplayName = "DeckBuilderIdentityIsolationSmoke")]
+    public void DeckBuilderIdentityIsolationSmoke() => Invoke("DeckBuilderIdentityIsolationSmoke");
+
+    [Fact(DisplayName = "DeckPipelineSmoke")]
+    public void DeckPipelineSmoke() => Invoke("DeckPipelineSmoke");
+
+    [Fact(DisplayName = "DeckPipelineDeckOperationsSmoke")]
+    public void DeckPipelineDeckOperationsSmoke() => Invoke("DeckPipelineDeckOperationsSmoke");
+
+    [Fact(DisplayName = "DeckPipelineInvalidDefinitionsSmoke")]
+    public void DeckPipelineInvalidDefinitionsSmoke() => Invoke("DeckPipelineInvalidDefinitionsSmoke");
+
+    [Fact(DisplayName = "CardFactoryCreatesDinosaurSmoke")]
+    public void CardFactoryCreatesDinosaurSmoke() => Invoke("CardFactoryCreatesDinosaurSmoke");
+
+    [Fact(DisplayName = "CardFactoryCreatesEffectCardsSmoke")]
+    public void CardFactoryCreatesEffectCardsSmoke() => Invoke("CardFactoryCreatesEffectCardsSmoke");
+
+    [Fact(DisplayName = "CardFactoryValidationSmoke")]
+    public void CardFactoryValidationSmoke() => Invoke("CardFactoryValidationSmoke");
+
+    [Fact(DisplayName = "CardFactoryFeatureMappingSmoke")]
+    public void CardFactoryFeatureMappingSmoke() => Invoke("CardFactoryFeatureMappingSmoke");
+
+    [Fact(DisplayName = "CardFactoryAllowsNonDinosaurWithoutDinoDataSmoke")]
+    public void CardFactoryAllowsNonDinosaurWithoutDinoDataSmoke() => Invoke("CardFactoryAllowsNonDinosaurWithoutDinoDataSmoke");
+
+    [Fact(DisplayName = "CardFactoryCreatesIndependentInstancesSmoke")]
+    public void CardFactoryCreatesIndependentInstancesSmoke() => Invoke("CardFactoryCreatesIndependentInstancesSmoke");
+
+    [Fact(DisplayName = "CardFactoryGameplayCompatibilitySmoke")]
+    public void CardFactoryGameplayCompatibilitySmoke() => Invoke("CardFactoryGameplayCompatibilitySmoke");
 
     [Fact(DisplayName = "BaseBiomeEnvironmentSmoke")]
     public void BaseBiomeEnvironmentSmoke() => Invoke("BaseBiomeEnvironmentSmoke");
@@ -951,6 +1023,15 @@ public sealed class HistoricalSmokeTests
     [Fact(DisplayName = "DinosaurBoardInteractionAfterPhenomenonSmoke")]
     public void DinosaurBoardInteractionAfterPhenomenonSmoke() => Invoke("DinosaurBoardInteractionAfterPhenomenonSmoke");
 
+    [Fact(DisplayName = "PhenomenonTimingAndZoneBoundariesSmoke")]
+    public void PhenomenonTimingAndZoneBoundariesSmoke() => Invoke("PhenomenonTimingAndZoneBoundariesSmoke");
+
+    [Fact(DisplayName = "PhenomenonReplacementRollbackSmoke")]
+    public void PhenomenonReplacementRollbackSmoke() => Invoke("PhenomenonReplacementRollbackSmoke");
+
+    [Fact(DisplayName = "PhenomenonBiomassReplacementSmoke")]
+    public void PhenomenonBiomassReplacementSmoke() => Invoke("PhenomenonBiomassReplacementSmoke");
+
     [Fact(DisplayName = "ProwlerMainAndEntrySmoke")]
     public void ProwlerMainAndEntrySmoke() => Invoke("ProwlerMainAndEntrySmoke");
 
@@ -1052,6 +1133,15 @@ public sealed class HistoricalSmokeTests
 
     [Fact(DisplayName = "ProwlerAndHasteAbilityTimingSmoke")]
     public void ProwlerAndHasteAbilityTimingSmoke() => Invoke("ProwlerAndHasteAbilityTimingSmoke");
+
+    [Fact(DisplayName = "InstantTargetPolicySmoke")]
+    public void InstantTargetPolicySmoke() => Invoke("InstantTargetPolicySmoke");
+
+    [Fact(DisplayName = "InstantControllerAndRetrySmoke")]
+    public void InstantControllerAndRetrySmoke() => Invoke("InstantControllerAndRetrySmoke");
+
+    [Fact(DisplayName = "InstantFailedResolutionRetrySmoke")]
+    public void InstantFailedResolutionRetrySmoke() => Invoke("InstantFailedResolutionRetrySmoke");
 
     private static void Invoke(string methodName)
     {

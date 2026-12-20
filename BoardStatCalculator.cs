@@ -106,7 +106,7 @@ public class BoardStatCalculator
         {
             return 0;
         }
-        if (card.IsHatching())
+        if (card.IsHatchling())
         {
             return 0;
         }
@@ -119,13 +119,17 @@ public class BoardStatCalculator
         {
             return 0;
         }
-        int speciesID = card.GetSpeciesID();
-        return _board.CardsInPlay.Count(otherCard => IsValidPackAnimalCompanion(card, otherCard, controller, speciesID));
+        string? speciesKey = card.GetSpeciesKey();
+        return _board.CardsInPlay.Count(otherCard => IsValidPackAnimalCompanion(card, otherCard, controller, speciesKey));
     }
 
-    private bool IsValidPackAnimalCompanion(CardInstance card, CardInstance otherCard, PlayerState controller, int speciesID)
+    private bool IsValidPackAnimalCompanion(CardInstance card, CardInstance otherCard, PlayerState controller, string? speciesKey)
     {
         if (otherCard == card)
+        {
+            return false;
+        }
+        if(speciesKey == null)
         {
             return false;
         }
@@ -133,7 +137,7 @@ public class BoardStatCalculator
         {
             return false;
         }
-        if (otherCard.IsHatching())
+        if (otherCard.IsHatchling())
         {
             return false;
         }
@@ -149,7 +153,7 @@ public class BoardStatCalculator
         {
             return false;
         }
-        return otherCard.GetSpeciesID() == speciesID;
+        return otherCard.GetSpeciesKey() == speciesKey;
     }
 
     public int GetEffectiveAttack(CardInstance card)
@@ -159,8 +163,7 @@ public class BoardStatCalculator
             return 0;
         }
         int attack = card.GetCurrentAttack();
-        if (card.HasTrait(Traits.Ectotherm) &&
-            GetBiomeTemperature(card.GetCurrentBiome()) == BiomeTemperature.Hot)
+        if (card.HasTrait(Traits.Ectotherm) && GetBiomeTemperature(card.GetCurrentBiome()) == BiomeTemperature.Hot)
         {
             attack += 2;
         }

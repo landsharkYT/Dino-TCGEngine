@@ -2,7 +2,7 @@ internal static partial class SmokeTests
 {
     private static DinoCardData Dino(string name = "Testosaurus", int health = 5, int attack = 3, int defense = 2, int size = 2, List<string>? traits = null, List<KeywordType>? keywords = null)
     {
-        return new DinoCardData(name, 1, 2, health, attack, defense, size, 7, 12, traits ?? new List<string>(), keywords ?? new List<KeywordType>());
+        return new DinoCardData(name, 1, 2, health, attack, defense, size, 7, "species-12", (int)TribeType.Tyrannosaurs, traits ?? new List<string>(), keywords ?? new List<KeywordType>());
     }
 
     private static CardInstance Instance(long id = 1, List<string>? traits = null, List<KeywordType>? keywords = null)

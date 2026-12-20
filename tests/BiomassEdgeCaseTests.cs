@@ -22,7 +22,8 @@ internal static partial class SmokeTests
                 2,
                 2,
                 7,
-                12,
+                "species-12",
+                (int)TribeType.Tyrannosaurs,
                 new List<string>(),
                 new List<KeywordType> { Keywords.DoubleBiomass }),
             id);
