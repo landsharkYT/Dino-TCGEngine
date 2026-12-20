@@ -38,7 +38,7 @@ internal static partial class SmokeTests
 
     private static void RepairRejectsNonDinosaurSmoke()
     {
-        var effect = new CardInstance(new EffectCardData("Repair Target", 2, 1, 1, CardType.Instant), 1100);
+        var effect = new CardInstance(new EffectCardData("Repair Target", TestCardIDs.FromInt(2), 1, 1, CardType.Instant), 1100);
         Check(!effect.RepairArmor(1), "RepairArmor should reject non-dinosaur cards.");
     }
 

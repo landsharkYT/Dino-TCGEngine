@@ -9,9 +9,9 @@ public static class DeckValidation
         {
             errors.Add("A deck must contain exactly 60 cards");
         }
-        foreach(KeyValuePair<int, int> entry in deckList.GetEntries())
+        foreach(KeyValuePair<Guid, int> entry in deckList.GetEntries())
         {
-            int cardID = entry.Key;
+            Guid cardID = entry.Key;
             int quantity = entry.Value;
             if(!catalog.TryGetDefinition(cardID, out DatabaseCardDefinition? definition) || definition == null)
             {

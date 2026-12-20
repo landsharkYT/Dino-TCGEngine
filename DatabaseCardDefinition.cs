@@ -17,7 +17,7 @@ public sealed record DatabaseCardDefinition
     public string? FlavorText {get; init; }
     public string? ArtUrl {get; init; }
     public string? Artist {get; init; }
-    public int CardID { get; init; }
+    public Guid CardID { get; init; }
     public List<DatabaseFeatureDefinition> Features {get; init; } = new();
 }
 

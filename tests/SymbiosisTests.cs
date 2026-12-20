@@ -4,7 +4,7 @@ internal static partial class SmokeTests
     {
         return new CardInstance(
             new DinoCardData(
-                $"Symbiosis {id}", 1, 2, 6, 3, 2, size, 7, "species-12", (int)TribeType.Tyrannosaurs,
+                $"Symbiosis {id}", TestCardIDs.FromInt(1), 2, 6, 3, 2, size, 7, "species-12", (int)TribeType.Tyrannosaurs,
                 new List<string> { Traits.Herbivore },
                 new List<KeywordType> { Keywords.Symbiosis }),
             id);
@@ -14,7 +14,7 @@ internal static partial class SmokeTests
     {
         return new CardInstance(
             new DinoCardData(
-                $"Host {id}", 1, 2, 6, 3, 2, size, 8, "species-13", (int)TribeType.Tyrannosaurs,
+                $"Host {id}", TestCardIDs.FromInt(1), 2, 6, 3, 2, size, 8, "species-13", (int)TribeType.Tyrannosaurs,
                 new List<string> { Traits.Herbivore },
                 new List<KeywordType>()),
             id);
@@ -39,7 +39,7 @@ internal static partial class SmokeTests
         var offBoardHost = SymbiosisHost(52005);
         var normalDinosaur = Instance(52006);
         var phenomenon = new CardInstance(
-            new EffectCardData("Symbiosis Phenomenon", 52007, 0, 1, CardType.Phenomenon),
+            new EffectCardData("Symbiosis Phenomenon", TestCardIDs.FromInt(52007), 0, 1, CardType.Phenomenon),
             52007);
         var nonSymbiote = Instance(52008);
 
@@ -132,7 +132,7 @@ internal static partial class SmokeTests
             "An invalid supplied host should leave the card and Biomass unchanged.");
 
         var phenomenon = new CardInstance(
-            new EffectCardData("Not a Dinosaur Host", 52025, 0, 1, CardType.Phenomenon),
+            new EffectCardData("Not a Dinosaur Host", TestCardIDs.FromInt(52025), 0, 1, CardType.Phenomenon),
             52025);
         Check(!game.PlayCard(player, rejected, BiomeType.Tundra, phenomenon),
             "A Phenomenon should not be accepted as a Symbiosis host.");

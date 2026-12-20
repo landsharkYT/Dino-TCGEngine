@@ -9,7 +9,7 @@ internal static partial class SmokeTests
         }
         var data = new DinoCardData(
             "Intimidator",
-            1,
+            TestCardIDs.FromInt(1),
             2,
             5,
             3,
@@ -27,7 +27,7 @@ internal static partial class SmokeTests
     {
         var data = new DinoCardData(
             "Intimidate Target",
-            1,
+            TestCardIDs.FromInt(1),
             2,
             5,
             3,

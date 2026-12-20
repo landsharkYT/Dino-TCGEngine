@@ -12,7 +12,7 @@ internal static partial class SmokeTests
         keywords.Add(Keywords.Unearthed);
         var data = new DinoCardData(
             $"Unearthed {id}",
-            printedCost,
+            TestCardIDs.FromInt((int)id),
             printedCost,
             5,
             3,
@@ -57,7 +57,7 @@ internal static partial class SmokeTests
         var board = GameBoard(game);
         var ordinary = Instance(62010);
         var instant = new CardInstance(
-            new EffectCardData("Unearthed Instant", 62011, 0, 993, CardType.Instant), 62011);
+            new EffectCardData("Unearthed Instant", TestCardIDs.FromInt(62011), 0, 993, CardType.Instant), 62011);
         var missing = UnearthedCard(62012);
         var opponentCard = UnearthedCard(62013);
         var aquatic = UnearthedCard(62014, new List<string> { Traits.Aquatic });

@@ -3,7 +3,7 @@ internal static partial class SmokeTests
     private static CardInstance Adaptation(long id, CardType type = CardType.Adaptation)
     {
         return new CardInstance(
-            new EffectCardData($"Attachment {id}", 1, 1, 10, type),
+            new EffectCardData($"Attachment {id}", TestCardIDs.FromInt(1), 1, 10, type),
             id);
     }
 
@@ -239,7 +239,7 @@ internal static partial class SmokeTests
         var secondHost = Instance(50431);
         var adaptation = Adaptation(50432);
         var phenomenon = new CardInstance(
-            new EffectCardData("Attachment Host Phenomenon", 50433, 0, 1, CardType.Phenomenon),
+            new EffectCardData("Attachment Host Phenomenon", TestCardIDs.FromInt(50433), 0, 1, CardType.Phenomenon),
             50433);
         PutAttachmentInHand(owner, adaptation);
         Check(board.AddCardToBoard(owner, firstHost, BiomeType.Tundra) &&

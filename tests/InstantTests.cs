@@ -32,7 +32,7 @@ internal static partial class SmokeTests
     private static CardInstance InstantCard(long id, int cost = 2)
     {
         return new CardInstance(
-            new EffectCardData($"Test Instant {id}", (int)id, cost, 1, CardType.Instant),
+            new EffectCardData($"Test Instant {id}", TestCardIDs.FromInt((int)id), cost, 1, CardType.Instant),
             id);
     }
 

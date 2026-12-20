@@ -247,7 +247,7 @@ internal static partial class SmokeTests
         var source = Instance(27019);
         var zeroData = new DinoCardData(
             "Zeroosaurus",
-            1,
+            TestCardIDs.FromInt(1),
             2,
             5,
             0,

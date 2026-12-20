@@ -3,7 +3,7 @@ internal static partial class SmokeTests
     private static CardInstance Phenomenon(long id = 1, int cost = 1)
     {
         return new CardInstance(
-            new EffectCardData($"Phenomenon {id}", (int)id, cost, 900, CardType.Phenomenon),
+            new EffectCardData($"Phenomenon {id}", TestCardIDs.FromInt((int)id), cost, 900, CardType.Phenomenon),
             id);
     }
 
@@ -53,7 +53,7 @@ internal static partial class SmokeTests
     {
         var game = NewStartedGame(out var player, out var opponent);
         var instant = new CardInstance(
-            new EffectCardData("Not a Phenomenon", 41001, 1, 901, CardType.Instant),
+            new EffectCardData("Not a Phenomenon", TestCardIDs.FromInt(41001), 1, 901, CardType.Instant),
             41001);
         var board = GameBoard(game);
 

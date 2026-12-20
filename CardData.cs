@@ -1,6 +1,6 @@
 public abstract record cardData
 {
-    protected cardData(string name, int cardId, int biomassCost, int abilityId, CardType cardType)
+    protected cardData(string name, Guid cardId, int biomassCost, int abilityId, CardType cardType)
     {
         Name = name;
         CardID = cardId;
@@ -10,7 +10,7 @@ public abstract record cardData
     }
 
     public string Name { get; init; }
-    public int CardID { get; init; }
+    public Guid CardID { get; init; }
     public int BiomassCost { get; init; }
     public int AbilityID { get; init; }
     public CardType CardType { get; init; }

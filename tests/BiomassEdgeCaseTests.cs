@@ -15,7 +15,7 @@ internal static partial class SmokeTests
         return new CardInstance(
             new DinoCardData(
                 "Zero Cost Double Biomass",
-                1,
+                TestCardIDs.FromInt(1),
                 0,
                 5,
                 3,

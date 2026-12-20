@@ -7,7 +7,7 @@ public class PhenomenonState
     {
         // Sentinel Phenomenon used when no real Phenomenon is active:
         // invalid card ID, zero cost, no ability, and reserved instance ID.
-        _nullPhenomenon = new CardInstance(new EffectCardData("No Phenomenon", -1, 0, -1, CardType.Phenomenon), 0);
+        _nullPhenomenon = new CardInstance(new EffectCardData("No Phenomenon", Guid.Empty, 0, -1, CardType.Phenomenon), 0);
         CurrentPhenomenon = _nullPhenomenon;
         Controller = null;
     }

@@ -1,6 +1,6 @@
 public static class CardFactory
 {
-    public static CardInstance Create(DatabaseCardDefinition definition, long instanceID, int cardID, int abilityID = -1)
+    public static CardInstance Create(DatabaseCardDefinition definition, long instanceID, Guid cardID, int abilityID = -1)
     {
         ArgumentNullException.ThrowIfNull(definition);
         int tribeID = -1;

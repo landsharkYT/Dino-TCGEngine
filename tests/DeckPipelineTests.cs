@@ -9,7 +9,7 @@ internal static partial class SmokeTests
     {
         return new DatabaseCardDefinition
         {
-            CardID = id,
+            CardID = TestCardIDs.FromInt(id),
             Name = name,
             CardType = "dinosaur",
             BiomassCost = 2,
@@ -30,7 +30,7 @@ internal static partial class SmokeTests
     {
         return new DatabaseCardDefinition
         {
-            CardID = id,
+            CardID = TestCardIDs.FromInt(id),
             Name = name,
             CardType = cardType,
             BiomassCost = 1
@@ -52,7 +52,7 @@ internal static partial class SmokeTests
         var deckList = new DeckList();
         for (int id = firstID; id < firstID + count; id++)
         {
-            deckList.AddCard(id, 4);
+            deckList.AddCard(TestCardIDs.FromInt(id), 4);
         }
         return deckList;
     }
@@ -84,30 +84,30 @@ internal static partial class SmokeTests
         var deckList = new DeckList();
         for (int id = 1; id <= 14; id++)
         {
-            deckList.AddCard(id, 4);
+            deckList.AddCard(TestCardIDs.FromInt(id), 4);
         }
-        deckList.AddCard(15, 1);
-        deckList.AddCard(100, 1);
-        deckList.AddCard(101, 1);
-        deckList.AddCard(102, 1);
+        deckList.AddCard(TestCardIDs.FromInt(15), 1);
+        deckList.AddCard(TestCardIDs.FromInt(100), 1);
+        deckList.AddCard(TestCardIDs.FromInt(101), 1);
+        deckList.AddCard(TestCardIDs.FromInt(102), 1);
         return deckList;
     }
 
     private static void DeckListSmoke()
     {
         var deckList = new DeckList();
-        Check(deckList.AddCard(12, 2) && deckList.GetQuantity(12) == 2,
+        Check(deckList.AddCard(TestCardIDs.FromInt(12), 2) && deckList.GetQuantity(TestCardIDs.FromInt(12)) == 2,
             "Adding a card should store its quantity.");
-        Check(deckList.AddCard(12, 3) && deckList.GetQuantity(12) == 5,
+        Check(deckList.AddCard(TestCardIDs.FromInt(12), 3) && deckList.GetQuantity(TestCardIDs.FromInt(12)) == 5,
             "Adding the same card should combine quantities.");
-        Check(!deckList.AddCard(-1, 1) && !deckList.AddCard(13, 0) && !deckList.AddCard(13, -2),
-            "Negative IDs and non-positive quantities should be rejected.");
-        Check(deckList.GetQuantity(999) == 0 && deckList.GetTotalCards() == 5,
+        Check(!deckList.AddCard(Guid.Empty, 1) && !deckList.AddCard(TestCardIDs.FromInt(13), 0) && !deckList.AddCard(TestCardIDs.FromInt(13), -2),
+            "Invalid GUID identities and non-positive quantities should be rejected.");
+        Check(deckList.GetQuantity(TestCardIDs.FromInt(999)) == 0 && deckList.GetTotalCards() == 5,
             "Unknown quantities should be zero and total cards should sum all quantities.");
         Check(new DeckList().GetTotalCards() == 0,
             "An empty deck list should report zero cards.");
         var entries = deckList.GetEntries();
-        Check(entries.Count == 1 && entries.ContainsKey(12) && entries[12] == 5,
+        Check(entries.Count == 1 && entries.ContainsKey(TestCardIDs.FromInt(12)) && entries[TestCardIDs.FromInt(12)] == 5,
             "GetEntries should expose the expected card IDs and quantities.");
     }
 
@@ -116,9 +116,9 @@ internal static partial class SmokeTests
         var catalog = LegalDeckCatalog();
         var exactlySixty = SixtyDinosaurDeckList();
         var fewer = new DeckList();
-        fewer.AddCard(1, 59);
+        fewer.AddCard(TestCardIDs.FromInt(1), 59);
         var more = new DeckList();
-        more.AddCard(1, 61);
+        more.AddCard(TestCardIDs.FromInt(1), 61);
 
         Check(DeckValidation.Validate(exactlySixty, new CardCatalog(catalog)).IsValid,
             "A deck with exactly 60 cards should be valid.");
@@ -127,15 +127,15 @@ internal static partial class SmokeTests
             "Decks with fewer or more than 60 cards should be rejected.");
 
         var four = new DeckList();
-        four.AddCard(1, 4);
-        for (int id = 2; id <= 15; id++) four.AddCard(id, 4);
+        four.AddCard(TestCardIDs.FromInt(1), 4);
+        for (int id = 2; id <= 15; id++) four.AddCard(TestCardIDs.FromInt(id), 4);
         Check(DeckValidation.Validate(four, new CardCatalog(catalog)).IsValid,
             "Four copies of one Dinosaur and independent four-copy limits should be valid.");
 
         var five = new DeckList();
-        five.AddCard(1, 5);
-        for (int id = 2; id <= 14; id++) five.AddCard(id, 4);
-        five.AddCard(15, 3);
+        five.AddCard(TestCardIDs.FromInt(1), 5);
+        for (int id = 2; id <= 14; id++) five.AddCard(TestCardIDs.FromInt(id), 4);
+        five.AddCard(TestCardIDs.FromInt(15), 3);
         Check(!DeckValidation.Validate(five, new CardCatalog(catalog)).IsValid,
             "Five copies of the same Dinosaur should be rejected.");
     }
@@ -154,20 +154,20 @@ internal static partial class SmokeTests
         }
 
         var valid = new DeckList();
-        for (int id = 1; id <= 14; id++) valid.AddCard(id, 4);
-        valid.AddCard(15, 1);
-        valid.AddCard(100, 1);
-        valid.AddCard(101, 1);
-        valid.AddCard(102, 1);
+        for (int id = 1; id <= 14; id++) valid.AddCard(TestCardIDs.FromInt(id), 4);
+        valid.AddCard(TestCardIDs.FromInt(15), 1);
+        valid.AddCard(TestCardIDs.FromInt(100), 1);
+        valid.AddCard(TestCardIDs.FromInt(101), 1);
+        valid.AddCard(TestCardIDs.FromInt(102), 1);
         Check(DeckValidation.Validate(valid, new CardCatalog(catalog)).IsValid,
             "One copy of each non-Dinosaur card should be valid in a legal 60-card deck.");
 
         foreach (int cardID in new[] { 100, 101, 102 })
         {
             var invalid = new DeckList();
-            for (int id = 1; id <= 14; id++) invalid.AddCard(id, 4);
-            invalid.AddCard(15, 2);
-            invalid.AddCard(cardID, 2);
+            for (int id = 1; id <= 14; id++) invalid.AddCard(TestCardIDs.FromInt(id), 4);
+            invalid.AddCard(TestCardIDs.FromInt(15), 2);
+            invalid.AddCard(TestCardIDs.FromInt(cardID), 2);
             Check(!DeckValidation.Validate(invalid, new CardCatalog(catalog)).IsValid,
                 $"Two copies of non-Dinosaur CardID {cardID} should be rejected.");
         }
@@ -181,7 +181,7 @@ internal static partial class SmokeTests
             DeckDinosaur(1, "Duplicate")
         };
         var unknownCard = new DeckList();
-        unknownCard.AddCard(999, 60);
+        unknownCard.AddCard(TestCardIDs.FromInt(999), 60);
         Check(Throws<ArgumentException>(() => new CardCatalog(duplicateCatalog)),
             "A duplicate CardID should be rejected when the CardCatalog is constructed.");
 
@@ -197,13 +197,13 @@ internal static partial class SmokeTests
             DeckEffect(10, "", "Empty Type")
         };
         var unknownTypeList = new DeckList();
-        unknownTypeList.AddCard(10, 60);
+        unknownTypeList.AddCard(TestCardIDs.FromInt(10), 60);
         var unknownTypeResult = DeckValidation.Validate(unknownTypeList, new CardCatalog(unknownTypeCatalog));
         Check(!unknownTypeResult.IsValid && unknownTypeResult.Errors.Count > 0,
             "An empty or unknown card type should be rejected.");
 
         var allErrorsList = new DeckList();
-        allErrorsList.AddCard(999, 59);
+        allErrorsList.AddCard(TestCardIDs.FromInt(999), 59);
         var allErrors = DeckValidation.Validate(allErrorsList, new CardCatalog(unknownTypeCatalog));
         Check(!allErrors.IsValid && allErrors.Errors.Count >= 2,
             "Validation should return all applicable errors together.");
@@ -231,7 +231,7 @@ internal static partial class SmokeTests
     private static void DeckBuilderFailureAndNullSafetySmoke()
     {
         var invalid = new DeckList();
-        invalid.AddCard(1, 59);
+        invalid.AddCard(TestCardIDs.FromInt(1), 59);
         var result = DeckBuilder.Build(invalid, new CardCatalog(LegalDeckCatalog()), new CardInstanceIDGenerator());
         Check(!result.IsSuccess && result.Deck == null && result.Errors.Count > 0,
             "An invalid deck should not produce a Deck and should return validation errors.");
@@ -258,19 +258,19 @@ internal static partial class SmokeTests
             new CardCatalog(MixedCatalog()),
             new CardInstanceIDGenerator());
         var cards = result.Deck?.GetCards() ?? Array.Empty<CardInstance>();
-        var featured = cards.Where(card => GetCardDataID(card) == 15).ToList();
-        var instant = cards.Single(card => GetCardDataID(card) == 100);
-        var adaptation = cards.Single(card => GetCardDataID(card) == 101);
-        var phenomenon = cards.Single(card => GetCardDataID(card) == 102);
+        var featured = cards.Where(card => GetCardDataID(card) == TestCardIDs.FromInt(15)).ToList();
+        var instant = cards.Single(card => GetCardDataID(card) == TestCardIDs.FromInt(100));
+        var adaptation = cards.Single(card => GetCardDataID(card) == TestCardIDs.FromInt(101));
+        var phenomenon = cards.Single(card => GetCardDataID(card) == TestCardIDs.FromInt(102));
 
         Check(result.IsSuccess && cards.Count == 60 &&
             cards.Select(card => card.GetInstanceID()).Distinct().Count() == 60,
             "Every physical copy should receive a unique instance ID and the deck should contain 60 cards.");
-        Check(cards.Where(card => GetCardDataID(card) == 1)
+        Check(cards.Where(card => GetCardDataID(card) == TestCardIDs.FromInt(1))
                 .Select(GetCardDataID)
                 .Distinct()
                 .Count() == 1 &&
-            cards.Count(card => GetCardDataID(card) == 1) == 4,
+            cards.Count(card => GetCardDataID(card) == TestCardIDs.FromInt(1)) == 4,
             "Copies of the same card should share its CardID.");
         Check(featured.Count == 1 && featured[0].GetCardName() == "Featured Dinosaur" &&
             featured[0].GetCardType() == CardType.Dino && featured[0].GetCurrentBiomassCost() == 2 &&
@@ -366,10 +366,10 @@ internal static partial class SmokeTests
         var nonDinosaur = DeckEffect(50, "instant", "No Species Instant");
         var nonDinoCatalog = new List<DatabaseCardDefinition> { nonDinosaur };
         var nonDinoList = new DeckList();
-        nonDinoList.AddCard(50, 60);
+        nonDinoList.AddCard(TestCardIDs.FromInt(50), 60);
         Check(!DeckValidation.Validate(nonDinoList, new CardCatalog(nonDinoCatalog)).IsValid,
             "A non-Dinosaur with 60 copies should still obey its non-Dinosaur copy limit.");
-        Check(CardFactory.Create(nonDinosaur, 72000, 50).GetCardType() == CardType.Instant,
+        Check(CardFactory.Create(nonDinosaur, 72000, TestCardIDs.FromInt(50)).GetCardType() == CardType.Instant,
             "A non-Dinosaur definition should not require species or tribe data.");
 
         var levelCatalog = LegalDeckCatalog();
@@ -380,7 +380,7 @@ internal static partial class SmokeTests
                 new DatabaseFeatureDefinition { Slug = "crush", Value = 5 }
             });
         var levelDeck = DeckBuilder.Build(SixtyDinosaurDeckList(), new CardCatalog(levelCatalog), new CardInstanceIDGenerator()).Deck!;
-        Check(levelDeck.GetCards().First(card => GetCardDataID(card) == 1)
+        Check(levelDeck.GetCards().First(card => GetCardDataID(card) == TestCardIDs.FromInt(1))
                 .GetKeywordLevel(Keywords.Crush.Name) == 5,
             "Explicit keyword levels should survive the full deck-building pipeline.");
     }

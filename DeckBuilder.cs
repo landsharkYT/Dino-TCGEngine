@@ -11,7 +11,7 @@ public static class DeckBuilder
             return new DeckBuildResult(false, null, new List<string>(validation.Errors));
         }
         Deck deck = new Deck();
-        foreach (KeyValuePair<int, int> entry in deckList.GetEntries())
+        foreach (KeyValuePair<Guid, int> entry in deckList.GetEntries())
         {
             if (!catalog.TryGetDefinition(entry.Key, out DatabaseCardDefinition? definition) || definition == null)
             {

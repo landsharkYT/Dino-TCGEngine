@@ -6,7 +6,7 @@ internal static partial class SmokeTests
     {
         var data = new DinoCardData(
             "Packosaurus",
-            1,
+            TestCardIDs.FromInt(1),
             2,
             5,
             3,

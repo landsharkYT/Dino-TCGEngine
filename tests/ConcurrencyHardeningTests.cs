@@ -216,7 +216,7 @@ public sealed class ConcurrencyHardeningTests
         {
             definitions.Add(new DatabaseCardDefinition
             {
-                CardID = cardID,
+                CardID = TestCardIDs.FromInt(cardID),
                 Name = $"Concurrency Dinosaur {cardID}",
                 CardType = "dinosaur",
                 BiomassCost = 1,
@@ -238,7 +238,7 @@ public sealed class ConcurrencyHardeningTests
         var deckList = new DeckList();
         for (int cardID = 1; cardID <= 15; cardID++)
         {
-            deckList.AddCard(cardID, 4);
+            deckList.AddCard(TestCardIDs.FromInt(cardID), 4);
         }
 
         return deckList;

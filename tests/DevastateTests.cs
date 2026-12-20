@@ -3,14 +3,14 @@ internal static partial class SmokeTests
     private static CardInstance DevastatePhenomenon(long id)
     {
         return new CardInstance(
-            new EffectCardData($"Devastate Phenomenon {id}", (int)id, 0, 990, CardType.Phenomenon),
+            new EffectCardData($"Devastate Phenomenon {id}", TestCardIDs.FromInt((int)id), 0, 990, CardType.Phenomenon),
             id);
     }
 
     private static CardInstance InstantCard(long id)
     {
         return new CardInstance(
-            new EffectCardData($"Instant {id}", (int)id, 0, 991, CardType.Instant),
+            new EffectCardData($"Instant {id}", TestCardIDs.FromInt((int)id), 0, 991, CardType.Instant),
             id);
     }
 
@@ -82,7 +82,7 @@ internal static partial class SmokeTests
         var dinosaur = Instance(60013);
         var instant = InstantCard(60014);
         var adaptation = new CardInstance(
-            new EffectCardData("Adaptation", 60015, 0, 992, CardType.Adaptation), 60015);
+            new EffectCardData("Adaptation", TestCardIDs.FromInt(60015), 0, 992, CardType.Adaptation), 60015);
 
         Check(board.AddPhenomenonToBoard(owner, current) &&
             board.AddCardToBoard(player, source, BiomeType.Plains),

@@ -1,6 +1,6 @@
 public static class CardDefinitionParser
 {
-    public static cardData Parse(DatabaseCardDefinition definition, int cardID, int abilityID = -1, int tribeID = -1)
+    public static cardData Parse(DatabaseCardDefinition definition, Guid cardID, int abilityID = -1, int tribeID = -1)
     {
         ArgumentNullException.ThrowIfNull(definition);
         if (string.IsNullOrWhiteSpace(definition.Name))
@@ -18,7 +18,7 @@ public static class CardDefinitionParser
         };
     }
 
-    private static DinoCardData ParseDinosaur(DatabaseCardDefinition definition, int cardID, int abilityID, int tribeID)
+    private static DinoCardData ParseDinosaur(DatabaseCardDefinition definition, Guid cardID, int abilityID, int tribeID)
     {
         if(definition.MaxHealth is null || definition.Attack is null || definition.Defense is null || definition.Size is null)
         {

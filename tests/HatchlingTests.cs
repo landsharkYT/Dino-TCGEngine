@@ -48,7 +48,7 @@ internal static partial class SmokeTests
         try { _ = Hatchling.Create(outsidePlay, 50003); }
         catch (InvalidOperationException) { outsideRejected = true; }
 
-        var effect = new CardInstance(new EffectCardData("Effect", 50004, 0, -1, CardType.Instant), 50005);
+        var effect = new CardInstance(new EffectCardData("Effect", TestCardIDs.FromInt(50004), 0, -1, CardType.Instant), 50005);
         var nonDinosaurRejected = false;
         try { _ = Hatchling.Create(effect, 50006); }
         catch (InvalidOperationException) { nonDinosaurRejected = true; }

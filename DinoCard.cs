@@ -1,6 +1,6 @@
 public sealed record DinoCardData : cardData
 {
-    public DinoCardData(string name, int cardId, int biomassCost, int maxHealth, int attack, int maxDefense, int size, int abilityID, string? speciesKey, int tribeID, List<string> traits, List<KeywordType> keywords)
+    public DinoCardData(string name, Guid cardId, int biomassCost, int maxHealth, int attack, int maxDefense, int size, int abilityID, string? speciesKey, int tribeID, List<string> traits, List<KeywordType> keywords)
         : base(name, cardId, biomassCost, abilityID, CardType.Dino)
     {
         MaxHealth = maxHealth;

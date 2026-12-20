@@ -16,7 +16,7 @@ public sealed class GameEngine
         {
             catalog.Add(new DatabaseCardDefinition
                 {
-                    CardID = cardID,
+                    CardID = CreateSampleCardID(cardID),
                     Name = $"Testosaurus {cardID}",
                     CardType = "dinosaur",
                     BiomassCost = 2,
@@ -34,40 +34,66 @@ public sealed class GameEngine
 
     private DeckList CreateSampleDeckList(CardCatalog catalog)
     {
-        DeckList deckList = new DeckList();
-        foreach (DatabaseCardDefinition definition in catalog.GetAllDefinitions())
+        List<DatabaseCardDefinition> dinosaurs = catalog.GetAllDefinitions().Where(definition => definition.CardType.Equals("dinosaur",StringComparison.OrdinalIgnoreCase)).Take(15).ToList();
+        if (dinosaurs.Count != 15)
         {
-            deckList.AddCard(definition.CardID, 4);
+            throw new InvalidDataException("The catalog does not contain 15 dinosaurs for the sample deck.");
+        }
+        DeckList deckList = new DeckList();
+        foreach (DatabaseCardDefinition dinosaur in dinosaurs)
+        {
+            deckList.AddCard(dinosaur.CardID, 4);
         }
         return deckList;
     }
     public void Run(string[] args)
     {
-        CardInstanceIDGenerator IDGenerator = new CardInstanceIDGenerator();
-        CardCatalog catalog = CreateSampleCatalog();
+        if (args.Length == 0)
+        {
+            Console.WriteLine("Usage: DinoTCG Engine <path-to-catalog-v3.json>");
+            return;
+        }
+        CardCatalog catalog;
+        try
+        {
+            DatabaseCardReader reader = new DatabaseCardReader();
+            IReadOnlyList<DatabaseCardDefinition> definitions = reader.LoadFromFile(args[0]);
+            catalog = new CardCatalog(definitions);
+        }
+        catch (Exception exception)
+        {
+            Console.WriteLine(
+                $"Catalog loading failed: {exception.Message}");
+            return;
+        }
+        Console.WriteLine($"Loaded {catalog.Count()} card definitions.");
         DeckList deckList = CreateSampleDeckList(catalog);
-        DeckBuildResult playerOneBuild = DeckBuilder.Build(deckList, catalog, IDGenerator);
-        Deck? playerOneDeck = playerOneBuild.Deck;
-        if(!playerOneBuild.IsSuccess || playerOneDeck == null)
+        CardInstanceIDGenerator idGenerator = new CardInstanceIDGenerator();
+        DeckBuildResult playerOneBuild = DeckBuilder.Build(deckList, catalog, idGenerator);
+        DeckBuildResult playerTwoBuild = DeckBuilder.Build(deckList, catalog, idGenerator);
+        if (!playerOneBuild.IsSuccess || playerOneBuild.Deck == null)
         {
             PrintDeckErrors("Player 1", playerOneBuild);
             return;
         }
-        DeckBuildResult playerTwoBuild = DeckBuilder.Build(deckList, catalog, IDGenerator);
-        Deck? playerTwoDeck = playerTwoBuild.Deck;
-        if(!playerTwoBuild.IsSuccess || playerTwoDeck == null)
+        if (!playerTwoBuild.IsSuccess || playerTwoBuild.Deck == null)
         {
             PrintDeckErrors("Player 2", playerTwoBuild);
             return;
         }
-        PlayerState playerOne = new PlayerState(playerOneDeck);
-        PlayerState playerTwo = new PlayerState(playerTwoDeck);
-        GameInstance game = new GameInstance(playerOne, playerTwo, IDGenerator);
+        PlayerState playerOne = new PlayerState(playerOneBuild.Deck);
+        PlayerState playerTwo = new PlayerState(playerTwoBuild.Deck);
+        GameInstance game = new GameInstance(playerOne, playerTwo, idGenerator);
         if (!game.StartGame())
         {
             Console.WriteLine("Game failed to start.");
             return;
         }
         Console.WriteLine("Game started.");
+    }
+
+    private static Guid CreateSampleCardID(int number)
+    {
+        return Guid.Parse($"00000000-0000-0000-0000-{number:D12}");
     }
 }

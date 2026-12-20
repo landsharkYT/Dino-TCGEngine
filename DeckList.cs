@@ -1,9 +1,9 @@
 public sealed class DeckList
 {
-    private readonly Dictionary<int, int> _quantities = new Dictionary<int, int>();
-    public bool AddCard(int cardID, int quantity)
+    private readonly Dictionary<Guid, int> _quantities = new Dictionary<Guid, int>();
+    public bool AddCard(Guid cardID, int quantity)
     {
-        if(cardID < 0|| quantity <= 0)
+        if(cardID == Guid.Empty|| quantity <= 0)
         {
             return false;
         }
@@ -18,7 +18,7 @@ public sealed class DeckList
         return true;
     }
 
-    public int GetQuantity(int cardID)
+    public int GetQuantity(Guid cardID)
     {
         if (!_quantities.ContainsKey(cardID))
         {
@@ -36,7 +36,7 @@ public sealed class DeckList
         }
         return total;
     }
-    public IReadOnlyDictionary<int, int> GetEntries()
+    public IReadOnlyDictionary<Guid, int> GetEntries()
     {
         return _quantities;
     }

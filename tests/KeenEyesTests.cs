@@ -6,7 +6,7 @@ internal static partial class SmokeTests
         if (keenEyes) keywords.Add(Keywords.KeenEyes);
         if (camo) keywords.Add(Keywords.Camo);
         return new CardInstance(
-            new DinoCardData("Keen Eyes Dinosaur", 1, 2, 5, 3, 2, 2, 7, "species-12", (int)TribeType.Tyrannosaurs,
+            new DinoCardData("Keen Eyes Dinosaur", TestCardIDs.FromInt(1), 2, 5, 3, 2, 2, 7, "species-12", (int)TribeType.Tyrannosaurs,
                 new List<string> { Traits.Carnivore }, keywords), id);
     }
 
@@ -59,7 +59,7 @@ internal static partial class SmokeTests
         var outsideSource = KeenEyesDinosaur(50813, keenEyes: true);
         var outsideTarget = KeenEyesDinosaur(50814, camo: true);
         var instant = new CardInstance(
-            new EffectCardData("Keen Eyes Instant", 50815, 0, 991, CardType.Instant), 50815);
+            new EffectCardData("Keen Eyes Instant", TestCardIDs.FromInt(50815), 0, 991, CardType.Instant), 50815);
 
         PutKeenEyesCard(board, sourcePlayer, keenSource, BiomeType.Tundra);
         PutKeenEyesCard(board, sourcePlayer, ordinarySource, BiomeType.Tundra);

@@ -44,22 +44,22 @@ internal static partial class SmokeTests
         }
     }
 
-    private static int GetCardDataID(CardInstance card)
+    private static Guid GetCardDataID(CardInstance card)
     {
         var field = typeof(CardInstance).GetField(
             "_cardData",
             BindingFlags.Instance | BindingFlags.NonPublic);
         var data = field?.GetValue(card) as cardData;
-        return data?.CardID ?? -1;
+        return data?.CardID ?? Guid.Empty;
     }
 
     private static void CardFactoryCreatesDinosaurSmoke()
     {
-        var card = CardFactory.Create(FactoryDinosaur(), 71000, 321, 654);
+        var card = CardFactory.Create(FactoryDinosaur(), 71000, TestCardIDs.FromInt(321), 654);
 
         Check(card.GetCardType() == CardType.Dino &&
             card.GetInstanceID() == 71000 &&
-            GetCardDataID(card) == 321 &&
+            GetCardDataID(card) == TestCardIDs.FromInt(321) &&
             card.GetCurrentAbilityID() == 654,
             "The factory should create a Dinosaur card and preserve instance, card, and ability IDs.");
         Check(card.GetSpeciesKey() == "tyrannosaurus rex" &&
@@ -72,17 +72,17 @@ internal static partial class SmokeTests
         var instant = CardFactory.Create(
             new DatabaseCardDefinition { Name = "Instant", CardType = "instant", BiomassCost = 1 },
             71001,
-            322,
+            TestCardIDs.FromInt(322),
             11);
         var adaptation = CardFactory.Create(
             new DatabaseCardDefinition { Name = "Adaptation", CardType = "adaptation", BiomassCost = 2 },
             71002,
-            323,
+            TestCardIDs.FromInt(323),
             12);
         var phenomenon = CardFactory.Create(
             new DatabaseCardDefinition { Name = "Phenomenon", CardType = "phenomenon", BiomassCost = 3 },
             71003,
-            324,
+            TestCardIDs.FromInt(324),
             13);
 
         Check(instant.GetCardType() == CardType.Instant &&
@@ -98,28 +98,28 @@ internal static partial class SmokeTests
     private static void CardFactoryValidationSmoke()
     {
         Check(Throws<ArgumentException>(() => CardFactory.Create(
-                FactoryDinosaur(tribeName: null), 71010, 330)) &&
+                FactoryDinosaur(tribeName: null), 71010, TestCardIDs.FromInt(330))) &&
             Throws<ArgumentException>(() => CardFactory.Create(
-                FactoryDinosaur(tribeName: "Unknown Tribe"), 71011, 331)) &&
+                FactoryDinosaur(tribeName: "Unknown Tribe"), 71011, TestCardIDs.FromInt(331))) &&
             Throws<ArgumentException>(() => CardFactory.Create(
-                FactoryDinosaur(speciesName: null), 71012, 332)),
+                FactoryDinosaur(speciesName: null), 71012, TestCardIDs.FromInt(332))),
             "Dinosaur creation should reject missing or unknown tribe names and missing species names.");
 
         Check(Throws<ArgumentException>(() => CardFactory.Create(
-                FactoryDinosaur(health: null), 71013, 333)) &&
+                FactoryDinosaur(health: null), 71013, TestCardIDs.FromInt(333))) &&
             Throws<ArgumentException>(() => CardFactory.Create(
-                FactoryDinosaur(attack: null), 71014, 334)) &&
+                FactoryDinosaur(attack: null), 71014, TestCardIDs.FromInt(334))) &&
             Throws<ArgumentException>(() => CardFactory.Create(
-                FactoryDinosaur(defense: null), 71015, 335)) &&
+                FactoryDinosaur(defense: null), 71015, TestCardIDs.FromInt(335))) &&
             Throws<ArgumentException>(() => CardFactory.Create(
-                FactoryDinosaur(size: null), 71016, 336)),
+                FactoryDinosaur(size: null), 71016, TestCardIDs.FromInt(336))),
             "Dinosaur creation should require health, attack, defense, and size.");
 
-        Check(Throws<ArgumentNullException>(() => CardFactory.Create(null!, 71017, 337)) &&
+        Check(Throws<ArgumentNullException>(() => CardFactory.Create(null!, 71017, TestCardIDs.FromInt(337))) &&
             Throws<ArgumentException>(() => CardFactory.Create(
                 new DatabaseCardDefinition { Name = "Unknown", CardType = "unknown" },
                 71018,
-                338)),
+                TestCardIDs.FromInt(338))),
             "The factory should reject null definitions and unknown card types.");
     }
 
@@ -135,7 +135,7 @@ internal static partial class SmokeTests
                     Feature("crush", 5)
                 }),
             71020,
-            340);
+            TestCardIDs.FromInt(340));
 
         Check(card.HasTrait(Traits.Carnivore) &&
             card.HasKeyword(Keywords.ThickHide.Name) &&
@@ -146,14 +146,14 @@ internal static partial class SmokeTests
         var defaultLevel = CardFactory.Create(
             FactoryDinosaur(features: new List<DatabaseFeatureDefinition> { Feature("bleed") }),
             71021,
-            341);
+            TestCardIDs.FromInt(341));
         Check(defaultLevel.GetKeywordLevel(Keywords.Bleed.Name) == 1,
             "A keyword without a database value should default to level 1.");
 
         Check(Throws<ArgumentException>(() => CardFactory.Create(
                 FactoryDinosaur(features: new List<DatabaseFeatureDefinition> { Feature("not-a-feature") }),
                 71022,
-                342)),
+                TestCardIDs.FromInt(342))),
             "Unknown database features should be rejected.");
     }
 
@@ -162,7 +162,7 @@ internal static partial class SmokeTests
         var card = CardFactory.Create(
             new DatabaseCardDefinition { Name = "Data-Free Instant", CardType = "instant" },
             71030,
-            350,
+            TestCardIDs.FromInt(350),
             99);
 
         Check(card.GetCardType() == CardType.Instant &&
@@ -174,8 +174,8 @@ internal static partial class SmokeTests
     private static void CardFactoryCreatesIndependentInstancesSmoke()
     {
         var definition = FactoryDinosaur();
-        var first = CardFactory.Create(definition, 71040, 360);
-        var second = CardFactory.Create(definition, 71041, 360);
+        var first = CardFactory.Create(definition, 71040, TestCardIDs.FromInt(360));
+        var second = CardFactory.Create(definition, 71041, TestCardIDs.FromInt(360));
 
         Check(!ReferenceEquals(first, second) &&
             first.GetInstanceID() == 71040 &&
@@ -188,7 +188,7 @@ internal static partial class SmokeTests
         var card = CardFactory.Create(
             FactoryDinosaur(features: new List<DatabaseFeatureDefinition> { Feature("bleed", 2) }),
             71050,
-            370,
+            TestCardIDs.FromInt(370),
             77);
 
         Check(card.GetSpeciesKey() == "tyrannosaurus rex" &&

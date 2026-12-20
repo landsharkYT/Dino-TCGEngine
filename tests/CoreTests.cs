@@ -3,7 +3,7 @@ internal static partial class SmokeTests
     private static void CardDataSmoke()
     {
         var dino = Dino();
-        var instant = new EffectCardData("Test Instant", 2, 1, 8, CardType.Instant);
+        var instant = new EffectCardData("Test Instant", TestCardIDs.FromInt(2), 1, 8, CardType.Instant);
         Check(dino.CardType == CardType.Dino && dino.Name == "Testosaurus", "Dino data should retain its type and Name.");
         Check(dino.MaxHealth == 5 && dino.Traits.Count == 0 && dino.Keywords.Count == 0, "Dino data should retain its constructor values.");
         Check(instant.CardType == CardType.Instant && instant.BiomassCost == 1, "Effect data should retain type and cost.");
@@ -36,7 +36,7 @@ internal static partial class SmokeTests
         Check(!card.AddKeyword("crush", 4), "An identical Crush value should not be duplicated.");
         Check(card.GetKeywordLevel("stampede") == 0, "Missing keywords should return level zero.");
 
-        var effect = new CardInstance(new EffectCardData("Effect", 2, 1, 1, CardType.Instant), 2);
+        var effect = new CardInstance(new EffectCardData("Effect", TestCardIDs.FromInt(2), 1, 1, CardType.Instant), 2);
         Check(effect.GetKeywordLevel("crush") == 0, "Non-dinosaur cards should report keyword level zero.");
     }
 
@@ -95,7 +95,7 @@ internal static partial class SmokeTests
     {
         var card = Instance(10, new List<string> { Traits.Carnivore });
         Check(card.GetInstanceID() == 10 && card.GetCurrentHealth() == 5 && card.GetHealthString() == "5/5", "Dinosaur state should initialize correctly.");
-        var effect = new CardInstance(new EffectCardData("Test Instant", 2, 1, 8, CardType.Instant), 11);
+        var effect = new CardInstance(new EffectCardData("Test Instant", TestCardIDs.FromInt(2), 1, 8, CardType.Instant), 11);
         Check(effect.GetHealthString() == "N/A", "Non-dinosaurs should not expose dinosaur health.");
         Check(card.ModifyCurrentHealth(-2, false) && card.GetCurrentHealth() == 3, "Health damage should reduce current health.");
         Check(card.ModifyCurrentHealth(20, false) && card.GetCurrentHealth() == 5, "Healing should be capped.");
@@ -131,7 +131,7 @@ internal static partial class SmokeTests
         Check(feeder.CanTriggerFeeder(), "An untapped Feeder dinosaur should be eligible.");
         Check(feeder.TapCard() && !feeder.CanTriggerFeeder(), "A tapped Feeder dinosaur should not be eligible.");
         var ordinary = Instance(2);
-        var effect = new CardInstance(new EffectCardData("Feeder effect", 0, 0, 1, CardType.Instant), 3);
+        var effect = new CardInstance(new EffectCardData("Feeder effect", TestCardIDs.FromInt(0), 0, 1, CardType.Instant), 3);
         Check(!ordinary.CanTriggerFeeder() && !effect.CanTriggerFeeder(),
             "A dinosaur without Feeder and a non-dinosaur should not be eligible.");
     }
@@ -184,8 +184,8 @@ internal static partial class SmokeTests
     private static void AttachmentAndZoneSmoke()
     {
         var host = Instance(1);
-        var adaptation = new CardInstance(new EffectCardData("Adaptation", 2, 1, 4, CardType.Adaptation), 2);
-        var second = new CardInstance(new EffectCardData("Second Adaptation", 3, 1, 5, CardType.Adaptation), 3);
+        var adaptation = new CardInstance(new EffectCardData("Adaptation", TestCardIDs.FromInt(2), 1, 4, CardType.Adaptation), 2);
+        var second = new CardInstance(new EffectCardData("Second Adaptation", TestCardIDs.FromInt(3), 1, 5, CardType.Adaptation), 3);
         Check(host.AttachCard(adaptation) && host.FindAttachedCard(2) == adaptation, "Attachments should be findable.");
         Check(host.AttachCard(second) && host.DetachSpecificCard(3) == second, "Specific attachments should detach.");
         Check(host.DetachCard() && !host.DetachCard() && host.DetachAllCards(), "Attachment removal should handle empty state.");

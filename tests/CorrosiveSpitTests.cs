@@ -40,7 +40,7 @@ internal static partial class SmokeTests
     private static CardInstance AttachTestAdaptation(BoardState board, PlayerState owner, CardInstance host, long id)
     {
         var adaptation = new CardInstance(
-            new EffectCardData($"Corrosive Adaptation {id}", 1, 1, 1, CardType.Adaptation),
+            new EffectCardData($"Corrosive Adaptation {id}", TestCardIDs.FromInt(1), 1, 1, CardType.Adaptation),
             id);
         Check(adaptation.SendToHand() && owner.Hand.Push(adaptation) &&
             board.AttachAdaptation(owner, host, adaptation),
@@ -105,7 +105,7 @@ internal static partial class SmokeTests
         var first = AttachTestAdaptation(board, defenderPlayer, blocker, 50506);
         var second = AttachTestAdaptation(board, defenderPlayer, blocker, 50507);
         var instant = new CardInstance(
-            new EffectCardData("Attached Instant", 1, 1, 1, CardType.Instant),
+            new EffectCardData("Attached Instant", TestCardIDs.FromInt(1), 1, 1, CardType.Instant),
             50508);
         Check(instant.SendToHand() && defenderPlayer.Hand.Push(instant) && instant.SendToAttached() &&
             blocker.AttachCard(instant) &&
@@ -179,7 +179,7 @@ internal static partial class SmokeTests
         CorrosiveCombatFixture(out var board, out var resolver, out var attackerPlayer,
             out var defenderPlayer, out var attacker, out var blocker);
         var adaptation = new CardInstance(
-            new EffectCardData("Ownerless Adaptation", 1, 1, 1, CardType.Adaptation),
+            new EffectCardData("Ownerless Adaptation", TestCardIDs.FromInt(1), 1, 1, CardType.Adaptation),
             50512);
         Check(adaptation.SendToHand() && defenderPlayer.Hand.Push(adaptation) &&
             adaptation.SendToAttached() && blocker.AttachCard(adaptation) &&
@@ -196,7 +196,7 @@ internal static partial class SmokeTests
             attackerSpit: true, blockerSpit: true);
         var ownedAttackerAdaptation = AttachTestAdaptation(board, attackerPlayer, attacker, 50517);
         var ownerlessBlockerAdaptation = new CardInstance(
-            new EffectCardData("Ownerless Blocker Adaptation", 1, 1, 1, CardType.Adaptation),
+            new EffectCardData("Ownerless Blocker Adaptation", TestCardIDs.FromInt(1), 1, 1, CardType.Adaptation),
             50518);
         Check(ownerlessBlockerAdaptation.SendToHand() && defenderPlayer.Hand.Push(ownerlessBlockerAdaptation) &&
             ownerlessBlockerAdaptation.SendToAttached() && blocker.AttachCard(ownerlessBlockerAdaptation),

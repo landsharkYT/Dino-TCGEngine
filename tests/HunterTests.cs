@@ -5,14 +5,14 @@ internal static partial class SmokeTests
         var allKeywords = new List<KeywordType> { Keywords.Hunter };
         if (keywords != null) allKeywords.AddRange(keywords);
         return new CardInstance(
-            new DinoCardData("Hunter", 1, 2, 5, 3, 2, size, 7, "species-12", (int)TribeType.Tyrannosaurs,
+            new DinoCardData("Hunter", TestCardIDs.FromInt(1), 2, 5, 3, 2, size, 7, "species-12", (int)TribeType.Tyrannosaurs,
                 new List<string> { Traits.Carnivore }, allKeywords), id);
     }
 
     private static CardInstance HunterTarget(long id, int size = 2, List<string>? traits = null, List<KeywordType>? keywords = null)
     {
         return new CardInstance(
-            new DinoCardData("Hunter Target", 1, 2, 5, 3, 2, size, 7, "species-12", (int)TribeType.Tyrannosaurs,
+            new DinoCardData("Hunter Target", TestCardIDs.FromInt(1), 2, 5, 3, 2, size, 7, "species-12", (int)TribeType.Tyrannosaurs,
                 traits ?? new List<string> { Traits.Herbivore }, keywords ?? new List<KeywordType>()), id);
     }
 
@@ -59,10 +59,10 @@ internal static partial class SmokeTests
             "Hunter targets must be opposing, same-biome, and untapped.");
 
         var flyingAttacker = new CardInstance(
-            new DinoCardData("Flying Hunter", 1, 2, 5, 3, 2, 4, 7, "species-12", (int)TribeType.Tyrannosaurs,
+            new DinoCardData("Flying Hunter", TestCardIDs.FromInt(1), 2, 5, 3, 2, 4, 7, "species-12", (int)TribeType.Tyrannosaurs,
                 new List<string> { Traits.Carnivore, Traits.Flying }, new List<KeywordType> { Keywords.Hunter }), 50708);
         var aquaticAttacker = new CardInstance(
-            new DinoCardData("Aquatic Hunter", 1, 2, 5, 3, 2, 4, 7, "species-12", (int)TribeType.Tyrannosaurs,
+            new DinoCardData("Aquatic Hunter", TestCardIDs.FromInt(1), 2, 5, 3, 2, 4, 7, "species-12", (int)TribeType.Tyrannosaurs,
                 new List<string> { Traits.Carnivore, Traits.Aquatic }, new List<KeywordType> { Keywords.Hunter }), 50709);
         var apexAttacker = HunterDinosaur(50710, size: 3, keywords: new List<KeywordType> { Keywords.Apex });
         PutUntapped(board, attackerPlayer, flyingAttacker, BiomeType.Tundra);

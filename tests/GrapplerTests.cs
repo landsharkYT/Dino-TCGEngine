@@ -5,14 +5,14 @@ internal static partial class SmokeTests
         var allKeywords = new List<KeywordType> { Keywords.Grappler };
         if (keywords != null) allKeywords.AddRange(keywords);
         return new CardInstance(
-            new DinoCardData("Grappler", 1, 2, 5, 3, 2, size, 7, "species-12", (int)TribeType.Tyrannosaurs,
+            new DinoCardData("Grappler", TestCardIDs.FromInt(1), 2, 5, 3, 2, size, 7, "species-12", (int)TribeType.Tyrannosaurs,
                 new List<string> { Traits.Carnivore }, allKeywords), id);
     }
 
     private static CardInstance GrapplerTarget(long id, int size = 2, List<KeywordType>? keywords = null)
     {
         return new CardInstance(
-            new DinoCardData("Grappler Target", 1, 2, 5, 3, 2, size, 7, "species-12", (int)TribeType.Tyrannosaurs,
+            new DinoCardData("Grappler Target", TestCardIDs.FromInt(1), 2, 5, 3, 2, size, 7, "species-12", (int)TribeType.Tyrannosaurs,
                 new List<string> { Traits.Herbivore }, keywords ?? new List<KeywordType>()), id);
     }
 

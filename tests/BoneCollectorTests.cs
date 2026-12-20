@@ -114,7 +114,7 @@ internal static partial class SmokeTests
         var board = new BoardState();
         var player = new PlayerState(new Deck());
         var collector = AddBoneCollector(board, player, 1800);
-        var effect = new CardInstance(new EffectCardData("Tarpit Effect", 1, 0, 1, CardType.Instant), 1801);
+        var effect = new CardInstance(new EffectCardData("Tarpit Effect", TestCardIDs.FromInt(1), 0, 1, CardType.Instant), 1801);
         Check(effect.SendToTarpits() && player.AddCardToTarpits(effect),
             "A non-dinosaur card should be placed in the controller's tarpits.");
         AddTarpitCards(player, 1, 1810);
