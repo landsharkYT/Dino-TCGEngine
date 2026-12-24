@@ -279,6 +279,16 @@ public class BoardState
         return _attachmentResolver.AttachAdaptation(owner, host, adaptation);
     }
 
+    public bool CanAttachAdaptation(PlayerState owner, CardInstance host, CardInstance adaptation)
+    {
+        return _attachmentResolver.CanAttachAdaptation(owner, host, adaptation);
+    }
+
+    public bool AttachAdaptationFromStack(PlayerState owner, CardInstance host, CardInstance adaptation)
+    {
+        return _attachmentResolver.AttachAdaptationFromStack(owner, host, adaptation);
+    }
+
     public bool DestroyAttachedAdaptations(CardInstance host)
     {
         return _attachmentResolver.DestroyAttachedAdaptations(host);

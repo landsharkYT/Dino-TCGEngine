@@ -170,6 +170,7 @@ public class CardInstance
                     currentValue = modifier.Amount;
                 }
             }
+            currentValue += AdaptationPassiveEffects.GetStatBonus(this, stat);
             if (stat == TemporaryStat.Size)
             {
                 return Math.Max(1, currentValue);
@@ -297,6 +298,15 @@ public class CardInstance
             if (!alreadyIncluded)
             {
                 keywords.Add(new KeywordType(modifier.KeywordName, modifier.Level));
+            }
+        }
+        int grantedApexLevel = AdaptationPassiveEffects.GetGrantedKeywordLevel(this, Keywords.Apex.Name);
+        if (grantedApexLevel > 0 && !IsKeywordSuppressed(Keywords.Apex.Name))
+        {
+            bool alreadyHasApex = keywords.Any(currentKeyword => currentKeyword.Name.Equals(Keywords.Apex.Name, StringComparison.OrdinalIgnoreCase));
+            if (!alreadyHasApex)
+            {
+                keywords.Add(new KeywordType(Keywords.Apex.Name, grantedApexLevel));
             }
         }
         return keywords.AsReadOnly();
@@ -557,6 +567,8 @@ public class CardInstance
     public bool HasKeyword(string keyword, int level)
     {
         KeywordType keywordToCheck = new KeywordType(keyword, level);
+        int grantedKeywordLevel = AdaptationPassiveEffects.GetGrantedKeywordLevel(this, keyword);
+        bool hasAdaptationKeyword = grantedKeywordLevel == level;
 
         if (_cardData is not DinoCardData)
         {
@@ -569,7 +581,7 @@ public class CardInstance
         }
         bool hasPermanentKeyword = _currentKeywords.Any(currentKeyword => currentKeyword.Name.Equals(keywordToCheck.Name, StringComparison.OrdinalIgnoreCase) && currentKeyword.Level == keywordToCheck.Level);
         bool hasTemporaryKeyword = _temporaryKeywordModifiers.Any(modifier => modifier.Level > 0 && modifier.KeywordName.Equals(keywordToCheck.Name, StringComparison.OrdinalIgnoreCase) && modifier.Level == keywordToCheck.Level);
-        return hasPermanentKeyword || hasTemporaryKeyword;
+        return hasPermanentKeyword || hasTemporaryKeyword || hasAdaptationKeyword;
     }
 
     public bool HasKeyword(string keyword) // Overloaded method to check for keyword without level
@@ -900,13 +912,30 @@ public class CardInstance
         _currentZone = new CardZoneType(CardZones.Attached, BiomeType.None);
         return true;
     }
+    public bool SendToAttachedFromStack()
+    {
+        if (_currentZone.Zone != CardZones.Stack)
+        {
+            return false;
+        }
+        if (_cardData.CardType != CardType.Adaptation)
+        {
+            return false;
+        }
+        if (_isHatchling)
+        {
+            return false;
+        }
+        _currentZone = new CardZoneType(CardZones.Attached, BiomeType.None);
+        return true;
+    }
     public bool SendToStack()
     {
         if(_currentZone.Zone != CardZones.Hand)
         {
             return false;
         }
-        if(_cardData.CardType != CardType.Instant)
+        if(_cardData.CardType != CardType.Instant && _cardData.CardType != CardType.Adaptation)
         {
             return false;
         }
@@ -915,6 +944,22 @@ public class CardInstance
             return false;
         }
         _currentZone = new CardZoneType(CardZones.Stack, BiomeType.None);
+        return true;
+    }
+
+    public bool SendToBiomassFromDeck()
+    {
+        if (_currentZone.Zone != CardZones.Deck)
+        {
+            return false;
+        }
+        if (_isHatchling)
+        {
+            return false;
+        }
+        _currentZone = new CardZoneType(CardZones.Biomass, BiomeType.None);
+        _faceUp = false;
+        UntapCard();
         return true;
     }
     
@@ -1071,6 +1116,7 @@ public class CardInstance
                 highestLevel = Math.Max(highestLevel, modifier.Level);
             }
         }
+        highestLevel = Math.Max(highestLevel, AdaptationPassiveEffects.GetGrantedKeywordLevel(this, keyword));
         return highestLevel;
     }
 

@@ -100,4 +100,41 @@ public class AttachmentResolver
         }
         return true;
     }
+
+    public bool AttachAdaptationFromStack(PlayerState owner, CardInstance host, CardInstance adaptation)
+    {
+        if (!IsValidAdaptationAttachmentFromStack(owner, host, adaptation))
+        {
+            return false;
+        }
+        if (!host.AttachCard(adaptation))
+        {
+            return false;
+        }
+        if (!adaptation.SendToAttachedFromStack())
+        {
+            host.DetachSpecificCard(adaptation.GetInstanceID());
+            return false;
+        }
+        _board.SetController(adaptation, owner);
+        return true;
+    }
+
+    private bool IsValidAdaptationAttachmentFromStack(PlayerState owner, CardInstance host, CardInstance adaptation)
+    {
+        if (owner == null || host == null || adaptation == null)
+        {
+            return false;
+        }
+        if (!_board.IsCardInPlay(host) || host.GetCardType() != CardType.Dino || _board.GetController(host) != owner)
+        {
+            return false;
+        }
+        return adaptation.GetCardType() == CardType.Adaptation && adaptation.IsOnStack();
+    }
+
+    public bool CanAttachAdaptation(PlayerState owner, CardInstance host, CardInstance adaptation)
+    {
+        return IsValidAdaptationAttachment(owner, host, adaptation);
+    }
 }

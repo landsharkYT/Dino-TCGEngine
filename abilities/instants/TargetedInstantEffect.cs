@@ -1,6 +1,6 @@
-public abstract class TargetedInstantEffect : InstantEffect
+public abstract class TargetedInstantEffect : InstantEffect, IRedirectablePendingEffect
 {
-    public CardInstance Target{get;}
+    public CardInstance Target { get; private set; }
     protected TargetedInstantEffect(CardInstance instantCard, PlayerState controller, CardInstance target) : base(instantCard, controller)
     {
         ArgumentNullException.ThrowIfNull(target);
@@ -51,5 +51,15 @@ public abstract class TargetedInstantEffect : InstantEffect
     {
         ArgumentNullException.ThrowIfNull(game);
         return IsTargetLegal(game, Target);
+    }
+    
+    public bool TryRedirectTarget(CardInstance newTarget)
+    {
+        if (newTarget == null)
+        {
+            return false;
+        }
+        Target = newTarget;
+        return true;
     }
 }

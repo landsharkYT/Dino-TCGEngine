@@ -60,6 +60,39 @@ public class PlayerState
         return true;
     }
 
+    public bool AddCardToBiomassFromDeck(CardInstance card)
+    {
+        lock (_stateLock)
+        {
+            if (card == null)
+            {
+                return false;
+            }
+            if (!Deck.Contains(card))
+            {
+                return false;
+            }
+            if (card.GetCurrentZoneName() != CardZones.Deck || card.IsHatchling())
+            {
+                return false;
+            }
+            if (!Deck.Remove(card))
+            {
+                return false;
+            }
+            if (!card.SendToBiomassFromDeck())
+            {
+                Deck.Push(card);
+                return false;
+            }
+            if (!Biomass.Push(card))
+            {
+                return false;
+            }
+            return true;
+        }
+    }
+
     public bool AddCardToBiomass(CardInstance card)
     {
         if (!CanPlaceBiomass())

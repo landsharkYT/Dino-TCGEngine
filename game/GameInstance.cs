@@ -19,6 +19,7 @@ public class GameInstance
     private readonly CardEffectResolver _cardEffectResolver;
     private readonly TriggeredAbilityResolver _triggeredAbilityResolver;
     private readonly CardAbilityEffectFactory _cardAbilityEffectFactory;
+    private int _toxicSporesEffectsPending;
     private readonly object _stateLock = new object();
     public enum GamePhases
     {
@@ -61,6 +62,20 @@ public class GameInstance
     public bool HasPendingEffects()
     {
         return _responseWindow.HasPendingEffects();
+    }
+
+    internal bool IsTopPendingEffectTargeting(CardInstance? target)
+    {
+        if (target == null)
+        {
+            return false;
+        }
+        PendingEffect? pendingEffect = _responseWindow.PeekEffect();
+        if (pendingEffect is not ITargetedPendingEffect targetedEffect)
+        {
+            return false;
+        }
+        return targetedEffect.Target == target;
     }
 
     public GamePhases GetCurrentPhase => _currentPhase;
@@ -256,6 +271,10 @@ public class GameInstance
                 {
                     return false;
                 }
+                if (!ResolveToxicSporesAtCombatEnd())
+                {
+                    return false;
+                }
                 if (!_board.ExpireCombatPhaseTemporaryStatModifiers())
                 {
                     return false;
@@ -328,6 +347,14 @@ public class GameInstance
         lock (_stateLock)
         {
             return _cardActionResolver.PlayCard(player, card, biome, target);
+        }
+    }
+
+    public bool PlayAdaptation(PlayerState player, CardInstance adaptation, CardInstance host)
+    {
+        lock (_stateLock)
+        {
+            return _cardActionResolver.PlayAdaptation(player, adaptation, host);
         }
     }
 
@@ -576,7 +603,7 @@ public class GameInstance
         }
     }
 
-    public bool PlayMappedInstant(PlayerState player, CardInstance card, CardInstance? target = null, CardInstance? selectedCard = null)
+    public bool PlayMappedInstant(PlayerState player, CardInstance card, CardInstance? target = null, CardInstance? selectedCard = null, BiomeType? selectedBiome = null, IReadOnlyList<DinosaurMigrationChoice>? migrationChoices = null)
     {
         lock (_stateLock)
         {
@@ -584,7 +611,7 @@ public class GameInstance
             {
                 return false;
             }
-            if (!_cardAbilityEffectFactory.TryCreate(card, player, target, selectedCard, out InstantEffect? effect))
+            if (!_cardAbilityEffectFactory.TryCreate(card, player, target, selectedCard, selectedBiome, migrationChoices, out InstantEffect? effect))
             {
                 return false;
             }
@@ -752,4 +779,105 @@ public class GameInstance
         return _responseWindow.PeekEffect() is ICardChoicePendingEffect choiceEffect && choiceEffect.PendingChoice != null;
     }
 
+    internal bool ShuffleDeck(PlayerState player)
+    {
+        if (player == null)
+        {
+            return false;
+        }
+        lock (_stateLock)
+        {
+            if (player != _player1 && player != _player2)
+            {
+                return false;
+            }
+            return player.Deck.Shuffle(_random);
+        }
+    }
+    
+    internal bool ScheduleToxicSporesEffect()
+    {
+        lock (_stateLock)
+        {
+            if (_status != GameStatus.active)
+            {
+                return false;
+            }
+            if (_currentPhase == GamePhases.End ||  _currentPhase == GamePhases.Cleanup)
+            {
+                return false;
+            }
+            _toxicSporesEffectsPending++;
+            return true;
+        }
+    }
+
+    private bool ResolveToxicSporesAtCombatEnd()
+    {
+        if (_toxicSporesEffectsPending == 0)
+        {
+            return true;
+        }
+        foreach (CardInstance attacker in _combatState.Attackers)
+        {
+            if (!_board.IsCardInPlay(attacker))
+            {
+                continue;
+            }
+            if (attacker.GetCardType() != CardType.Dino)
+            {
+                continue;
+            }
+            if (attacker.HasKeyword(Keywords.Immune.Name))
+            {
+                continue;
+            }
+            if (!attacker.AddCounter(Counters.Poison.Name, _toxicSporesEffectsPending))
+            {
+                return false;
+            }
+        }
+        if (!_board.CollectCardsSentToTarpits())
+        {
+            return false;
+        }
+        _toxicSporesEffectsPending = 0;
+        return true;
+    }
+
+    internal bool CanRedirectTopPendingInstant(PlayerState redirectingPlayer)
+    {
+        if (redirectingPlayer == null || !_responseWindow.IsOpen)
+        {
+            return false;
+        }
+        PendingEffect? pendingEffect = _responseWindow.PeekEffect();
+        if (pendingEffect is not InstantEffect)
+        {
+            return false;
+        }
+        if (pendingEffect.Controller == redirectingPlayer)
+        {
+            return false;
+        }
+        return pendingEffect is IRedirectablePendingEffect;
+    }
+
+    internal bool TryRedirectTopPendingInstantTarget(PlayerState redirectingPlayer, CardInstance newTarget)
+    {
+        if (newTarget == null)
+        {
+            return false;
+        }
+        if (!CanRedirectTopPendingInstant(redirectingPlayer))
+        {
+            return false;
+        }
+        PendingEffect? pendingEffect = _responseWindow.PeekEffect();
+        if (pendingEffect is not IRedirectablePendingEffect redirectableEffect)
+        {
+            return false;
+        }
+        return redirectableEffect.TryRedirectTarget(newTarget);
+    }
 }

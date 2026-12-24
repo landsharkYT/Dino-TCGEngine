@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using Xunit;
 
+[Collection("Console output tests")]
 public sealed class CardAbilityIntegrationTests
 {
     private static readonly Guid FirstCardID = TestCardIDs.FromInt(62201);

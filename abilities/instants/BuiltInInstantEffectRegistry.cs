@@ -25,6 +25,14 @@ public static class BuiltInInstantEffectRegistry
         factory.Register("emergency-composting-effect", CreateEmergencyCompostingEffect);
         factory.Register("consume-the-weak-effect", CreateConsumeTheWeakEffect);
         factory.Register("scent-on-the-wind-effect", CreateScentOnTheWindEffect);
+        factory.Register("primal-instinct-effect", CreatePrimalInstinctEffect);
+        factory.Register("flash-flood-effect", CreateFlashFloodEffect);
+        factory.Register("catastrophic-impact-effect", CreateCatastrophicImpactEffect);
+        factory.Register("desperate-migration-effect", CreateDesperateMigrationEffect);
+        factory.Register("territorial-dispute-effect", CreateTerritorialDisputeEffect);
+        factory.Register("toxic-spores-effect", CreateToxicSporesEffect);
+        factory.Register("evasive-maneuver-effect", CreateEvasiveManeuverEffect);
+        factory.Register("apex-roar-effect", CreateApexRoarEffect);
         return factory;
     }
 
@@ -174,5 +182,73 @@ public static class BuiltInInstantEffectRegistry
             return null;
         }
         return new ScentOnTheWindInstantEffect(card, controller);
+    }
+    private static InstantEffect? CreatePrimalInstinctEffect(CardInstance card, PlayerState controller, CardInstance? target)
+    {
+        if (target != null)
+        {
+            return null;
+        }
+        return new PrimalInstinctInstantEffect(card, controller);
+    }
+
+    private static InstantEffect? CreateFlashFloodEffect(CardInstance card, PlayerState controller, CardInstance? target, CardInstance? selectedCard, BiomeType? selectedBiome)
+    {
+        if (target != null || selectedCard != null || selectedBiome == null)
+        {
+            return null;
+        }
+        return new FlashFloodInstantEffect(card, controller, selectedBiome.Value);
+    }
+
+    private static InstantEffect? CreateCatastrophicImpactEffect(CardInstance card, PlayerState controller, CardInstance? target)
+    {
+        return CreateTargetedEffect(card, controller, target, (instantCard, effectController, chosenTarget) => new CatastrophicImpactInstantEffect(instantCard,effectController, chosenTarget));
+    }
+
+    private static InstantEffect? CreateDesperateMigrationEffect(CardInstance card, PlayerState controller, CardInstance? target, CardInstance? selectedCard, BiomeType? selectedBiome, IReadOnlyList<DinosaurMigrationChoice>? migrationChoices)
+    {
+        if (target != null || selectedCard != null || selectedBiome != null || migrationChoices == null)
+        {
+            return null;
+        }
+
+        return new DesperateMigrationInstantEffect(card, controller, migrationChoices);
+    }
+
+    private static InstantEffect? CreateTerritorialDisputeEffect(CardInstance card, PlayerState controller, CardInstance? target, CardInstance? selectedCard)
+    {
+        if (target == null || selectedCard == null)
+        {
+            return null;
+        }
+        if (target == selectedCard)
+        {
+            return null;
+        }
+        return new TerritorialDisputeInstantEffect(card, controller, target, selectedCard);
+    }
+
+    private static InstantEffect? CreateToxicSporesEffect(CardInstance card, PlayerState controller, CardInstance? target)
+    {
+        if (target != null)
+        {
+            return null;
+        }
+        return new ToxicSporesInstantEffect(card, controller);
+    }
+
+    private static InstantEffect? CreateEvasiveManeuverEffect(CardInstance card, PlayerState controller, CardInstance? target, CardInstance? selectedCard, BiomeType? selectedBiome)
+    {
+        if (target == null || selectedCard != null || selectedBiome == null)
+        {
+            return null;
+        }
+        return new EvasiveManeuverInstantEffect(card, controller, target, selectedBiome.Value);
+    }
+
+    private static InstantEffect? CreateApexRoarEffect(CardInstance card, PlayerState controller, CardInstance? target)
+    {
+        return CreateTargetedEffect(card, controller, target,  (instantCard, effectController, chosenTarget) => new ApexRoarInstantEffect(instantCard, effectController, chosenTarget));
     }
 }

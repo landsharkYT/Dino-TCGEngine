@@ -263,4 +263,57 @@ public class CardActionResolver
         bool canPlayProwlerAtInstantSpeed = card.GetCardType() == CardType.Dino && card.HasKeyword(Keywords.Prowler.Name) && _game.IsResponseWindowOpen() && _game.GetPriorityPlayer() == player;
         return canPlayDuringMain || canPlayProwlerAtInstantSpeed;
     }
+
+    public bool PlayAdaptation(PlayerState player, CardInstance adaptation, CardInstance host)
+    {
+        if (_game.GetCurrentGameStatus != GameInstance.GameStatus.active)
+        {
+            return false;
+        }
+        if (player == null || adaptation == null || host == null)
+        {
+            return false;
+        }
+        if (_game.GetCurrentPhase != GameInstance.GamePhases.Main || _game.GetActivePlayer() != player)
+        {
+            return false;
+        }
+        if (_game.HasPendingEffects() || _game.IsResponseWindowOpen())
+        {
+            return false;
+        }
+        if (host.GetCurrentHealth() <= 0 || !_game.Board.CanAttachAdaptation(player, host, adaptation))
+        {
+            return false;
+        }
+        int cost = adaptation.GetCurrentBiomassCost();
+        if (cost < 0)
+        {
+            return false;
+        }
+        AdaptationAttachmentEffect effect = new AdaptationAttachmentEffect(adaptation, player, host);
+        if (!player.Hand.Remove(adaptation))
+        {
+            return false;
+        }
+        if (!player.SpendBiomass(cost))
+        {
+            player.Hand.Push(adaptation);
+            return false;
+        }
+        if (!adaptation.SendToStack())
+        {
+            player.AddBiomass(cost);
+            player.Hand.Push(adaptation);
+            return false;
+        }
+        if (!_game.AddPendingEffect(effect, player))
+        {
+            adaptation.SendToHand();
+            player.Hand.Push(adaptation);
+            player.AddBiomass(cost);
+            return false;
+        }
+        return true;
+    }
 }

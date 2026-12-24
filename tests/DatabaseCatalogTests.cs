@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using Xunit;
 
+[Collection("Console output tests")]
 public sealed class DatabaseCatalogTests
 {
     private static readonly Guid FirstID = TestCardIDs.FromInt(1);

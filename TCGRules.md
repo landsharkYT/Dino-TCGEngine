@@ -10,7 +10,7 @@
 6. [Playing cards and resolving effects](#6-playing-cards-and-resolving-effects)
 7. [Migration](#7-migration)
 8. [Combat](#8-combat)
-9. [HP, DEF and Poison](#9-hp-def-and-poison)
+9. [HP, DEF and statuses](#9-hp-def-and-statuses)
 10. [Traits and keywords](#10-traits-and-keywords)
 11. [Tribes](#11-tribes)
 12. [Card design](#12-card-design)
@@ -77,9 +77,11 @@ The battlefield has four shared biomes in this order:
 
 Each biome can hold any number of dinosaurs from both players. Dinosaurs occupy their controller's side of that biome.
 
-When playing a dinosaur, choose its biome. Aquatic dinosaurs must enter Wetlands unless an effect permits another biome. Other dinosaurs may enter any biome, including Wetlands.
+Wetlands is the only aquatic biome. It represents rivers, marshes, estuaries and coastal waters. Tundra, Jungle/Plains and Scorched Earth are land biomes.
 
-Wetlands represent rivers, marshes, estuaries and coastal waters. Aquatic dinosaurs may migrate out of Wetlands.
+When playing a dinosaur, choose its biome. Aquatic dinosaurs may enter or move into aquatic biomes. An Aquatic dinosaur requires explicit permission from an effect to enter or move into a land biome. Other dinosaurs may enter any biome, including Wetlands.
+
+An effect can allow an Aquatic dinosaur to stay on land without becoming Beached for as long as that permission applies. Permission to enter or move into a biome covers that action alone. See section 9.4.
 
 Unless stated otherwise, dinosaur abilities affect and target only dinosaurs in their source's biome. Counting abilities use their stated range. Instants, Adaptations and Phenomena use their own targeting restrictions.
 
@@ -147,7 +149,7 @@ Resolve attack-declaration triggers before declaring blockers. Resolve block-dec
 
 During your Main Phase, while no effects are pending, you may pay 1 Biomass to migrate a dinosaur you control to an adjacent biome. Each dinosaur may migrate normally once during your turn. Migration does not tap it.
 
-Movement granted by an ability or effect does not use the normal migration limit. Follow that effect's destinations, timing and costs.
+Movement granted by an ability or effect does not use the normal migration limit. Follow that effect's destinations, timing and costs, and the Aquatic restrictions in section 3. A Beached dinosaur can move only when an ability or effect moves it into an aquatic biome. The specified destination must still be legal for that ability or effect.
 
 If an attacker or blocker changes biomes, remove it from combat. It deals and receives no further combat damage that combat. Its former attacker remains blocked if it was a blocker. Stampede can still allow damage to the defending player.
 
@@ -181,7 +183,7 @@ The table shows ordinary blocking in Wetlands. Apply any additional traits and r
 | Flying non-Aquatic | No | Yes | No | Yes |
 | Aquatic, without Flying | No | No | Yes | No |
 
-Amphibious removes Aquatic restrictions when determining whether its dinosaur can block or be blocked. It does not remove Flying, Apex, Fearsome or other restrictions. Reach removes the Flying restriction only.
+Amphibious removes Aquatic restrictions when determining whether its dinosaur can block or be blocked. It does not remove Flying, Apex, Fearsome or other restrictions. Reach removes the Flying restriction only. A Beached dinosaur cannot block a Flying attacker, even if it has Flying or Reach. See section 9.4.
 
 ### 8.3 Damage and multiple blockers
 
@@ -197,7 +199,7 @@ For ordinary Double Strike, assign ATK among blockers first. Calculate damage ag
 
 A dinosaur without Double Strike deals its normal combat damage simultaneously with the first hit. If both combatants have Double Strike, resolve their first hits simultaneously, followed by surviving dinosaurs' second hits. Each deals only its two calculated hits.
 
-After the first hit, process deaths and resolve abilities triggered by that hit or its resulting events, including further triggered abilities. Players cannot respond during this interval. Surviving dinosaurs then deal their second hits. Each hit that reduces HP counts separately for damage-triggered abilities.
+After the first hit, process deaths and resolve abilities triggered by that hit or its resulting events, including further triggered abilities. Players cannot respond during this interval. Surviving dinosaurs still in combat then deal their second hits. Each hit that reduces HP counts separately for damage-triggered abilities.
 
 Double Strike does not grant a second hit after its dinosaur leaves play.
 
@@ -213,7 +215,7 @@ The second hit may have new assignments. Use the between-hit procedure in sectio
 
 An effect may deal combat damage without declaring attackers or blockers. Such damage applies DEF, Puncture and damage-triggered abilities. It does not invoke Double Strike, Stampede or attack/block declaration triggers unless the effect explicitly says so.
 
-## 9. HP, DEF and Poison
+## 9. HP, DEF and statuses
 
 ### 9.1 HP
 
@@ -237,6 +239,18 @@ A dinosaur with three or more Poison Counters goes to the Tarpits immediately. I
 
 A Bleeding dinosaur loses 1 HP during its controller's Upkeep, ignoring DEF. Bleeding does not stack. It lasts until removed by an effect or until the dinosaur leaves play.
 
+### 9.4 Beached
+
+An Aquatic dinosaur in a land biome is Beached unless it has Amphibious or an effect currently permits it to remain there. Recheck the status whenever its biome, traits or applicable effects change. When one Phenomenon replaces another, use the new board state after the replacement to check for Beached.
+
+A Beached dinosaur cannot attack or migrate normally. It can block non-Flying attackers that it could otherwise legally block. It can move into an aquatic biome through an ability or effect under section 7.
+
+At the beginning of its controller's Upkeep, a Beached dinosaur triggers an ability. When it resolves, the dinosaur loses 1 HP, ignoring DEF, if it is still in play and Beached. This HP loss applies separately from Bleeding.
+
+Immediately remove a Beached dinosaur from combat if it is attacking or blocking a Flying attacker. A Beached dinosaur already blocking a non-Flying attacker stays in combat. A dinosaur removed from combat stays out for the rest of that combat. If a blocker is removed, use the blocked-attacker and Stampede rules in sections 8.1 and 8.3.
+
+You may mark a Beached dinosaur with one reminder marker. The dinosaur's status follows the rules above regardless of the marker. Remove the marker when the dinosaur ceases to be Beached or leaves play.
+
 ## 10. Traits and keywords
 
 ### 10.1 General rules
@@ -247,9 +261,9 @@ Repeated identical keywords do not stack. If a dinosaur receives multiple values
 
 | Trait or keyword | Rule |
 | --- | --- |
-| Amphibious | Ignore Aquatic restrictions when determining whether this dinosaur can block or be blocked. Other blocking restrictions still apply. |
+| Amphibious | Ignore Aquatic restrictions when determining whether this dinosaur can block or be blocked. Other blocking restrictions still apply. This dinosaur cannot become Beached. For entry and movement, follow section 3. |
 | Apex | Dinosaurs with lower Size cannot block this dinosaur. |
-| Aquatic | Enter Wetlands unless an effect permits otherwise. Follow the Aquatic blocking restrictions in section 8.2. |
+| Aquatic | Enter and move into aquatic biomes unless an effect explicitly permits a land destination. Follow the biome rules in section 3, the blocking restrictions in section 8.2 and the Beached rules in section 9.4. |
 | Aquatic Ambush | After migrating from Wetlands to another biome, this dinosaur has Puncture for its next attack's combat. The benefit lasts until used. |
 | Bleed | Whenever this dinosaur deals combat damage that reduces a blocking dinosaur's HP, that blocker becomes Bleeding. |
 | Bone Collector | Gain +1 DEF for every two cards in your Tarpits, up to +3 DEF. |
