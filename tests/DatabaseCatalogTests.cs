@@ -410,7 +410,7 @@ public sealed class DatabaseCatalogTests
         }
     }
 
-    [Fact(Skip = "Requires the repository's real schema-3 catalog snapshot path.")]
+    [CatalogSnapshotFact]
     public void RealSchema3SnapshotLoads192Definitions()
     {
         string path = Environment.GetEnvironmentVariable("DINO_TCG_CATALOG_PATH")
@@ -418,7 +418,12 @@ public sealed class DatabaseCatalogTests
         IReadOnlyList<DatabaseCardDefinition> definitions = new DatabaseCardReader().LoadFromFile(path);
         Assert.Equal(192, definitions.Count);
         Assert.Equal(definitions.Count, definitions.Select(definition => definition.CardID).Distinct().Count());
-        _ = new CardCatalog(definitions);
+        var catalog = new CardCatalog(definitions);
+        Assert.All(definitions, definition =>
+        {
+            Assert.True(catalog.TryGetDefinition(definition.CardID, out var found));
+            Assert.Same(definition, found);
+        });
     }
 
     private static DatabaseCardDefinition Definition(Guid id, string name)
@@ -501,5 +506,14 @@ public sealed class DatabaseCatalogTests
             new { slug = "hunter", name = "Hunter", kind = "keyword", valueSupported = false },
             new { slug = "bleed", name = "Bleed", kind = "keyword", valueSupported = true }
         };
+    }
+}
+
+internal sealed class CatalogSnapshotFactAttribute : FactAttribute
+{
+    public CatalogSnapshotFactAttribute()
+    {
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DINO_TCG_CATALOG_PATH")))
+            Skip = "Set DINO_TCG_CATALOG_PATH to run the real catalog integration test.";
     }
 }

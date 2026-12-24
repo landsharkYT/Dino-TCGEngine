@@ -87,23 +87,29 @@ public class PlayerState
 
     public bool AddBiomass(int amount)
     {
-        if(amount < 0)
+        lock (_stateLock)
         {
-            return false;
+            if(amount < 0)
+            {
+                return false;
+            }
+            _currBiomass += amount;
+            return true;
         }
-        _currBiomass += amount;
-        return true;
+
     }
 
     public bool SpendBiomass(int amount)
     {
-        if (amount < 0 || amount > _currBiomass)
+        lock (_stateLock)
         {
-            return false;
+            if (amount < 0 || amount > _currBiomass)
+            {
+                return false;
+            }
+            _currBiomass -= amount;
+            return true;
         }
-
-        _currBiomass -= amount;
-        return true;
     }
 
     public bool CanPlaceBiomass()

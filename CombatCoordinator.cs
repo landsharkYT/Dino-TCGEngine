@@ -19,9 +19,12 @@ public class CombatCoordinator
         {
             return false;
         }
+        if (_game.HasPendingEffects())
+        {
+            return false;
+        }
 
-        return _game.CombatState.Step ==
-            GameInstance.CombatStep.Damage;
+        return _game.CombatState.Step == GameInstance.CombatStep.Damage;
     }
 
     public bool ResolveCombat()

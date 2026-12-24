@@ -13,6 +13,7 @@ public abstract record cardData
     public Guid CardID { get; init; }
     public int BiomassCost { get; init; }
     public int AbilityID { get; init; }
+    public IReadOnlyList<string> AbilityKeys { get; init; } = Array.Empty<string>();
     public CardType CardType { get; init; }
 }
 public enum CardType

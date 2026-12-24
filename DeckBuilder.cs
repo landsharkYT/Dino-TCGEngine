@@ -21,9 +21,11 @@ public static class DeckBuilder
                     }
                 );
             }
+            IReadOnlyList<string> abilityKeys = Array.Empty<string>();
+            catalog.TryGetAbilities(definition.CardID, out abilityKeys);
             for (int copyNumber = 0; copyNumber < entry.Value; copyNumber++)
             {
-                CardInstance card = CardFactory.Create(definition, idGenerator.GetNextID(), definition.CardID);
+                CardInstance card = CardFactory.Create(definition, idGenerator.GetNextID(), definition.CardID, abilityID: -1, abilityKeys: abilityKeys);
                 deck.Push(card);
             }
         }

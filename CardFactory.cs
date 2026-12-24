@@ -1,6 +1,6 @@
 public static class CardFactory
 {
-    public static CardInstance Create(DatabaseCardDefinition definition, long instanceID, Guid cardID, int abilityID = -1)
+    public static CardInstance Create(DatabaseCardDefinition definition, long instanceID, Guid cardID, int abilityID = -1, IReadOnlyList<string>? abilityKeys = null)
     {
         ArgumentNullException.ThrowIfNull(definition);
         int tribeID = -1;
@@ -11,8 +11,11 @@ public static class CardFactory
                 throw new ArgumentException($"Unknown tribe: {definition.TribeName}");
             }
         }
-
         cardData data = CardDefinitionParser.Parse(definition, cardID, abilityID, tribeID);
+        if(abilityKeys != null)
+        {
+            data = data with {AbilityKeys = abilityKeys.ToList().AsReadOnly()};
+        }
         return new CardInstance(data, instanceID);
     }
 }

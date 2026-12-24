@@ -1,7 +1,8 @@
 public sealed class CardCatalog
 {
     private readonly Dictionary<Guid, DatabaseCardDefinition> _definitionsByID;
-    public CardCatalog(IReadOnlyList<DatabaseCardDefinition> definitions)
+    private readonly CardAbilityRegistry? _abilityRegistry;
+    public CardCatalog(IReadOnlyList<DatabaseCardDefinition> definitions, CardAbilityRegistry? abilityRegistry = null)
     {
         ArgumentNullException.ThrowIfNull(definitions);
         _definitionsByID = new Dictionary<Guid, DatabaseCardDefinition>();
@@ -22,6 +23,17 @@ public sealed class CardCatalog
             }
             _definitionsByID.Add(definition.CardID, definition);
         }
+        if (abilityRegistry != null)
+        {
+            foreach (Guid mappedCardID in abilityRegistry.GetMappedCardIDs())
+            {
+                if (!_definitionsByID.ContainsKey(mappedCardID))
+                {
+                    throw new ArgumentException($"Ability mapping references a card missing from the catalog: {mappedCardID}");
+                }
+            }
+        }
+        _abilityRegistry = abilityRegistry;
     }
 
     public bool TryGetDefinition(Guid cardID, out DatabaseCardDefinition? definition)
@@ -42,5 +54,24 @@ public sealed class CardCatalog
     public int Count()
     {
         return _definitionsByID.Count();
+    }
+
+    public bool TryGetAbilities(Guid cardID, out IReadOnlyList<string> abilities)
+    {
+        if(_abilityRegistry == null)
+        {
+            abilities = Array.Empty<string>();
+            return false;
+        }
+        return _abilityRegistry.TryGetAbilities(cardID, out abilities);
+    }
+
+    public bool CardHasAbility(Guid cardID, string abilityKey)
+    {
+        if(_abilityRegistry == null)
+        {
+            return false;
+        }
+        return _abilityRegistry.HasAbility(cardID, abilityKey);
     }
 }

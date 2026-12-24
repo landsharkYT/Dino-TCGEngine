@@ -90,7 +90,7 @@ public class BoardState
 
     public IReadOnlyList<CardInstance> GetCardsInPlay()
     {
-        return _cardsInPlay.AsReadOnly();
+        return _cardsInPlay.ToList().AsReadOnly();
     }
 
 
@@ -122,6 +122,22 @@ public class BoardState
     public bool ResolveUpkeep(PlayerState player)
     {
         return _lifecycleResolver.ResolveUpkeep(player);
+    }
+
+    public bool ExpireTemporaryStatModifiers(int currentTurn)
+    {
+        if(currentTurn < 0)
+        {
+            return false;
+        }
+        foreach(CardInstance card in CardsInPlay)
+        {
+            if (!card.ExpireTemporaryStatModifiers(currentTurn))
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     public bool ResolveUntap(PlayerState player)

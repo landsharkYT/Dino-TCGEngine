@@ -28,12 +28,15 @@ public class CardInstance
     private int _cannotBlockUntilTurn = -1;
     private bool _camoBroken = false;
     private int _cannotActUntilTurn = -1;
+    private List<string> _currentAbilityKeys = new List<string>();
+    private readonly List<TemporaryStatModifier> _temporaryStatModifiers = new List<TemporaryStatModifier>();
     //private long ownerID;
     //private long controllerID;
 
     public CardInstance(cardData cardData, long instanceID, bool isHatchling = false)
     {
         this._cardData = cardData;
+        _currentAbilityKeys = new List<string>(cardData.AbilityKeys);
         this._instanceID = instanceID;
         _isHatchling = isHatchling;
         switch (cardData)
@@ -66,16 +69,65 @@ public class CardInstance
         }
         return $"{_currentHealth}/{((DinoCardData)_cardData).MaxHealth}";
     }
+
+    private int GetTemporaryStatModifierTotal(TemporaryStat stat)
+    {
+        int total = 0;
+        foreach (TemporaryStatModifier modifier in _temporaryStatModifiers)
+        {
+            if (modifier.Stat == stat)
+            {
+                total += modifier.Amount;
+            }
+        }
+        return total;
+    }
+
+    public bool AddTemporaryStatModifier(TemporaryStat stat, int amount, int appliedOnTurn, int expiresAfterTurn)
+    {
+        if (_cardData is not DinoCardData)
+        {
+            return false;
+        }
+        if (amount == 0 || appliedOnTurn < 0 || expiresAfterTurn < appliedOnTurn)
+        {
+            return false;
+        }
+        _temporaryStatModifiers.Add(new TemporaryStatModifier(stat, amount, appliedOnTurn, expiresAfterTurn));
+        return true;
+    }
+
+    public bool ExpireTemporaryStatModifiers(int currentTurn)
+    {
+        if (currentTurn < 0)
+        {
+            return false;
+        }
+        _temporaryStatModifiers.RemoveAll(modifier => modifier.ExpiresAfterTurn <= currentTurn);
+        return true;
+    }
     public string GetCardName() => _cardData.Name;
     public int GetCurrentDefense(){
-        return Math.Max(0, _currentDefense - _currentArmorDamage);
+        int temporaryDefense = GetTemporaryStatModifierTotal(TemporaryStat.Defense);
+        return Math.Max(0, _currentDefense + temporaryDefense - _currentArmorDamage);
     }
-    public int GetCurrentSize() => _currentSize;
-    public int GetCurrentAttack() => _currentAttack;
+    public int GetCurrentSize()
+    {
+        int temporarySize = GetTemporaryStatModifierTotal(TemporaryStat.Size);
+        return Math.Max(1, _currentSize + temporarySize);
+    }
+    public int GetCurrentAttack(){
+        int temporaryAttack = GetTemporaryStatModifierTotal(TemporaryStat.Attack);
+        return Math.Max(0, _currentAttack + temporaryAttack);
+    }
     public int GetCurrentBiomassCost() => _currentBiomassCost;
     public IReadOnlyList<string> GetCurrentTraits() => _currentTraits;
     public IReadOnlyList<KeywordType> GetCurrentKeywords() => _currentKeywords;
     public int GetCurrentAbilityID() => _currentAbilityID;
+    public IReadOnlyList<string> GetCurrentAbilityKeys()
+    {
+        return _currentAbilityKeys;
+    }
 
     public int GetTribeID()
     {
@@ -527,13 +579,12 @@ public class CardInstance
     private bool CheckPoisonThreshold()
     {
         CounterType? poisonCounter = _currentCounters.FirstOrDefault(c => c.Name.Equals("Poison", StringComparison.OrdinalIgnoreCase));
-
-    if (poisonCounter is not null && poisonCounter.Amount >= 3)
-    {
-        SendToTarpits();
-        return true;
-    }
-    return false;
+        if (poisonCounter is not null && poisonCounter.Amount >= 3)
+        {
+            SendToTarpits();
+            return true;
+        }
+        return false;
     }
 
     public bool SetFaceUp()
@@ -562,12 +613,14 @@ public class CardInstance
     {
         _currentHealth = dinoCardData.MaxHealth;
     }
-        _currentCounters.Clear();
-        _currentArmorDamage = 0;
-        _aquaticAmbushPending = false;
-        _cannotBlockUntilTurn = -1;
-        _cannotActUntilTurn = -1;
-        _camoBroken = false;
+    _currentCounters.Clear();
+    _currentArmorDamage = 0;
+    _aquaticAmbushPending = false;
+    _isTapped = false;
+    _cannotBlockUntilTurn = -1;
+    _cannotActUntilTurn = -1;
+    _camoBroken = false;
+    _temporaryStatModifiers.Clear();
     }
 
     public bool SendToExile()

@@ -21,6 +21,8 @@ public class CombatState
     public Dictionary<CardInstance, List<CardInstance>> Blockers { get; } = new Dictionary<CardInstance, List<CardInstance>>();
     public Dictionary<CardInstance, List<CombatDamageAssignment>> LockedDamageAssignments { get; } = new Dictionary<CardInstance, List<CombatDamageAssignment>>();
     public Dictionary<CardInstance, CardInstance> HunterTargets { get;} = new Dictionary<CardInstance, CardInstance>();
+    public HashSet<CardInstance> PunctureAttackers {get; } = new HashSet<CardInstance>();
+    public Dictionary<CardInstance, BiomeType> CombatBiomes { get;} = new Dictionary<CardInstance, BiomeType>();
 
     public CombatState()
     {
@@ -34,11 +36,24 @@ public class CombatState
         Blockers.Clear();
         LockedDamageAssignments.Clear();
         HunterTargets.Clear();
+        PunctureAttackers.Clear();
     }
 
     public void BeginDamageStep()
     {
         Step = GameInstance.CombatStep.Damage;
+        foreach(CardInstance attacker in Attackers)
+        {
+            CombatBiomes[attacker] = attacker.GetCurrentBiome();
+            if(!Blockers.TryGetValue(attacker, out List<CardInstance>? blockers))
+            {
+                continue;
+            }
+            foreach(CardInstance blocker in blockers)
+            {
+                CombatBiomes[blocker] = blocker.GetCurrentBiome();
+            }
+        }
     }
 
     public void EndCombat()
@@ -48,6 +63,7 @@ public class CombatState
         Blockers.Clear();
         LockedDamageAssignments.Clear();
         HunterTargets.Clear();
+        PunctureAttackers.Clear();
     }
 
     public void BeginBlockerDeclaration()

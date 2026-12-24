@@ -20,7 +20,33 @@ public abstract class TargetedInstantEffect : InstantEffect
 
     protected abstract bool IsTargetLegal(GameInstance game, CardInstance target);
     protected abstract bool ResolveAgainstTarget(GameInstance game, CardInstance target);
-
+    protected bool TryGetLegalLivingDinosaurController(GameInstance game, CardInstance target, out PlayerState? targetController)
+    {
+        targetController = null;
+        if (target.GetCardType() != CardType.Dino)
+        {
+            return false;
+        }
+        if (!game.Board.IsCardInPlay(target))
+        {
+            return false;
+        }
+        if (target.GetCurrentHealth() <= 0)
+        {
+            return false;
+        }
+        targetController = game.Board.GetController(target);
+        if (targetController == null)
+        {
+            return false;
+        }
+        if (targetController != Controller && target.IsCamoActive())
+        {
+            targetController = null;
+            return false;
+        }
+        return true;
+    }
     public bool HasLegalTarget(GameInstance game)
     {
         ArgumentNullException.ThrowIfNull(game);

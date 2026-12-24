@@ -44,10 +44,6 @@ public class AttachmentResolver
         {
             return true;
         }
-        if (!host.IsInPlay())
-        {
-            return false;
-        }
         foreach (CardInstance adaptation in adaptations)
         {
             if (_board.GetController(adaptation) == null)

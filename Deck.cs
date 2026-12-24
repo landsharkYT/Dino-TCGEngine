@@ -113,7 +113,7 @@ public class Deck
 
     public IReadOnlyList<CardInstance> GetCards()
     {
-        return _cards.AsReadOnly();
+        return _cards.ToList().AsReadOnly();
     }
 
     public bool Contains(CardInstance card)

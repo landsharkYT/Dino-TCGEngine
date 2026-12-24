@@ -50,7 +50,7 @@ public sealed class GameEngine
     {
         if (args.Length == 0)
         {
-            Console.WriteLine("Usage: DinoTCG Engine <path-to-catalog-v3.json>");
+            Console.WriteLine("Usage: DinoTCG Engine <path-to-catalog-v3.json> [path-to-mappings.json]");
             return;
         }
         CardCatalog catalog;
@@ -58,12 +58,18 @@ public sealed class GameEngine
         {
             DatabaseCardReader reader = new DatabaseCardReader();
             IReadOnlyList<DatabaseCardDefinition> definitions = reader.LoadFromFile(args[0]);
-            catalog = new CardCatalog(definitions);
+            CardAbilityRegistry? abilityRegistry = null;
+            if (args.Length >= 2)
+            {
+                CardAbilityMappingReader mappingReader = new CardAbilityMappingReader();
+                IReadOnlyList<CardAbilityMapping> mappings = mappingReader.LoadFromFile(args[1]);
+                abilityRegistry = new CardAbilityRegistry(mappings);
+            }
+            catalog = new CardCatalog(definitions, abilityRegistry);
         }
         catch (Exception exception)
         {
-            Console.WriteLine(
-                $"Catalog loading failed: {exception.Message}");
+            Console.WriteLine($"Catalog loading failed: {exception.Message}");
             return;
         }
         Console.WriteLine($"Loaded {catalog.Count()} card definitions.");

@@ -1,8 +1,8 @@
-public class DinosaurAbilityActionResolver
+public class ActivatedAbilityResolver
 {
     private readonly GameInstance _game;
 
-    public DinosaurAbilityActionResolver(GameInstance game)
+    public ActivatedAbilityResolver(GameInstance game)
     {
         ArgumentNullException.ThrowIfNull(game);
         _game = game;
@@ -58,7 +58,7 @@ public class DinosaurAbilityActionResolver
         {
             return false;
         }
-        return target.RepairArmor(repairLevel);
+        return _game.CardEffects.RepairArmor(target, repairLevel);
     }
 
     public bool UseRunner(PlayerState player, CardInstance card, BiomeType destination)

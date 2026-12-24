@@ -10,24 +10,12 @@ public class CardActionResolver
 
     public void ResolveCardEntryEffects(PlayerState player, CardInstance card, CardInstance? target, int currentTurn)
     {
-        if (card.HasKeyword(Keywords.Symbiosis.Name) && target != null)
+        if(player == null || card == null)
         {
-            _game.Board.ResolveSymbiosisEntry(player, card, target);
+            return;
         }
-
-        if (card.HasKeyword(Keywords.SwallowWhole.Name) &&
-            target != null)
-        {
-            _game.Board.ResolveSwallowWhole(card, target);
-        }
-
-        if (card.HasKeyword(Keywords.Intimidate.Name) &&
-            target != null)
-        {
-            _game.Board.ResolveIntimidate(card, target, currentTurn);
-        }
-
-        _game.CheckWinCondition();
+        CardEnteredPlayEvent entryEvent = new CardEnteredPlayEvent{Source = card, Controller = player, Biome = card.GetCurrentBiome(), Target = target}; // object initializer shorthand.
+        _game.TriggeredAbilities.ResolveCardEnteredPlay(entryEvent);
     }
 
     public bool PlayCard(PlayerState player, CardInstance card, BiomeType biome, CardInstance? target = null)
@@ -144,6 +132,10 @@ public class CardActionResolver
         {
             return false;
         }
+        if (_game.HasPendingEffects())
+        {
+            return false;
+        }
         if (_game.GetCurrentPhase != GameInstance.GamePhases.Main)
         {
             return false;
@@ -203,6 +195,10 @@ public class CardActionResolver
         {
             return false;
         }
+        if (_game.HasPendingEffects())
+        {
+            return false;
+        }
         if (_game.GetCurrentPhase != GameInstance.GamePhases.Main)
         {
             return false;
@@ -235,6 +231,10 @@ public class CardActionResolver
     public bool BiomassCard(PlayerState player, CardInstance card)
     {
         if (_game.GetCurrentGameStatus != GameInstance.GameStatus.active)
+        {
+            return false;
+        }
+        if (_game.HasPendingEffects())
         {
             return false;
         }
