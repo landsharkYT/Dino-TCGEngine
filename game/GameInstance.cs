@@ -180,6 +180,29 @@ public class GameInstance
         return true;
     }
 
+    internal bool ResolveEffectDraw(PlayerState player)
+    {
+        lock (_stateLock)
+        {
+            if (_status != GameStatus.active)
+            {
+                return false;
+            }
+            PlayerState? opponent = GetOpponent(player);
+            if (opponent == null)
+            {
+                return false;
+            }
+            if (player.DrawCard())
+            {
+                return true;
+            }
+            // drawing from empty hand is loss
+            SetWinner(opponent);
+            return true;
+        }
+    }
+
     private bool AdvancePhaseInternal()
     {
         if(_status != GameStatus.active)
@@ -229,7 +252,15 @@ public class GameInstance
                 _combatState.BeginCombat();
                 break;
             case GamePhases.Combat:
-            if(_combatState.Step != CombatStep.None)
+                if(_combatState.Step != CombatStep.None)
+                {
+                    return false;
+                }
+                if (!_board.ExpireCombatPhaseTemporaryStatModifiers())
+                {
+                    return false;
+                }
+                if (!_board.ExpireCombatPhaseTemporaryKeywordModifiers())
                 {
                     return false;
                 }
@@ -275,12 +306,15 @@ public class GameInstance
         {
             return false;
         }
+        if (!_board.ExpireTemporaryKeywordModifiers(_turnCount))
+        {
+            return false;
+        }
         _activePlayer.ResetTurnState();
         if (_activePlayer == _player1)
         {
             _activePlayer = _player2;
         }
-
         else
         {
             _activePlayer = _player1;
@@ -474,6 +508,10 @@ public class GameInstance
             {
                 return false;
             }
+            if (HasPendingCardChoiceInternal())
+            {
+                return false;
+            }
             if (_responseWindow.IsOpen)
             {
                 return _responseWindow.AddEffect(effect, opponent);
@@ -497,6 +535,10 @@ public class GameInstance
             {
                 return false;
             }
+            if (HasPendingCardChoiceInternal())
+            {
+                return false;
+            }
             if (!_responseWindow.RegisterPass())
             {
                 return false;
@@ -510,34 +552,7 @@ public class GameInstance
                 }
                 return _responseWindow.SetPriority(opponent);
             }
-            PendingEffect? effect = _responseWindow.PopEffect();
-            if (effect == null)
-            {
-                _responseWindow.Close();
-                return true;
-            }
-            if (!effect.Resolve(this))
-            {
-                _responseWindow.PushEffect(effect);
-                return false;
-            }
-            CheckWinCondition();
-            if(_status != GameStatus.active)
-            {
-                _responseWindow.Close();
-                return true;
-            }
-            _responseWindow.ResetPasses();
-            if (!_responseWindow.HasPendingEffects())
-            {
-                _responseWindow.Close();
-                return true;
-            }
-            if (_activePlayer == null)
-            {
-                return false;
-            }
-            return _responseWindow.SetPriority(_activePlayer);
+            return ResolveTopPendingEffect();
         }
     }
 
@@ -561,7 +576,7 @@ public class GameInstance
         }
     }
 
-    public bool PlayMappedInstant(PlayerState player, CardInstance card, CardInstance? target = null)
+    public bool PlayMappedInstant(PlayerState player, CardInstance card, CardInstance? target = null, CardInstance? selectedCard = null)
     {
         lock (_stateLock)
         {
@@ -569,7 +584,7 @@ public class GameInstance
             {
                 return false;
             }
-            if (!_cardAbilityEffectFactory.TryCreate(card, player, target, out InstantEffect? effect))
+            if (!_cardAbilityEffectFactory.TryCreate(card, player, target, selectedCard, out InstantEffect? effect))
             {
                 return false;
             }
@@ -593,6 +608,10 @@ public class GameInstance
             {
                 return false;
             }
+            if (HasPendingCardChoiceInternal())
+            {
+                return false;
+            }
             if(!_responseWindow.IsOpen || _responseWindow.PriorityPlayer != player)
             {
                 return false;
@@ -602,6 +621,10 @@ public class GameInstance
                 return false;
             }
             if(effect.InstantCard != card || effect.Controller != player)
+            {
+                return false;
+            }
+            if (!effect.CanPlay(this))
             {
                 return false;
             }
@@ -638,6 +661,95 @@ public class GameInstance
             }
             return true;
         }
+    }
+
+    private bool ResolveTopPendingEffect()
+    {
+        PendingEffect? effect = _responseWindow.PopEffect();
+        if (effect == null)
+        {
+            _responseWindow.Close();
+            return true;
+        }
+        if (!effect.Resolve(this))
+        {
+            _responseWindow.PushEffect(effect);
+            if (effect is ICardChoicePendingEffect choiceEffect &&
+                choiceEffect.PendingChoice != null)
+            {
+                _responseWindow.ResetPasses();
+                return true;
+            }
+            return false;
+        }
+        CheckWinCondition();
+        if (_status != GameStatus.active)
+        {
+            _responseWindow.Close();
+            return true;
+        }
+        _responseWindow.ResetPasses();
+        if (!_responseWindow.HasPendingEffects())
+        {
+            _responseWindow.Close();
+            return true;
+        }
+        if (_activePlayer == null)
+        {
+            return false;
+        }
+        return _responseWindow.SetPriority(_activePlayer);
+    }
+
+    public PendingCardChoice? GetPendingCardChoice(PlayerState player)
+    {
+        lock (_stateLock)
+        {
+            if (player == null)
+            {
+                return null;
+            }
+            if (_responseWindow.PeekEffect() is not ICardChoicePendingEffect choiceEffect)
+            {
+                return null;
+            }
+            PendingCardChoice? choice = choiceEffect.PendingChoice;
+            if (choice == null || choice.Controller != player)
+            {
+                return null;
+            }
+            return choice;
+        }
+    }
+
+    public bool SubmitPendingCardChoice(PlayerState player, CardInstance? selectedCard)
+    {
+        lock (_stateLock)
+        {
+            if (_status != GameStatus.active || player == null || !_responseWindow.IsOpen)
+            {
+                return false;
+            }
+            if (_responseWindow.PeekEffect() is not ICardChoicePendingEffect choiceEffect)
+            {
+                return false;
+            }
+            PendingCardChoice? choice = choiceEffect.PendingChoice;
+            if (choice == null || choice.Controller != player)
+            {
+                return false;
+            }
+            if (!choiceEffect.SubmitCardChoice(selectedCard))
+            {
+                return false;
+            }
+            return ResolveTopPendingEffect();
+        }
+    }
+
+    private bool HasPendingCardChoiceInternal()
+    {
+        return _responseWindow.PeekEffect() is ICardChoicePendingEffect choiceEffect && choiceEffect.PendingChoice != null;
     }
 
 }

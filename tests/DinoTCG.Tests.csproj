@@ -18,7 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="../*.cs" Exclude="../MainProgram.cs;../Program.cs" />
+    <Compile Include="../**/*.cs" Exclude="../tests/**/*.cs;../bin/**/*.cs;../obj/**/*.cs;../game/MainProgram.cs;../Program.cs" />
     <Compile Include="*.cs" Exclude="SmokeTests.cs" />
   </ItemGroup>
 </Project>

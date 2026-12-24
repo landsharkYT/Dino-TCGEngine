@@ -1,0 +1,1 @@
+public sealed record TemporaryKeywordModifier(string KeywordName, int Level, int AppliedOnTurn, TemporaryStatModifierDuration Duration, int? ExpiresAfterTurn);

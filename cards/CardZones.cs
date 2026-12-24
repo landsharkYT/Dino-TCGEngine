@@ -7,6 +7,7 @@ public static class CardZones
     public const string Attached = "attached";
     public const string Hand = "hand";
     public const string Stack = "stack";
+    public const string Deck = "deck"; // for card selection for card choices
     public static readonly string[] AllZones = new string[]
     {
         "deck",

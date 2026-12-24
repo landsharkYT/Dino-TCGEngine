@@ -7,7 +7,7 @@ public sealed class TemporaryModifierTests
     {
         CardInstance card = CreateDinosaur(95000);
 
-        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 1, 0, 0));
+        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 1, 0, TemporaryStatModifierDuration.EndOfTurn, 0));
         Assert.Equal(3, card.GetCurrentSize());
         Assert.Equal(3, card.GetCurrentAttack());
         Assert.Equal(2, card.GetCurrentDefense());
@@ -18,7 +18,7 @@ public sealed class TemporaryModifierTests
     {
         CardInstance card = CreateDinosaur(95001);
 
-        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 2, 0, 0));
+        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 2, 0, TemporaryStatModifierDuration.EndOfTurn, 0));
         Assert.True(card.ModifyCurrentSize(1));
         Assert.Equal(5, card.GetCurrentSize());
 
@@ -31,8 +31,8 @@ public sealed class TemporaryModifierTests
     {
         CardInstance card = CreateDinosaur(95002);
 
-        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 1, 0, 2));
-        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 2, 0, 2));
+        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 1, 0, TemporaryStatModifierDuration.EndOfTurn, 2));
+        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 2, 0, TemporaryStatModifierDuration.EndOfTurn, 2));
 
         Assert.Equal(5, card.GetCurrentSize());
     }
@@ -42,8 +42,8 @@ public sealed class TemporaryModifierTests
     {
         CardInstance card = CreateDinosaur(95003);
 
-        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 3, 0, 2));
-        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, -1, 0, 2));
+        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 3, 0, TemporaryStatModifierDuration.EndOfTurn, 2));
+        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, -1, 0, TemporaryStatModifierDuration.EndOfTurn, 2));
 
         Assert.Equal(4, card.GetCurrentSize());
     }
@@ -53,7 +53,7 @@ public sealed class TemporaryModifierTests
     {
         CardInstance card = CreateDinosaur(95004);
 
-        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, -10, 0, 2));
+        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, -10, 0, TemporaryStatModifierDuration.EndOfTurn, 2));
 
         Assert.Equal(1, card.GetCurrentSize());
     }
@@ -63,7 +63,7 @@ public sealed class TemporaryModifierTests
     {
         CardInstance card = CreateDinosaur(95005);
 
-        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Attack, -10, 0, 2));
+        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Attack, -10, 0, TemporaryStatModifierDuration.EndOfTurn, 2));
 
         Assert.Equal(0, card.GetCurrentAttack());
     }
@@ -73,9 +73,94 @@ public sealed class TemporaryModifierTests
     {
         CardInstance card = CreateDinosaur(95006);
 
-        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Defense, -10, 0, 2));
+        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Defense, -10, 0, TemporaryStatModifierDuration.EndOfTurn, 2));
 
         Assert.Equal(0, card.GetCurrentDefense());
+    }
+
+    [Fact]
+    public void TemporarySetCanSetDefenseToZeroWhileAddZeroIsRejected()
+    {
+        CardInstance card = CreateDinosaur(95030);
+
+        Assert.True(card.AddTemporaryStatModifier(
+            TemporaryStat.Defense,
+            0,
+            0,
+            TemporaryStatModifierDuration.EndOfTurn,
+            0,
+            TemporaryStatModifierOperation.Set));
+        Assert.Equal(0, card.GetCurrentDefense());
+
+        Assert.False(card.AddTemporaryStatModifier(
+            TemporaryStat.Defense,
+            0,
+            0,
+            TemporaryStatModifierDuration.EndOfTurn,
+            0,
+            TemporaryStatModifierOperation.Add));
+        Assert.Equal(0, card.GetCurrentDefense());
+    }
+
+    [Fact]
+    public void TemporaryModifiersApplyInInsertionOrderAroundSet()
+    {
+        CardInstance addThenSet = CreateDinosaur(95031);
+        CardInstance setThenAdd = CreateDinosaur(95032);
+
+        Assert.True(addThenSet.AddTemporaryStatModifier(
+            TemporaryStat.Defense, 2, 0, TemporaryStatModifierDuration.EndOfTurn, 0));
+        Assert.True(addThenSet.AddTemporaryStatModifier(
+            TemporaryStat.Defense, 0, 0, TemporaryStatModifierDuration.EndOfTurn, 0,
+            TemporaryStatModifierOperation.Set));
+        Assert.Equal(0, addThenSet.GetCurrentDefense());
+
+        Assert.True(setThenAdd.AddTemporaryStatModifier(
+            TemporaryStat.Defense, 0, 0, TemporaryStatModifierDuration.EndOfTurn, 0,
+            TemporaryStatModifierOperation.Set));
+        Assert.True(setThenAdd.AddTemporaryStatModifier(
+            TemporaryStat.Defense, 2, 0, TemporaryStatModifierDuration.EndOfTurn, 0));
+        Assert.Equal(2, setThenAdd.GetCurrentDefense());
+    }
+
+    [Fact]
+    public void SetModifiersRespectStatMinimums()
+    {
+        CardInstance card = CreateDinosaur(95033);
+
+        Assert.True(card.AddTemporaryStatModifier(
+            TemporaryStat.Attack, -5, 0, TemporaryStatModifierDuration.EndOfTurn, 0,
+            TemporaryStatModifierOperation.Set));
+        Assert.True(card.AddTemporaryStatModifier(
+            TemporaryStat.Defense, -5, 0, TemporaryStatModifierDuration.EndOfTurn, 0,
+            TemporaryStatModifierOperation.Set));
+        Assert.True(card.AddTemporaryStatModifier(
+            TemporaryStat.Size, 0, 0, TemporaryStatModifierDuration.EndOfTurn, 0,
+            TemporaryStatModifierOperation.Set));
+
+        Assert.Equal(0, card.GetCurrentAttack());
+        Assert.Equal(0, card.GetCurrentDefense());
+        Assert.Equal(1, card.GetCurrentSize());
+    }
+
+    [Fact]
+    public void ExpiringSetRestoresLastingStatValueUnderneathIt()
+    {
+        CardInstance card = CreateDinosaur(95034);
+        Assert.True(card.ModifyCurrentDefense(1, true));
+        Assert.Equal(3, card.GetCurrentDefense());
+
+        Assert.True(card.AddTemporaryStatModifier(
+            TemporaryStat.Defense,
+            0,
+            0,
+            TemporaryStatModifierDuration.EndOfTurn,
+            0,
+            TemporaryStatModifierOperation.Set));
+        Assert.Equal(0, card.GetCurrentDefense());
+
+        Assert.True(card.ExpireTemporaryStatModifiers(0));
+        Assert.Equal(3, card.GetCurrentDefense());
     }
 
     [Fact]
@@ -84,7 +169,7 @@ public sealed class TemporaryModifierTests
         CardInstance card = CreateDinosaur(95007);
 
         Assert.True(card.ApplyArmorDamage(1));
-        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Defense, 2, 0, 2));
+        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Defense, 2, 0, TemporaryStatModifierDuration.EndOfTurn, 2));
 
         Assert.Equal(3, card.GetCurrentDefense());
     }
@@ -101,7 +186,7 @@ public sealed class TemporaryModifierTests
                 CardType.Instant),
             95008);
 
-        Assert.False(card.AddTemporaryStatModifier(TemporaryStat.Size, 1, 0, 1));
+        Assert.False(card.AddTemporaryStatModifier(TemporaryStat.Size, 1, 0, TemporaryStatModifierDuration.EndOfTurn, 1));
     }
 
     [Fact]
@@ -109,7 +194,7 @@ public sealed class TemporaryModifierTests
     {
         CardInstance card = CreateDinosaur(95009);
 
-        Assert.False(card.AddTemporaryStatModifier(TemporaryStat.Size, 0, 0, 1));
+        Assert.False(card.AddTemporaryStatModifier(TemporaryStat.Size, 0, 0, TemporaryStatModifierDuration.EndOfTurn, 1));
         Assert.Equal(2, card.GetCurrentSize());
     }
 
@@ -118,8 +203,8 @@ public sealed class TemporaryModifierTests
     {
         CardInstance card = CreateDinosaur(95010);
 
-        Assert.False(card.AddTemporaryStatModifier(TemporaryStat.Size, 1, -1, 1));
-        Assert.False(card.AddTemporaryStatModifier(TemporaryStat.Size, 1, 2, 1));
+        Assert.False(card.AddTemporaryStatModifier(TemporaryStat.Size, 1, -1, TemporaryStatModifierDuration.EndOfTurn, 1));
+        Assert.False(card.AddTemporaryStatModifier(TemporaryStat.Size, 1, 2, TemporaryStatModifierDuration.EndOfTurn, 1));
         Assert.Equal(2, card.GetCurrentSize());
     }
 
@@ -127,7 +212,7 @@ public sealed class TemporaryModifierTests
     public void ModifierExpiresOnItsExpirationTurn()
     {
         CardInstance card = CreateDinosaur(95011);
-        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 1, 1, 3));
+        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 1, 1, TemporaryStatModifierDuration.EndOfTurn, 3));
 
         Assert.Equal(3, card.GetCurrentSize());
         Assert.True(card.ExpireTemporaryStatModifiers(2));
@@ -140,7 +225,7 @@ public sealed class TemporaryModifierTests
     public void ModifierWithFutureExpirationRemainsActive()
     {
         CardInstance card = CreateDinosaur(95012);
-        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 1, 1, 5));
+        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 1, 1, TemporaryStatModifierDuration.EndOfTurn, 5));
 
         Assert.True(card.ExpireTemporaryStatModifiers(4));
         Assert.Equal(3, card.GetCurrentSize());
@@ -150,7 +235,7 @@ public sealed class TemporaryModifierTests
     public void ModifierPastItsExpirationIsRemoved()
     {
         CardInstance card = CreateDinosaur(95013);
-        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 1, 1, 2));
+        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 1, 1, TemporaryStatModifierDuration.EndOfTurn, 2));
 
         Assert.True(card.ExpireTemporaryStatModifiers(3));
         Assert.Equal(2, card.GetCurrentSize());
@@ -160,7 +245,7 @@ public sealed class TemporaryModifierTests
     public void ExpirationCanBeAppliedMoreThanOnce()
     {
         CardInstance card = CreateDinosaur(95014);
-        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 1, 1, 2));
+        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 1, 1, TemporaryStatModifierDuration.EndOfTurn, 2));
 
         Assert.True(card.ExpireTemporaryStatModifiers(2));
         Assert.True(card.ExpireTemporaryStatModifiers(2));
@@ -171,7 +256,7 @@ public sealed class TemporaryModifierTests
     public void ExpirationWithInvalidTurnIsRejected()
     {
         CardInstance card = CreateDinosaur(95015);
-        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 1, 0, 2));
+        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 1, 0, TemporaryStatModifierDuration.EndOfTurn, 2));
 
         Assert.False(card.ExpireTemporaryStatModifiers(-1));
         Assert.Equal(3, card.GetCurrentSize());
@@ -187,8 +272,8 @@ public sealed class TemporaryModifierTests
 
         Assert.True(board.AddCardToBoard(player, tarpitsCard, BiomeType.Tundra));
         Assert.True(board.AddCardToBoard(player, exileCard, BiomeType.Tundra));
-        Assert.True(tarpitsCard.AddTemporaryStatModifier(TemporaryStat.Size, 2, 0, 5));
-        Assert.True(exileCard.AddTemporaryStatModifier(TemporaryStat.Size, 2, 0, 5));
+        Assert.True(tarpitsCard.AddTemporaryStatModifier(TemporaryStat.Size, 2, 0, TemporaryStatModifierDuration.EndOfTurn, 5));
+        Assert.True(exileCard.AddTemporaryStatModifier(TemporaryStat.Size, 2, 0, TemporaryStatModifierDuration.EndOfTurn, 5));
 
         Assert.True(board.SendCardToTarpits(tarpitsCard));
         Assert.True(board.RemoveCardFromBoard(exileCard));
@@ -206,7 +291,7 @@ public sealed class TemporaryModifierTests
         CardInstance card = CreateDinosaur(95018);
 
         Assert.True(board.AddCardToBoard(player, card, BiomeType.Tundra));
-        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 2, 0, 5));
+        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 2, 0, TemporaryStatModifierDuration.EndOfTurn, 5));
         Assert.Equal(4, card.GetCurrentSize());
         Assert.True(board.SendCardToTarpits(card));
         Assert.True(board.AddCardToBoard(player, card, BiomeType.Tundra));
@@ -225,8 +310,8 @@ public sealed class TemporaryModifierTests
 
         Assert.True(board.AddCardToBoard(first, firstCard, BiomeType.Tundra));
         Assert.True(board.AddCardToBoard(second, secondCard, BiomeType.Tundra));
-        Assert.True(firstCard.AddTemporaryStatModifier(TemporaryStat.Size, 1, 0, 1));
-        Assert.True(secondCard.AddTemporaryStatModifier(TemporaryStat.Size, 1, 0, 1));
+        Assert.True(firstCard.AddTemporaryStatModifier(TemporaryStat.Size, 1, 0, TemporaryStatModifierDuration.EndOfTurn, 1));
+        Assert.True(secondCard.AddTemporaryStatModifier(TemporaryStat.Size, 1, 0, TemporaryStatModifierDuration.EndOfTurn, 1));
 
         Assert.True(board.ExpireTemporaryStatModifiers(1));
         Assert.Equal(2, firstCard.GetCurrentSize());
@@ -242,7 +327,7 @@ public sealed class TemporaryModifierTests
 
         Assert.True(board.AddCardToBoard(player, card, BiomeType.Tundra));
         Assert.True(card.ModifyCurrentSize(1));
-        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 2, 0, 1));
+        Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 2, 0, TemporaryStatModifierDuration.EndOfTurn, 1));
         Assert.Equal(5, card.GetCurrentSize());
 
         Assert.True(board.ExpireTemporaryStatModifiers(1));
@@ -256,7 +341,7 @@ public sealed class TemporaryModifierTests
         Assert.True(fixture.Card.AddTemporaryStatModifier(
             TemporaryStat.Size,
             2,
-            fixture.Game.GetTurnCount,
+            fixture.Game.GetTurnCount, TemporaryStatModifierDuration.EndOfTurn,
             fixture.Game.GetTurnCount));
 
         AdvanceToCleanup(fixture.Game);
@@ -273,7 +358,7 @@ public sealed class TemporaryModifierTests
         Assert.True(fixture.Card.AddTemporaryStatModifier(
             TemporaryStat.Size,
             2,
-            fixture.Game.GetTurnCount,
+            fixture.Game.GetTurnCount, TemporaryStatModifierDuration.EndOfTurn,
             fixture.Game.GetTurnCount));
 
         AdvanceToCleanup(fixture.Game);
@@ -289,7 +374,7 @@ public sealed class TemporaryModifierTests
         Assert.True(fixture.Card.AddTemporaryStatModifier(
             TemporaryStat.Size,
             2,
-            fixture.Game.GetTurnCount,
+            fixture.Game.GetTurnCount, TemporaryStatModifierDuration.EndOfTurn,
             fixture.Game.GetTurnCount));
         AddCardsToHand(fixture.Active, 3, 95100);
 

@@ -19,6 +19,10 @@ public class CombatResolver
         {
             return false;
         }
+        if (!attacker.CanAttackOnTurn(currentTurn))
+        {
+            return false;
+        }
         bool isColdRestricted = attacker.HasTrait(Traits.Ectotherm) && _board.GetBiomeTemperature(attacker.GetCurrentBiome())  == BiomeTemperature.Cold;
         bool ignoresCold = attacker.HasTrait(Traits.Endotherm);
         if(isColdRestricted && !ignoresCold)

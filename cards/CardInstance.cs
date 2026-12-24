@@ -28,8 +28,10 @@ public class CardInstance
     private int _cannotBlockUntilTurn = -1;
     private bool _camoBroken = false;
     private int _cannotActUntilTurn = -1;
+    private int _cannotAttackUntilTurn = -1;
     private List<string> _currentAbilityKeys = new List<string>();
     private readonly List<TemporaryStatModifier> _temporaryStatModifiers = new List<TemporaryStatModifier>();
+    private readonly List<TemporaryKeywordModifier> _temporaryKeywordModifiers = new List<TemporaryKeywordModifier>();
     //private long ownerID;
     //private long controllerID;
 
@@ -61,6 +63,14 @@ public class CardInstance
     }
 
     public int GetCurrentHealth() => _currentHealth;
+    public int GetMaxHealth()
+    {
+        if (_cardData is not DinoCardData dinoCardData)
+        {
+            return 0;
+        }
+        return dinoCardData.MaxHealth;
+    }
     public string GetHealthString()
     {
         if (_cardData.CardType != CardType.Dino)
@@ -70,59 +80,236 @@ public class CardInstance
         return $"{_currentHealth}/{((DinoCardData)_cardData).MaxHealth}";
     }
 
-    private int GetTemporaryStatModifierTotal(TemporaryStat stat)
-    {
-        int total = 0;
-        foreach (TemporaryStatModifier modifier in _temporaryStatModifiers)
-        {
-            if (modifier.Stat == stat)
-            {
-                total += modifier.Amount;
-            }
-        }
-        return total;
-    }
-
-    public bool AddTemporaryStatModifier(TemporaryStat stat, int amount, int appliedOnTurn, int expiresAfterTurn)
-    {
-        if (_cardData is not DinoCardData)
-        {
-            return false;
-        }
-        if (amount == 0 || appliedOnTurn < 0 || expiresAfterTurn < appliedOnTurn)
-        {
-            return false;
-        }
-        _temporaryStatModifiers.Add(new TemporaryStatModifier(stat, amount, appliedOnTurn, expiresAfterTurn));
-        return true;
-    }
-
     public bool ExpireTemporaryStatModifiers(int currentTurn)
     {
         if (currentTurn < 0)
         {
             return false;
         }
-        _temporaryStatModifiers.RemoveAll(modifier => modifier.ExpiresAfterTurn <= currentTurn);
+        _temporaryStatModifiers.RemoveAll(modifier => modifier.Duration == TemporaryStatModifierDuration.EndOfTurn && modifier.ExpiresAfterTurn.HasValue && modifier.ExpiresAfterTurn.Value <= currentTurn);
+        return true;
+    }
+
+    public bool AddTemporaryStatModifier(TemporaryStat stat, int amount, int appliedOnTurn, TemporaryStatModifierDuration duration, int? expiresAfterTurn)
+    {
+        return AddTemporaryStatModifier(stat, amount, appliedOnTurn, duration, expiresAfterTurn, TemporaryStatModifierOperation.Add);
+    }
+
+    public bool AddTemporaryStatModifier(TemporaryStat stat, int amount, int appliedOnTurn, TemporaryStatModifierDuration duration, int? expiresAfterTurn, TemporaryStatModifierOperation operation)
+        {
+            if (_cardData is not DinoCardData)
+            {
+                return false;
+            }
+            if (!Enum.IsDefined(typeof(TemporaryStat), stat) || !Enum.IsDefined(typeof(TemporaryStatModifierOperation), operation))
+            {
+                return false;
+            }
+            if (operation == TemporaryStatModifierOperation.Add && amount == 0)
+            {
+                return false;
+            }
+            if (appliedOnTurn < 0)
+            {
+                return false;
+            }
+            if (duration != TemporaryStatModifierDuration.EndOfTurn && duration != TemporaryStatModifierDuration.EndOfCombatPhase)
+            {
+                return false;
+            }
+            if (duration == TemporaryStatModifierDuration.EndOfTurn)
+            {
+                if (expiresAfterTurn == null || expiresAfterTurn.Value < appliedOnTurn)
+                {
+                    return false;
+                }
+            }
+            else if (expiresAfterTurn != null)
+            {
+                return false;
+            }
+            bool isNegativeChange = amount < 0;
+            if (operation == TemporaryStatModifierOperation.Set)
+            {
+                isNegativeChange =
+                    amount < GetCurrentStatValueWithoutArmorDamage(stat);
+            }
+            _temporaryStatModifiers.Add(new TemporaryStatModifier(stat, amount, appliedOnTurn, duration, expiresAfterTurn, operation,isNegativeChange));
+            return true;
+        }
+
+        private int GetCurrentStatValueWithoutArmorDamage(TemporaryStat stat)
+        {
+            int currentValue;
+            switch (stat)
+            {
+                case TemporaryStat.Attack:
+                    currentValue = _currentAttack;
+                    break;
+                case TemporaryStat.Defense:
+                    currentValue = _currentDefense;
+                    break;
+                case TemporaryStat.Size:
+                    currentValue = _currentSize;
+                    break;
+                default:
+                    return 0;
+            }
+            foreach (TemporaryStatModifier modifier in _temporaryStatModifiers)
+            {
+                if (modifier.Stat != stat)
+                {
+                    continue;
+                }
+                if (modifier.Operation == TemporaryStatModifierOperation.Add)
+                {
+                    currentValue += modifier.Amount;
+                }
+                else if (modifier.Operation == TemporaryStatModifierOperation.Set)
+                {
+                    currentValue = modifier.Amount;
+                }
+            }
+            if (stat == TemporaryStat.Size)
+            {
+                return Math.Max(1, currentValue);
+            }
+            return Math.Max(0, currentValue);
+        }
+
+    public bool ExpireCombatPhaseTemporaryStatModifiers()
+    {
+        _temporaryStatModifiers.RemoveAll(modifier => modifier.Duration == TemporaryStatModifierDuration.EndOfCombatPhase);
+        return true;
+    }
+
+    public bool NullifyNegativeTemporaryStatModifiersAppliedOnTurn(int currentTurn)
+    {
+        if (_cardData is not DinoCardData || currentTurn < 0)
+        {
+            return false;
+        }
+
+        _temporaryStatModifiers.RemoveAll(modifier =>
+            modifier.AppliedOnTurn == currentTurn &&
+            modifier.IsNegativeChange);
+
+        return true;
+    }
+    public bool AddTemporaryKeywordModifier(KeywordType keyword, int appliedOnTurn, TemporaryStatModifierDuration duration, int? expiresAfterTurn)
+    {
+        if (keyword == null)
+        {
+            return false;
+        }
+        return AddTemporaryKeywordModifier(keyword.Name, keyword.Level, appliedOnTurn, duration, expiresAfterTurn);
+    }
+    public bool AddTemporaryKeywordModifier(string keywordName, int level, int appliedOnTurn, TemporaryStatModifierDuration duration, int? expiresAfterTurn)
+    {
+        if (_cardData is not DinoCardData || string.IsNullOrWhiteSpace(keywordName))
+        {
+            return false;
+        }
+        if (!Keywords.IsValidKeyword(keywordName) || level < 0 || level > 10 || appliedOnTurn < 0)
+        {
+            return false;
+        }
+        if (duration != TemporaryStatModifierDuration.EndOfTurn && duration != TemporaryStatModifierDuration.EndOfCombatPhase)
+        {
+            return false;
+        }
+        if (duration == TemporaryStatModifierDuration.EndOfTurn)
+        {
+            if (expiresAfterTurn == null || expiresAfterTurn.Value < appliedOnTurn)
+            {
+                return false;
+            }
+        }
+        else if (expiresAfterTurn != null)
+        {
+            return false;
+        }
+        _temporaryKeywordModifiers.Add(new TemporaryKeywordModifier(keywordName, level, appliedOnTurn, duration, expiresAfterTurn));
+        return true;
+    }
+    private bool IsKeywordSuppressed(string keyword)
+    {
+        return _temporaryKeywordModifiers.Any(modifier => modifier.Level == 0 && modifier.KeywordName.Equals(keyword, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public bool ExpireTemporaryKeywordModifiers(int currentTurn)
+    {
+        if (currentTurn < 0)
+        {
+            return false;
+        }
+
+        _temporaryKeywordModifiers.RemoveAll(modifier =>
+            modifier.Duration == TemporaryStatModifierDuration.EndOfTurn &&
+            modifier.ExpiresAfterTurn.HasValue &&
+            modifier.ExpiresAfterTurn.Value <= currentTurn);
+
+        return true;
+    }
+
+    public bool ExpireCombatPhaseTemporaryKeywordModifiers()
+    {
+        _temporaryKeywordModifiers.RemoveAll(modifier =>
+            modifier.Duration == TemporaryStatModifierDuration.EndOfCombatPhase);
+
         return true;
     }
     public string GetCardName() => _cardData.Name;
-    public int GetCurrentDefense(){
-        int temporaryDefense = GetTemporaryStatModifierTotal(TemporaryStat.Defense);
-        return Math.Max(0, _currentDefense + temporaryDefense - _currentArmorDamage);
+    public int GetCurrentDefense()
+    {
+        int maximumDefense = GetCurrentStatValueWithoutArmorDamage(TemporaryStat.Defense);
+        return Math.Max(0, maximumDefense - _currentArmorDamage);
     }
+
     public int GetCurrentSize()
     {
-        int temporarySize = GetTemporaryStatModifierTotal(TemporaryStat.Size);
-        return Math.Max(1, _currentSize + temporarySize);
+        return GetCurrentStatValueWithoutArmorDamage(TemporaryStat.Size);
     }
-    public int GetCurrentAttack(){
-        int temporaryAttack = GetTemporaryStatModifierTotal(TemporaryStat.Attack);
-        return Math.Max(0, _currentAttack + temporaryAttack);
+
+    public int GetCurrentAttack()
+    {
+        return GetCurrentStatValueWithoutArmorDamage(TemporaryStat.Attack);
     }
     public int GetCurrentBiomassCost() => _currentBiomassCost;
     public IReadOnlyList<string> GetCurrentTraits() => _currentTraits;
-    public IReadOnlyList<KeywordType> GetCurrentKeywords() => _currentKeywords;
+    public IReadOnlyList<KeywordType> GetCurrentKeywords()
+    {
+        List<KeywordType> keywords = new List<KeywordType>();
+        foreach (KeywordType currentKeyword in _currentKeywords)
+        {
+            if (!IsKeywordSuppressed(currentKeyword.Name))
+            {
+                keywords.Add(currentKeyword);
+            }
+        }
+        foreach (TemporaryKeywordModifier modifier in _temporaryKeywordModifiers)
+        {
+            if (modifier.Level == 0 || IsKeywordSuppressed(modifier.KeywordName))
+            {
+                continue;
+            }
+            bool alreadyIncluded = keywords.Any(currentKeyword => currentKeyword.Name.Equals(modifier.KeywordName, StringComparison.OrdinalIgnoreCase) && currentKeyword.Level == modifier.Level);
+            if (!alreadyIncluded)
+            {
+                keywords.Add(new KeywordType(modifier.KeywordName, modifier.Level));
+            }
+        }
+        return keywords.AsReadOnly();
+    }
+
+    public IReadOnlyList<KeywordType> GetPrintedKeywords()
+    {
+        if (_cardData is not DinoCardData dinoCardData)
+        {
+            return Array.Empty<KeywordType>();
+        }
+        return new List<KeywordType>(dinoCardData.Keywords).AsReadOnly();
+    }
     public int GetCurrentAbilityID() => _currentAbilityID;
     public IReadOnlyList<string> GetCurrentAbilityKeys()
     {
@@ -370,20 +557,24 @@ public class CardInstance
     public bool HasKeyword(string keyword, int level)
     {
         KeywordType keywordToCheck = new KeywordType(keyword, level);
+
         if (_cardData is not DinoCardData)
         {
-            return false; // Not a dino card, cannot check keywords
+            return false;
         }
-        return _currentKeywords.Contains(keywordToCheck);
+
+        if (IsKeywordSuppressed(keyword))
+        {
+            return false;
+        }
+        bool hasPermanentKeyword = _currentKeywords.Any(currentKeyword => currentKeyword.Name.Equals(keywordToCheck.Name, StringComparison.OrdinalIgnoreCase) && currentKeyword.Level == keywordToCheck.Level);
+        bool hasTemporaryKeyword = _temporaryKeywordModifiers.Any(modifier => modifier.Level > 0 && modifier.KeywordName.Equals(keywordToCheck.Name, StringComparison.OrdinalIgnoreCase) && modifier.Level == keywordToCheck.Level);
+        return hasPermanentKeyword || hasTemporaryKeyword;
     }
 
     public bool HasKeyword(string keyword) // Overloaded method to check for keyword without level
     {
-        if (_cardData is not DinoCardData)
-        {
-            return false; // Not a dino card, cannot check keywords
-        }
-        return _currentKeywords.Any(k => k.Name.Equals(keyword, StringComparison.OrdinalIgnoreCase));
+        return GetKeywordLevel(keyword) > 0;
     }
 
     public bool IsInTarpits()
@@ -619,8 +810,10 @@ public class CardInstance
     _isTapped = false;
     _cannotBlockUntilTurn = -1;
     _cannotActUntilTurn = -1;
+    _cannotAttackUntilTurn = -1;
     _camoBroken = false;
     _temporaryStatModifiers.Clear();
+    _temporaryKeywordModifiers.Clear();
     }
 
     public bool SendToExile()
@@ -854,13 +1047,31 @@ public class CardInstance
 
     public int GetKeywordLevel(string keyword)
     {
-        if(_cardData is not DinoCardData)
+        if (_cardData is not DinoCardData)
         {
             return 0;
         }
-        // Find all keywords with this Name, return the highest level found,
-        // or return 0 when the card does not have the keyword.
-        return _currentKeywords.Where(currentKeyword => currentKeyword.Name.Equals(keyword, StringComparison.OrdinalIgnoreCase)).Select(currentKeyword => currentKeyword.Level).DefaultIfEmpty(0).Max();
+        if (IsKeywordSuppressed(keyword))
+        {
+            return 0;
+        }
+        int highestLevel = 0;
+        foreach (KeywordType currentKeyword in _currentKeywords)
+        {
+            if (currentKeyword.Name.Equals(keyword, StringComparison.OrdinalIgnoreCase))
+            {
+                highestLevel = Math.Max(highestLevel, currentKeyword.Level);
+            }
+        }
+        foreach (TemporaryKeywordModifier modifier in _temporaryKeywordModifiers)
+        {
+            if (modifier.Level > 0 &&
+                modifier.KeywordName.Equals(keyword, StringComparison.OrdinalIgnoreCase))
+            {
+                highestLevel = Math.Max(highestLevel, modifier.Level);
+            }
+        }
+        return highestLevel;
     }
 
     public bool HasCounter(string counterName)
@@ -1068,6 +1279,25 @@ public class CardInstance
             return false;
         }
         return currentTurn > _cannotBlockUntilTurn && currentTurn > _cannotActUntilTurn;
+    }
+
+    public bool ExtendCannotAttackUntilTurn(int turn)
+    {
+        if (turn < 0)
+        {
+            return false;
+        }
+        _cannotAttackUntilTurn = Math.Max(_cannotAttackUntilTurn, turn);
+        return true;
+    }
+
+    public bool CanAttackOnTurn(int currentTurn)
+    {
+        if (currentTurn < 0)
+        {
+            return false;
+        }
+        return currentTurn > _cannotAttackUntilTurn;
     }
 
     public CardType GetCardType()

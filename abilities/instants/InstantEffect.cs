@@ -25,4 +25,9 @@ public abstract class InstantEffect : PendingEffect
         return Controller.AddCardToTarpits(InstantCard);
     }
     protected abstract bool ResolveInstant(GameInstance game);
+    public virtual bool CanPlay(GameInstance game)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        return true;
+    }
 }

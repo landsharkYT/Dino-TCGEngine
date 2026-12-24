@@ -140,6 +140,46 @@ public class BoardState
         return true;
     }
 
+    public bool ExpireCombatPhaseTemporaryStatModifiers()
+    {
+        foreach (CardInstance card in CardsInPlay)
+        {
+            if (!card.ExpireCombatPhaseTemporaryStatModifiers())
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public bool ExpireTemporaryKeywordModifiers(int currentTurn)
+    {
+        if (currentTurn < 0)
+        {
+            return false;
+        }
+        foreach (CardInstance card in CardsInPlay)
+        {
+            if (!card.ExpireTemporaryKeywordModifiers(currentTurn))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public bool ExpireCombatPhaseTemporaryKeywordModifiers()
+    {
+        foreach (CardInstance card in CardsInPlay)
+        {
+            if (!card.ExpireCombatPhaseTemporaryKeywordModifiers())
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public bool ResolveUntap(PlayerState player)
     {
         return _lifecycleResolver.ResolveUntap(player);
