@@ -21,14 +21,31 @@ public sealed class GameEngineCliCommandTests
         Assert.True(fixture.Active.Tarpits.Push(tarpit));
         CardInstance opponentSecret = GameEngineCliHarness.InHand(
             fixture.Opponent, GameEngineCliHarness.Effect(CardType.Instant));
+        CardInstance opponentDeckCard = fixture.Opponent.Deck.GetCards()[0];
         CardInstance ownHand = fixture.Active.Hand.GetCards()[0];
 
         string output = GameEngineCliHarness.RunMatch(fixture, "quit");
 
         Assert.Contains($"Turn {fixture.Game.GetTurnCount}", output);
         Assert.Contains($"| {fixture.Game.GetCurrentPhase}", output);
-        Assert.Contains($"Your health: {fixture.Active.GetHealth()}", output);
-        Assert.Contains($"Your Biomass: {fixture.Active.GetCurrentBiomass()}", output);
+        Assert.Contains("Player status and zone counts:", output);
+        foreach ((PlayerState player, int seat) in new[] { (fixture.First, 1), (fixture.Second, 2) })
+        {
+            string perspective = "Opponent";
+            if (player == fixture.Active)
+            {
+                perspective = "You";
+            }
+            Assert.Contains(string.Join(Environment.NewLine,
+                $"  {perspective} (Player {seat}):",
+                $"    Health: {player.GetHealth()}",
+                $"    Current Biomass: {player.GetCurrentBiomass()}",
+                $"    Hand cards: {player.Hand.Size()}",
+                $"    Deck cards: {player.Deck.Size()}",
+                $"    Biomass row cards: {player.Biomass.Size()}",
+                $"    Tarpits cards: {player.Tarpits.Size()}",
+                $"    Exile cards: {player.Exile.Size()}"), output);
+        }
         Assert.Contains($"ID {rowCard.GetInstanceID()} | production 2 | tapped | face-up", output);
         Assert.Contains($"ID {ownDinosaur.GetInstanceID()} | {ownDinosaur.GetCardName()} | Plains", output);
         Assert.Contains($"ID {opposingDinosaur.GetInstanceID()} | {opposingDinosaur.GetCardName()} | Wetlands", output);
@@ -37,6 +54,7 @@ public sealed class GameEngineCliCommandTests
         Assert.Contains($"ID {ownHand.GetInstanceID()} | {ownHand.GetCardName()}", output);
         Assert.Contains($"ID {tarpit.GetInstanceID()} | {tarpit.GetCardName()}", output);
         Assert.DoesNotContain($"ID {opponentSecret.GetInstanceID()} | {opponentSecret.GetCardName()}", output);
+        Assert.DoesNotContain($"ID {opponentDeckCard.GetInstanceID()} | {opponentDeckCard.GetCardName()}", output);
     }
 
     [Fact]
@@ -46,10 +64,101 @@ public sealed class GameEngineCliCommandTests
 
         string output = GameEngineCliHarness.RunMatch(fixture, "quit");
 
-        Assert.Contains("Your Biomass cards: 0", output);
+        Assert.Contains("Biomass row cards: 0", output);
         Assert.Contains("Your Biomass row:", output);
         Assert.Contains("Cards in play:\n  (none)", output);
         Assert.Contains("Your Tarpits:\n  (empty)", output);
+    }
+
+    [Fact]
+    public void ViewShowsOnlyTheOpponentsFaceUpBiomassCards()
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame();
+        CardInstance hidden = GameEngineCliHarness.Effect(CardType.Instant);
+        Assert.True(fixture.Opponent.Deck.Push(hidden));
+        Assert.True(fixture.Opponent.AddCardToBiomassFromDeck(hidden));
+        Assert.False(hidden.IsFaceUp());
+
+        string hiddenOnlyOutput = GameEngineCliHarness.RunMatch(fixture, "quit");
+
+        Assert.Contains("Biomass row cards: 1", hiddenOnlyOutput);
+        Assert.Contains($"Opponent's face-up Biomass cards:{Environment.NewLine}  none", hiddenOnlyOutput);
+        Assert.DoesNotContain($"ID {hidden.GetInstanceID()} |", hiddenOnlyOutput);
+        Assert.DoesNotContain(hidden.GetCardName(), hiddenOnlyOutput);
+
+        CardInstance visible = GameEngineCliHarness.InHand(fixture.Opponent,
+            GameEngineCliHarness.Dinosaur(keywords: new[] { Keywords.DoubleBiomass }));
+        Assert.True(fixture.Opponent.AddCardToBiomass(visible));
+        Assert.True(visible.IsFaceUp());
+        string visibleLine = $"ID {visible.GetInstanceID()} | {visible.GetCardName()} | production 2";
+        Assert.Contains($"{visibleLine} | untapped", GameEngineCliHarness.RunMatch(fixture, "quit"));
+        Assert.True(fixture.Opponent.TapBiomassCard(visible));
+
+        string mixedOutput = GameEngineCliHarness.RunMatch(fixture, "quit");
+
+        Assert.Contains("Biomass row cards: 2", mixedOutput);
+        Assert.Contains($"Opponent's face-up Biomass cards:{Environment.NewLine}  {visibleLine} | tapped", mixedOutput);
+        Assert.DoesNotContain($"ID {hidden.GetInstanceID()} |", mixedOutput);
+        Assert.DoesNotContain(hidden.GetCardName(), mixedOutput);
+    }
+
+    [Fact]
+    public void ViewShowsCatalogRulesTextForVisibleCards()
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame();
+        CardInstance hand = GameEngineCliHarness.InHand(fixture.Active, CreateCard("Hand Instant", "instant", "Draw a card."));
+        CardInstance host = CreateCard("Board Dinosaur", "dinosaur", "At upkeep, gain 1 Biomass.");
+        Assert.True(fixture.Game.Board.AddCardToBoard(fixture.Active, host, BiomeType.Plains));
+        CardInstance adaptation = GameEngineCliHarness.InHand(fixture.Active, CreateCard("Armor", "adaptation", "This host gets +2 Defense."));
+        Assert.True(fixture.Game.Board.AttachAdaptation(fixture.Active, host, adaptation));
+        CardInstance phenomenon = CreateCard("Cold Snap", "phenomenon", "Apply this effect until the end of the turn.");
+        Assert.True(fixture.Game.Board.AddPhenomenonToBoard(fixture.Opponent, phenomenon));
+        CardInstance ownBiomass = GameEngineCliHarness.InHand(fixture.Active,
+            CreateCard("Own Biomass", "dinosaur", "Generate 2 Biomass.", doubleBiomass: true));
+        Assert.True(fixture.Active.AddCardToBiomass(ownBiomass));
+        CardInstance opposingBiomass = GameEngineCliHarness.InHand(fixture.Opponent,
+            CreateCard("Opposing Biomass", "dinosaur", "Migrate this Dinosaur.", doubleBiomass: true));
+        Assert.True(fixture.Opponent.AddCardToBiomass(opposingBiomass));
+        CardInstance hidden = CreateCard("Hidden Card", "instant", "Private rules text.");
+        Assert.True(fixture.Opponent.Deck.Push(hidden) && fixture.Opponent.AddCardToBiomassFromDeck(hidden));
+        CardInstance blank = GameEngineCliHarness.InHand(fixture.Active, CreateCard("Blank Instant", "instant", "  "));
+
+        string output = GameEngineCliHarness.RunMatch(fixture, "quit");
+        string newline = Environment.NewLine;
+
+        Assert.Contains($"ID {hand.GetInstanceID()} | Hand Instant{newline}    Rules: Draw a card.", output);
+        Assert.Contains($"ID {host.GetInstanceID()} | Board Dinosaur | Plains{newline}    Rules: At upkeep, gain 1 Biomass.", output);
+        Assert.Contains($"ID {adaptation.GetInstanceID()} | Armor{newline}        Rules: This host gets +2 Defense.", output);
+        Assert.Contains($"ID {phenomenon.GetInstanceID()} | Cold Snap{newline}    Rules: Apply this effect until the end of the turn.", output);
+        Assert.Contains($"ID {ownBiomass.GetInstanceID()} | production 2 | untapped | face-up{newline}    Rules: Generate 2 Biomass.", output);
+        Assert.Contains($"ID {opposingBiomass.GetInstanceID()} | Opposing Biomass | production 2 | untapped{newline}    Rules: Migrate this Dinosaur.", output);
+        Assert.DoesNotContain("Private rules text.", output);
+        Assert.DoesNotContain($"ID {blank.GetInstanceID()} | Blank Instant{newline}    Rules:", output);
+        Assert.Empty(CreateCard("No Text", "instant", null).GetRulesText());
+
+        static CardInstance CreateCard(string name, string type, string? rulesText, bool doubleBiomass = false)
+        {
+            long id = BeachedTestFixtures.NextInstanceId();
+            Guid cardID = TestCardIDs.FromInt((int)id);
+            DatabaseCardDefinition definition = new DatabaseCardDefinition
+            {
+                CardID = cardID,
+                Name = name,
+                CardType = type,
+                RulesText = rulesText,
+                MaxHealth = 5,
+                Attack = 3,
+                Defense = 2,
+                Size = 2,
+                SpeciesName = "CLI Species",
+                TribeName = "Tyrannosaurs"
+            };
+            if (doubleBiomass)
+            {
+                definition.Features.Add(new DatabaseFeatureDefinition { Slug = "double-biomass" });
+            }
+            return CardFactory.Create(definition, id, cardID);
+        }
     }
 
     [Fact]
@@ -341,6 +450,63 @@ public sealed class GameEngineCliCommandTests
     }
 
     [Fact]
+    public void UseCommandsWithoutHasteOrProwlerRequireNormalMainPhaseTiming()
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame();
+        CardInstance repairer = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Tundra);
+        Assert.True(repairer.AddKeyword(Keywords.Repair.Name, 1));
+        CardInstance runner = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Tundra,
+            keywords: new[] { Keywords.Runner });
+        CardInstance scavenger = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Tundra,
+            keywords: new[] { Keywords.Scavenge });
+        CardInstance remains = GameEngineCliHarness.Dinosaur();
+        Assert.True(remains.SendToTarpits() && fixture.Active.Tarpits.Push(remains));
+        Assert.True(runner.ApplyArmorDamage(1));
+        Assert.True(scavenger.ModifyCurrentHealthWithoutDeathResolution(-2, false));
+        Assert.True(fixture.Game.OpenResponseWindow(fixture.Active));
+        string repair = $"use repair {repairer.GetInstanceID()} {runner.GetInstanceID()}";
+        string move = $"use runner {runner.GetInstanceID()} Wetlands";
+        string scavenge = $"use scavenge {scavenger.GetInstanceID()} {remains.GetInstanceID()}";
+
+        string responseOutput = GameEngineCliHarness.RunMatch(fixture, repair, move, scavenge, "quit");
+
+        Assert.Contains("Repair was rejected.", responseOutput);
+        Assert.Contains("Runner migration was rejected.", responseOutput);
+        Assert.Contains("Scavenge was rejected.", responseOutput);
+        Assert.Same(fixture.Active, fixture.Game.GetPriorityPlayer());
+        Assert.Equal(1, runner.GetCurrentDefense());
+        Assert.Equal(BiomeType.Tundra, runner.GetCurrentBiome());
+        Assert.Equal(3, scavenger.GetCurrentHealth());
+        Assert.True(fixture.Active.Tarpits.Contains(remains));
+
+        GameEngineCliHarness.RunMatch(fixture, "pass", "pass", repair, move, scavenge, "quit");
+
+        Assert.Equal(2, runner.GetCurrentDefense());
+        Assert.Equal(BiomeType.Wetlands, runner.GetCurrentBiome());
+        Assert.True(runner.IsTapped());
+        Assert.Equal(scavenger.GetMaxHealth(), scavenger.GetCurrentHealth());
+        Assert.True(fixture.Active.Exile.Contains(remains));
+    }
+
+    [Fact]
+    public void ProwlerRunnerUsesResponsePriorityWithoutClosingTheWindow()
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame();
+        CardInstance runner = GameEngineCliHarness.InPlay(fixture, fixture.Opponent, BiomeType.Tundra,
+            keywords: new[] { Keywords.Prowler, Keywords.Runner });
+        Assert.True(fixture.Game.OpenResponseWindow(fixture.Opponent));
+
+        string output = GameEngineCliHarness.RunMatch(fixture, $"use runner {runner.GetInstanceID()} Wetlands", "quit");
+
+        Assert.Contains("use runner <sourceID> <biome>", output);
+        Assert.Equal(BiomeType.Wetlands, runner.GetCurrentBiome());
+        Assert.True(runner.IsTapped());
+        Assert.True(fixture.Game.IsResponseWindowOpen());
+        Assert.Same(fixture.Opponent, fixture.Game.GetPriorityPlayer());
+        Assert.False(fixture.Game.HasPendingEffects());
+    }
+
+    [Fact]
     public void AttackNoneBlockDoneAndResolveCompleteEmptyCombat()
     {
         CliGame fixture = GameEngineCliHarness.CreateGame(GameInstance.GamePhases.Combat);
@@ -348,7 +514,7 @@ public sealed class GameEngineCliCommandTests
         string output = GameEngineCliHarness.RunMatch(
             fixture, "attack none", "block-done", "resolve", "quit");
 
-        Assert.Contains("type block <attackerID> <blockerID>, block-done, or quit.", output);
+        Assert.Contains("type block <attackerID> <blockerID> [grappler <targetID>], block-done, or quit.", output);
         Assert.Equal(GameInstance.CombatStep.None, fixture.Game.CombatState.Step);
         Assert.Equal(40, fixture.Opponent.GetHealth());
     }
@@ -387,6 +553,49 @@ public sealed class GameEngineCliCommandTests
         Assert.Contains(blocker, fixture.Game.CombatState.Blockers[attacker]);
         Assert.Equal(4, blocker.GetCurrentHealth());
         Assert.Equal(4, attacker.GetCurrentHealth());
+    }
+
+    [Fact]
+    public void CombatChoicesReachAttackAndBlockAbilities()
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame(GameInstance.GamePhases.Combat);
+        CardInstance attacker = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains,
+            keywords: new[] { Keywords.Devastate, Keywords.Grappler, Keywords.Hunter });
+        Assert.True(attacker.ModifyCurrentSize(2));
+        CardInstance grappledDefender = GameEngineCliHarness.InPlay(fixture, fixture.Opponent, BiomeType.Plains);
+        CardInstance blocker = GameEngineCliHarness.InPlay(fixture, fixture.Opponent, BiomeType.Plains,
+            keywords: new[] { Keywords.Grappler });
+        Assert.True(blocker.ModifyCurrentSize(2));
+        CardInstance grappledAttacker = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
+        CardInstance phenomenon = GameEngineCliHarness.Effect(CardType.Phenomenon);
+        Assert.True(fixture.Game.Board.AddPhenomenonToBoard(fixture.Opponent, phenomenon));
+        long attackerID = attacker.GetInstanceID();
+        long phenomenonID = phenomenon.GetInstanceID();
+        long blockerID = blocker.GetInstanceID();
+
+        string rejectedAttack = GameEngineCliHarness.RunMatch(fixture,
+            $"attack {attackerID} devastate {attackerID} {phenomenonID} hunter {attackerID}", "quit");
+
+        Assert.Contains("Use your Dinosaur IDs first", rejectedAttack);
+        Assert.False(attacker.IsTapped());
+        Assert.True(fixture.Game.Board.IsCurrentPhenomenon(phenomenon));
+
+        string output = GameEngineCliHarness.RunMatch(fixture,
+            $"attack {attackerID} devastate {attackerID} {phenomenonID} grappler {attackerID} {grappledDefender.GetInstanceID()} hunter {attackerID} {blockerID}",
+            "block-done",
+            $"block {attackerID} {blockerID} grappler {grappledDefender.GetInstanceID()}",
+            $"block {attackerID} {blockerID} grappler {grappledAttacker.GetInstanceID()}",
+            "block-done", "quit");
+
+        Assert.Contains($"Phenomenon | ID {phenomenonID}", output);
+        Assert.Contains("Blocker declaration cannot finish yet.", output);
+        Assert.Contains("Grappler requires an opposing Dinosaur", output);
+        Assert.True(fixture.Opponent.Tarpits.Contains(phenomenon));
+        Assert.False(grappledDefender.CanActOnTurn(fixture.Game.GetTurnCount));
+        Assert.False(grappledAttacker.CanActOnTurn(fixture.Game.GetTurnCount));
+        Assert.Same(blocker, fixture.Game.CombatState.HunterTargets[attacker]);
+        Assert.Contains(blocker, fixture.Game.CombatState.Blockers[attacker]);
+        Assert.Equal(GameInstance.CombatStep.Damage, fixture.Game.CombatState.Step);
     }
 
     [Fact]

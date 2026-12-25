@@ -369,6 +369,10 @@ public class CardInstance
         return true;
     }
     public string GetCardName() => _cardData.Name;
+    public string GetRulesText()
+    {
+        return _cardData.RulesText;
+    }
     public int GetCurrentDefense()
     {
         int maximumDefense = GetCurrentStatValueWithoutArmorDamage(TemporaryStat.Defense);
@@ -385,17 +389,16 @@ public class CardInstance
         return GetCurrentStatValueWithoutArmorDamage(TemporaryStat.Attack);
     }
     public int GetCurrentBiomassCost() => _currentBiomassCost;
+    public IReadOnlyList<CounterType> GetCurrentCounters()
+    {
+        return new List<CounterType>(_currentCounters).AsReadOnly();
+    }
     public IReadOnlyList<string> GetCurrentTraits()
     {
-        List<string> currentTraits = new List<string>(_currentTraits);
-        HashSet<string> traitsAlreadyIncluded = new HashSet<string>(currentTraits, StringComparer.OrdinalIgnoreCase);
+        List<string> currentTraits = new List<string>();
         foreach (string trait in Traits.AllTraits.OrderBy(trait => trait, StringComparer.OrdinalIgnoreCase))
         {
-            if (!AdaptationPassiveEffects.HasGrantedTrait(this, trait))
-            {
-                continue;
-            }
-            if (traitsAlreadyIncluded.Add(trait))
+            if (HasTrait(trait))
             {
                 currentTraits.Add(trait);
             }
@@ -404,36 +407,17 @@ public class CardInstance
     }
     public IReadOnlyList<KeywordType> GetCurrentKeywords()
     {
-        List<KeywordType> keywords = new List<KeywordType>();
-        foreach (KeywordType currentKeyword in _currentKeywords)
+        List<KeywordType> currentKeywords = new List<KeywordType>();
+        foreach (KeywordType knownKeyword in Keywords.AllKeywords.OrderBy(keyword => keyword.Name, StringComparer.OrdinalIgnoreCase))
         {
-            if (!IsKeywordSuppressed(currentKeyword.Name))
-            {
-                keywords.Add(currentKeyword);
-            }
-        }
-        foreach (TemporaryKeywordModifier modifier in _temporaryKeywordModifiers)
-        {
-            if (modifier.Level == 0 || IsKeywordSuppressed(modifier.KeywordName))
+            int currentLevel = GetKeywordLevel(knownKeyword.Name);
+            if (currentLevel <= 0)
             {
                 continue;
             }
-            bool alreadyIncluded = keywords.Any(currentKeyword => currentKeyword.Name.Equals(modifier.KeywordName, StringComparison.OrdinalIgnoreCase) && currentKeyword.Level == modifier.Level);
-            if (!alreadyIncluded)
-            {
-                keywords.Add(new KeywordType(modifier.KeywordName, modifier.Level));
-            }
+            currentKeywords.Add(new KeywordType(knownKeyword.Name, currentLevel));
         }
-        int grantedApexLevel = AdaptationPassiveEffects.GetGrantedKeywordLevel(this, Keywords.Apex.Name);
-        if (grantedApexLevel > 0 && !IsKeywordSuppressed(Keywords.Apex.Name))
-        {
-            bool alreadyHasApex = keywords.Any(currentKeyword => currentKeyword.Name.Equals(Keywords.Apex.Name, StringComparison.OrdinalIgnoreCase));
-            if (!alreadyHasApex)
-            {
-                keywords.Add(new KeywordType(Keywords.Apex.Name, grantedApexLevel));
-            }
-        }
-        return keywords.AsReadOnly();
+        return currentKeywords.AsReadOnly();
     }
 
     public IReadOnlyList<KeywordType> GetPrintedKeywords()

@@ -5,13 +5,9 @@ using Xunit;
 
 internal static class GameEngineCliHarness
 {
-    private static readonly MethodInfo MatchLoop = typeof(GameEngine).GetMethod(
-        "RunMatchLoop", BindingFlags.Instance | BindingFlags.NonPublic)
-        ?? throw new InvalidOperationException("GameEngine match loop was not found.");
-
-    private static readonly MethodInfo OpeningMulligans = typeof(GameEngine).GetMethod(
+    private static readonly MethodInfo OpeningMulligans = typeof(GameCliRunner).GetMethod(
         "ResolveOpeningMulligans", BindingFlags.Instance | BindingFlags.NonPublic)
-        ?? throw new InvalidOperationException("GameEngine mulligan handler was not found.");
+        ?? throw new InvalidOperationException("GameCliRunner mulligan handler was not found.");
 
     public static CliGame CreateGame(GameInstance.GamePhases phase = GameInstance.GamePhases.Main)
     {
@@ -46,15 +42,16 @@ internal static class GameEngineCliHarness
 
     public static void RunMatchWithInput(CliGame fixture)
     {
-        Invoke(MatchLoop, new GameEngine(), fixture.Game, fixture.First, fixture.Second);
+        new GameEngine().RunInteractiveMatch(fixture.Game, fixture.First, fixture.Second);
     }
 
     public static (string Output, bool Completed) RunMulligans(
         CliGame fixture, TextReader input)
     {
         bool completed = false;
+        GameCliRunner runner = new GameCliRunner(new ConsolePlayerCommandSource(), new ConsolePlayerCommandSource());
         string output = Capture(input, () => completed = (bool)Invoke(
-            OpeningMulligans, new GameEngine(), fixture.Game,
+            OpeningMulligans, runner, fixture.Game,
             fixture.First, fixture.Second)!);
         return (output, completed);
     }

@@ -38,7 +38,10 @@ public sealed class GameEngineCliGapTests
 
         Assert.Contains("tap <instanceID>", prompt);
         Assert.Contains("migrate <instanceID> <biome>", prompt);
-        Assert.Contains("attack <ID>", prompt);
+        Assert.Contains("attack <attackerID> [attackerID ...]", prompt);
+        Assert.Contains("use repair <sourceID> <targetID>", prompt);
+        Assert.Contains("use runner <sourceID> <biome>", prompt);
+        Assert.Contains("use scavenge <sourceID> <tarpitsCardID>", prompt);
     }
 
     [Fact]

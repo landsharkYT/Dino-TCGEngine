@@ -97,10 +97,10 @@ public sealed class GameEngineCliStartupTests
 
             int firstPrompt = output.IndexOf("Player 1: type keep or redraw.", StringComparison.Ordinal);
             int secondPrompt = output.IndexOf("Player 2: type keep or redraw.", StringComparison.Ordinal);
-            int matchView = output.IndexOf("Your health:", StringComparison.Ordinal);
+            int matchPrompt = output.IndexOf("Type advance,", StringComparison.Ordinal);
             Assert.True(firstPrompt >= 0);
             Assert.True(secondPrompt > firstPrompt);
-            Assert.True(matchView > secondPrompt);
+            Assert.True(matchPrompt > secondPrompt);
         }
         finally
         {
@@ -111,7 +111,8 @@ public sealed class GameEngineCliStartupTests
     [Theory]
     [InlineData("")]
     [InlineData("keep\n")]
-    public void EndOfInputDuringEitherPlayersOpeningDecisionExitsCleanly(string input)
+    [InlineData("redraw\n")]
+    public void EndOfInputDuringOpeningMulliganExitsCleanly(string input)
     {
         string catalog = GameEngineCliHarness.WriteSampleCatalog();
         try
@@ -120,7 +121,7 @@ public sealed class GameEngineCliStartupTests
                 new GameEngine().RunInteractive(new[] { catalog }));
 
             Assert.Contains("Opening mulligan was not completed.", output);
-            Assert.DoesNotContain("Your health:", output);
+            Assert.DoesNotContain("Type advance,", output);
         }
         finally
         {

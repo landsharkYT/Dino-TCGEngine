@@ -26,9 +26,11 @@ public class ActivatedAbilityResolver
         {
             return false;
         }
-        bool canUseDuringMain = _game.GetCurrentPhase == GameInstance.GamePhases.Main && _game.GetActivePlayer() == player && !_game.HasPendingEffects();
-        bool canUseAtInstantSpeed = _game.IsResponseWindowOpen() && _game.GetPriorityPlayer() == player && (source.HasKeyword(Keywords.Haste.Name) || source.HasKeyword(Keywords.Prowler.Name));
-        return canUseDuringMain || canUseAtInstantSpeed;
+        if (_game.IsResponseWindowOpen())
+        {
+            return _game.GetPriorityPlayer() == player && (source.HasKeyword(Keywords.Haste.Name) || source.HasKeyword(Keywords.Prowler.Name));
+        }
+        return _game.GetCurrentPhase == GameInstance.GamePhases.Main && _game.GetActivePlayer() == player && !_game.HasPendingEffects();
     }
 
     public bool UseRepair(PlayerState player, CardInstance source, CardInstance target)

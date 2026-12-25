@@ -12,6 +12,12 @@ public static class CardFactory
             }
         }
         cardData data = CardDefinitionParser.Parse(definition, cardID, abilityID, tribeID);
+        string rulesText = string.Empty;
+        if (definition.RulesText != null)
+        {
+            rulesText = definition.RulesText;
+        }
+        data = data with { RulesText = rulesText };
         if(abilityKeys != null)
         {
             data = data with {AbilityKeys = abilityKeys.ToList().AsReadOnly()};

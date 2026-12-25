@@ -10,6 +10,7 @@ public abstract record cardData
     }
 
     public string Name { get; init; }
+    public string RulesText { get; init; } = string.Empty;
     public Guid CardID { get; init; }
     public int BiomassCost { get; init; }
     public int AbilityID { get; init; }
