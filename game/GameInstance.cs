@@ -588,11 +588,11 @@ public class GameInstance
         }
     }
 
-    public bool PlayUnearthed(PlayerState player, CardInstance card, BiomeType biome)
+    public bool PlayUnearthed(PlayerState player, CardInstance card, BiomeType biome, CardInstance? target = null)
     {
         lock (_stateLock)
         {
-            return _cardActionResolver.PlayUnearthed(player, card, biome);
+            return _cardActionResolver.PlayUnearthed(player, card, biome, target);
         }
     }
     public bool MigrateCard(PlayerState player, CardInstance card, BiomeType destination)
@@ -610,7 +610,13 @@ public class GameInstance
             return _cardActionResolver.BiomassCard(player, card);
         }
     }
-
+    public bool DiscardCard(PlayerState player, CardInstance card)
+    {
+        lock (_stateLock)
+        {
+            return _cardActionResolver.DiscardCard(player, card);
+        }
+    }
     public bool TapBiomassCard(PlayerState player, CardInstance card, bool usePhenomenonBiomassBonus = false)
     {
         lock (_stateLock)

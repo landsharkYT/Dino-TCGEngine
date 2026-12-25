@@ -33,14 +33,18 @@ internal static partial class SmokeTests
 
     private static void UnearthedBasicPlaySmoke()
     {
-        var game = NewStartedGame(out var player, out _);
+        var game = NewStartedGame(out var player, out var opponent);
         AdvanceToMain(game);
-        var card = UnearthedCard(62000);
+        var card = UnearthedCard(62000, extraKeywords: new List<KeywordType> { Keywords.SwallowWhole });
+        var target = SizedDinosaur(62001, 2);
         var board = GameBoard(game);
-        Check(PutInTarpits(player, card) && player.AddBiomass(4),
-            "The Unearthed card should begin in its owner's Tarpits with enough Biomass.");
-        Check(game.PlayUnearthed(player, card, BiomeType.Plains),
-            "An Unearthed Dinosaur should be playable from its owner's Tarpits.");
+        Check(PutInTarpits(player, card) && player.AddBiomass(4) && board.AddCardToBoard(opponent, target, BiomeType.Plains),
+            "The Unearthed dinosaur should be in Tarpits with a funded play and an opposing target in Plains.");
+        Check(!game.PlayUnearthed(player, card, BiomeType.Plains) && !game.PlayUnearthed(player, card, BiomeType.Tundra, target) &&
+            player.Tarpits.Contains(card) && card.GetUnearthedCounter() == 0 && player.GetCurrentBiomass() == 4 && target.IsInPlay(),
+            "Missing and wrong-biome targets should leave Tarpits, Biomass, and the Unearthed counter unchanged.");
+        Check(game.PlayUnearthed(player, card, BiomeType.Plains, target) && opponent.Tarpits.Contains(target),
+            "An Unearthed dinosaur should resolve Swallow Whole against its chosen target on entry.");
         Check(card.IsInPlay() && card.GetCurrentBiome() == BiomeType.Plains &&
             board.GetCardsInPlay().Contains(card) && !player.Tarpits.Contains(card) &&
             board.GetController(card) == player && card.GetUnearthedCounter() == 1 &&

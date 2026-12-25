@@ -127,10 +127,14 @@ public sealed class RulesAuditTests
     [Fact]
     public void CleanupRequiresDiscardToNineBeforeEndingTurn()
     {
-        var game = Started(out var active, out _);
+        var game = Started(out var active, out var opponent);
         AdvanceToMain(game);
         Assert.True(active.DrawCards(4));
         Assert.Equal(11, active.Hand.Size());
+        Assert.True(opponent.DrawCards(3));
+        CardInstance firstDiscard = active.Hand.Peek();
+        CardInstance opponentCard = opponent.Hand.Peek();
+        Assert.False(game.DiscardCard(active, firstDiscard));
         Assert.True(game.AdvancePhase());
         Assert.True(game.DeclareAttackers(active, new()));
         Assert.True(game.FinishBlockerDeclaration());
@@ -140,6 +144,28 @@ public sealed class RulesAuditTests
         Assert.Equal(GameInstance.GamePhases.Cleanup, game.GetCurrentPhase);
         Assert.False(game.AdvancePhase());
         Assert.Same(active, game.GetActivePlayer());
+
+        Assert.False(game.DiscardCard(opponent, opponentCard));
+        Assert.False(game.DiscardCard(active, opponentCard));
+        Assert.True(game.AddPendingEffect(new CallbackEffect(null, active, _ => true), active));
+        Assert.False(game.DiscardCard(active, firstDiscard));
+        PassTwice(game);
+
+        Assert.True(game.DiscardCard(active, firstDiscard));
+        Assert.False(game.DiscardCard(active, firstDiscard));
+        Assert.Equal(10, active.Hand.Size());
+        Assert.False(game.AdvancePhase());
+        CardInstance secondDiscard = active.Hand.Peek();
+        Assert.True(game.DiscardCard(active, secondDiscard));
+        Assert.Equal(9, active.Hand.Size());
+        Assert.DoesNotContain(firstDiscard, active.Hand.GetCards());
+        Assert.DoesNotContain(secondDiscard, active.Hand.GetCards());
+        Assert.Equal(new[] { firstDiscard, secondDiscard }, active.Tarpits.GetCards());
+        Assert.All(active.Tarpits.GetCards(), card => Assert.Equal(CardZones.Tarpits, card.GetCurrentZoneName()));
+        Assert.False(game.DiscardCard(active, active.Hand.Peek()));
+        Assert.True(game.AdvancePhase());
+        Assert.Same(opponent, game.GetActivePlayer());
+        Assert.Equal(GameInstance.GamePhases.Untap, game.GetCurrentPhase);
     }
 
     [Fact]

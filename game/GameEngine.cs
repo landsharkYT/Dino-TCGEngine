@@ -1,5 +1,7 @@
 public sealed class GameEngine
 {
+    private const string InstantCommandSyntax = "instant <instanceID> [target <targetID>] [selected <cardID>] [biome <biome>] [move <dinosaurID>:<biome>] [move <dinosaurID>:<biome>] [moves none]";
+
     private void PrintDeckErrors(string playerName, DeckBuildResult result)
     {
         Console.WriteLine($"{playerName} deck failed validation.");
@@ -32,17 +34,33 @@ public sealed class GameEngine
         return new CardCatalog(catalog);
     }
 
-    private DeckList CreateSampleDeckList(CardCatalog catalog)
+    private DeckList CreateSampleDeckList(CardCatalog catalog, bool includeEffectCards)
     {
-        List<DatabaseCardDefinition> dinosaurs = catalog.GetAllDefinitions().Where(definition => definition.CardType.Equals("dinosaur",StringComparison.OrdinalIgnoreCase)).Take(15).ToList();
+        IReadOnlyList<DatabaseCardDefinition> definitions = catalog.GetAllDefinitions();
+        List<DatabaseCardDefinition> dinosaurs = definitions.Where(definition => definition.CardType.Equals("dinosaur", StringComparison.OrdinalIgnoreCase)).Take(15).ToList();
         if (dinosaurs.Count != 15)
         {
             throw new InvalidDataException("The catalog does not contain 15 dinosaurs for the sample deck.");
         }
         DeckList deckList = new DeckList();
+        if (includeEffectCards)
+        {
+            IEnumerable<DatabaseCardDefinition> phenomena = definitions.Where(definition => definition.CardType.Equals("phenomenon", StringComparison.OrdinalIgnoreCase)).Take(2);
+            IEnumerable<DatabaseCardDefinition> adaptations = definitions.Where(definition => definition.CardType.Equals("adaptation", StringComparison.OrdinalIgnoreCase)).Take(2);
+            IEnumerable<DatabaseCardDefinition> instants = definitions.Where(definition => definition.CardType.Equals("instant", StringComparison.OrdinalIgnoreCase) && catalog.TryGetAbilities(definition.CardID, out _)).Take(2);
+            foreach (DatabaseCardDefinition effect in phenomena.Concat(adaptations).Concat(instants))
+            {
+                deckList.AddCard(effect.CardID, 1);
+            }
+        }
         foreach (DatabaseCardDefinition dinosaur in dinosaurs)
         {
-            deckList.AddCard(dinosaur.CardID, 4);
+            int quantity = Math.Min(4, 60 - deckList.GetTotalCards());
+            if (quantity == 0)
+            {
+                break;
+            }
+            deckList.AddCard(dinosaur.CardID, quantity);
         }
         return deckList;
     }
@@ -83,7 +101,7 @@ public sealed class GameEngine
             return;
         }
         Console.WriteLine($"Loaded {catalog.Count()} card definitions.");
-        DeckList deckList = CreateSampleDeckList(catalog);
+        DeckList deckList = CreateSampleDeckList(catalog, includeEffectCards: interactive);
         CardInstanceIDGenerator idGenerator = new CardInstanceIDGenerator();
         DeckBuildResult playerOneBuild = DeckBuilder.Build(deckList, catalog, idGenerator);
         DeckBuildResult playerTwoBuild = DeckBuilder.Build(deckList, catalog, idGenerator);
@@ -129,6 +147,19 @@ public sealed class GameEngine
             }
             if (game.IsResponseWindowOpen())
             {
+                PendingCardChoice? pendingChoice = game.GetPendingCardChoice(playerOne);
+                if (pendingChoice == null)
+                {
+                    pendingChoice = game.GetPendingCardChoice(playerTwo);
+                }
+                if (pendingChoice != null)
+                {
+                    if (!HandlePendingCardChoice(game, pendingChoice, playerOne, playerTwo))
+                    {
+                        return;
+                    }
+                    continue;
+                }
                 PlayerState? priorityPlayer = game.GetPriorityPlayer();
 
                 if (priorityPlayer == null)
@@ -137,7 +168,7 @@ public sealed class GameEngine
                     return;
                 }
                 PrintPlayerView(game, priorityPlayer, playerOne, playerTwo);
-                Console.WriteLine($"Turn {game.GetTurnCount}, response priority: {GetPlayerName(priorityPlayer, playerOne, playerTwo)}. Type pass or quit.");
+                Console.WriteLine($"Turn {game.GetTurnCount}, response priority: {GetPlayerName(priorityPlayer, playerOne, playerTwo)}. Type pass, {InstantCommandSyntax}, or quit.");
                 string? responseCommand = Console.ReadLine();
                 if (responseCommand == null ||
                     responseCommand.Equals("quit", StringComparison.OrdinalIgnoreCase))
@@ -152,11 +183,37 @@ public sealed class GameEngine
                     }
                     continue;
                 }
+                string[] responseParts = responseCommand.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (responseParts.Length > 0 && responseParts[0].Equals("instant", StringComparison.OrdinalIgnoreCase))
+                {
+                    HandleInstantCommand(game, priorityPlayer, responseParts);
+                    continue;
+                }
                 Console.WriteLine("Unknown response command.");
                 continue;
             }
+            if (game.GetCurrentPhase == GameInstance.GamePhases.Combat && game.CombatState.Step == GameInstance.CombatStep.DeclareBlockers)
+            {
+                PlayerState? defender = game.GetNonActivePlayer();
+                if (defender == null)
+                {
+                    Console.WriteLine("Combat has no defending player.");
+                    return;
+                }
+                if (!HandleBlockerDeclaration(game, activePlayer, defender, playerOne, playerTwo))
+                {
+                    return;
+                }
+                continue;
+            }
             PrintPlayerView(game, activePlayer, playerOne, playerTwo);
-            Console.WriteLine($"Turn {game.GetTurnCount}, {GetPlayerName(activePlayer, playerOne, playerTwo)}, {game.GetCurrentPhase}. " + "Type advance, biomass <instanceID>, or quit.");
+            bool mustDiscard = game.GetCurrentPhase == GameInstance.GamePhases.Cleanup && activePlayer.Hand.Size() > 9;
+            string commandPrompt = "Type advance, biomass <instanceID>, tap <instanceID>, phenomenon <instanceID>, adapt <adaptationID> <hostID>, play <instanceID> <biome> [targetID], play-biomass <instanceID> <biome> [targetID], unearthed <instanceID> <biome> [targetID], migrate <instanceID> <biome>, attack <ID> [ID ...] or attack none, resolve, or quit.";
+            if (mustDiscard)
+            {
+                commandPrompt = "Use discard <instanceID> until you have nine cards, then advance to end the turn. Type quit to exit.";
+            }
+            Console.WriteLine($"Turn {game.GetTurnCount}, {GetPlayerName(activePlayer, playerOne, playerTwo)}, {game.GetCurrentPhase}. {commandPrompt}");
             string? command = Console.ReadLine();
             if (command == null ||
                 command.Equals("quit", StringComparison.OrdinalIgnoreCase))
@@ -167,13 +224,111 @@ public sealed class GameEngine
             {
                 if (!game.AdvancePhase())
                 {
-                    Console.WriteLine("Phase advance was rejected. The phase may require an action or resolution.");
+                    if (mustDiscard)
+                    {
+                        Console.WriteLine("Discard down to nine cards before advancing.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("Phase advance was rejected. The phase may require an action or resolution.");
+                    }
+                }
+                continue;
+            }
+            if (command.Equals("resolve", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!game.ResolveCombat())
+                {
+                    Console.WriteLine("Combat is not ready to resolve.");
                 }
                 continue;
             }
             string[] commandParts = command.Split(' ',StringSplitOptions.RemoveEmptyEntries);
-            if (commandParts.Length == 2 &&commandParts[0].Equals("biomass", StringComparison.OrdinalIgnoreCase))
+            if (commandParts.Length > 0 && commandParts[0].Equals("discard", StringComparison.OrdinalIgnoreCase))
             {
+                if (commandParts.Length != 2)
+                {
+                    Console.WriteLine("Usage: discard <instanceID>");
+                    continue;
+                }
+                if (!long.TryParse(commandParts[1], out long instanceID))
+                {
+                    Console.WriteLine("Enter a valid instance ID to discard.");
+                    continue;
+                }
+                CardInstance? card = activePlayer.Hand.SearchCard(candidate => candidate.GetInstanceID() == instanceID);
+                if (card == null)
+                {
+                    Console.WriteLine("That instance ID is not in your hand.");
+                    continue;
+                }
+                if (!game.DiscardCard(activePlayer, card))
+                {
+                    Console.WriteLine("You can discard only during Cleanup while you have more than nine cards and no effects are pending.");
+                }
+                continue;
+            }
+            if (commandParts.Length > 0 && commandParts[0].Equals("phenomenon", StringComparison.OrdinalIgnoreCase))
+            {
+                if (commandParts.Length != 2)
+                {
+                    Console.WriteLine("Usage: phenomenon <instanceID>");
+                    continue;
+                }
+                if (!long.TryParse(commandParts[1], out long instanceID))
+                {
+                    Console.WriteLine("Usage: phenomenon <instanceID>");
+                    continue;
+                }
+                CardInstance? phenomenon = activePlayer.Hand.SearchCard(candidate => candidate.GetInstanceID() == instanceID);
+                if (phenomenon == null || phenomenon.GetCardType() != CardType.Phenomenon)
+                {
+                    Console.WriteLine("That ID is not a Phenomenon in your hand.");
+                    continue;
+                }
+                if (!game.PlayCard(activePlayer, phenomenon, BiomeType.None))
+                {
+                    Console.WriteLine("Phenomenon play was rejected.");
+                }
+                continue;
+            }
+            if (commandParts.Length > 0 && commandParts[0].Equals("adapt", StringComparison.OrdinalIgnoreCase))
+            {
+                if (commandParts.Length != 3)
+                {
+                    Console.WriteLine("Usage: adapt <adaptationID> <hostID>");
+                    continue;
+                }
+                if (!long.TryParse(commandParts[1], out long adaptationID) || !long.TryParse(commandParts[2], out long hostID))
+                {
+                    Console.WriteLine("Usage: adapt <adaptationID> <hostID>");
+                    continue;
+                }
+                CardInstance? adaptation = activePlayer.Hand.SearchCard(candidate => candidate.GetInstanceID() == adaptationID);
+                if (adaptation == null || adaptation.GetCardType() != CardType.Adaptation)
+                {
+                    Console.WriteLine("That ID is not an Adaptation in your hand.");
+                    continue;
+                }
+                CardInstance? host = FindCardControlledBy(game, activePlayer, hostID);
+                if (host == null || host.GetCardType() != CardType.Dino)
+                {
+                    Console.WriteLine("The host ID must be one of your dinosaurs in play.");
+                    continue;
+                }
+                if (!game.PlayAdaptation(activePlayer, adaptation, host))
+                {
+                    Console.WriteLine("Adaptation play was rejected.");
+                }
+                continue;
+            }
+            if (commandParts.Length > 0 && commandParts[0].Equals("biomass", StringComparison.OrdinalIgnoreCase))
+            {
+                if (commandParts.Length != 2)
+                {
+                    Console.WriteLine("Usage: biomass <instanceID>");
+                    continue;
+                }
                 if (!long.TryParse(commandParts[1], out long instanceID))
                 {
                     Console.WriteLine("Usage: biomass <instanceID>");
@@ -191,8 +346,13 @@ public sealed class GameEngine
                 }
                 continue;
             }
-            if (commandParts.Length == 2 && commandParts[0].Equals("tap", StringComparison.OrdinalIgnoreCase))
+            if (commandParts.Length > 0 && commandParts[0].Equals("tap", StringComparison.OrdinalIgnoreCase))
             {
+                if (commandParts.Length != 2)
+                {
+                    Console.WriteLine("Usage: tap <instanceID>");
+                    continue;
+                }
                 if (!long.TryParse(commandParts[1], out long instanceID))
                 {
                     Console.WriteLine("Usage: tap <instanceID>");
@@ -210,11 +370,16 @@ public sealed class GameEngine
                 }
                 continue;
             }
-            if (commandParts.Length == 3 && commandParts[0].Equals("play", StringComparison.OrdinalIgnoreCase))
+            if (commandParts.Length > 0 && commandParts[0].Equals("play", StringComparison.OrdinalIgnoreCase))
             {
+                if (commandParts.Length != 3 && commandParts.Length != 4)
+                {
+                    Console.WriteLine("Usage: play <instanceID> <biome> [targetID]");
+                    continue;
+                }
                 if (!long.TryParse(commandParts[1], out long instanceID))
                 {
-                    Console.WriteLine("Usage: play <instanceID> <biome>");
+                    Console.WriteLine("Usage: play <instanceID> <biome> [targetID]");
                     continue;
                 }
                 if (!TryParsePlayableBiome(commandParts[2], out BiomeType biome))
@@ -233,21 +398,89 @@ public sealed class GameEngine
                     Console.WriteLine("This command currently plays dinosaurs only.");
                     continue;
                 }
-                bool needsEntryTarget = card.HasKeyword(Keywords.SwallowWhole.Name) || card.HasKeyword(Keywords.Intimidate.Name) || card.HasKeyword(Keywords.Symbiosis.Name);
-                if (needsEntryTarget)
+                if (!TryFindEntryTarget(game, commandParts, out CardInstance? target))
                 {
-                    Console.WriteLine("This dinosaur needs an entry-target command, which is not wired yet.");
                     continue;
                 }
-
-                if (!game.PlayCard(activePlayer, card, biome))
+                if (!game.PlayCard(activePlayer, card, biome, target))
                 {
                     Console.WriteLine("Dinosaur play was rejected.");
                 }
                 continue;
             }
-            if (commandParts.Length == 3 && commandParts[0].Equals("migrate", StringComparison.OrdinalIgnoreCase))
+            if (commandParts.Length > 0 && commandParts[0].Equals("play-biomass", StringComparison.OrdinalIgnoreCase))
             {
+                if (commandParts.Length != 3 && commandParts.Length != 4)
+                {
+                    Console.WriteLine("Usage: play-biomass <instanceID> <biome> [targetID]");
+                    continue;
+                }
+                if (!long.TryParse(commandParts[1], out long instanceID))
+                {
+                    Console.WriteLine("Usage: play-biomass <instanceID> <biome> [targetID]");
+                    continue;
+                }
+                if (!TryParsePlayableBiome(commandParts[2], out BiomeType biome))
+                {
+                    Console.WriteLine("Biome must be Tundra, Wetlands, Plains, or Scorched_Earth.");
+                    continue;
+                }
+                CardInstance? card = activePlayer.Biomass.SearchCard(candidate => candidate.GetInstanceID() == instanceID);
+                if (card == null)
+                {
+                    Console.WriteLine("That ID is not in your Biomass row.");
+                    continue;
+                }
+                if (!TryFindEntryTarget(game, commandParts, out CardInstance? target))
+                {
+                    continue;
+                }
+                if (!game.PlayBiomassCard(activePlayer, card, biome, target))
+                {
+                    Console.WriteLine("Playing that Biomass card was rejected.");
+                }
+                continue;
+            }
+            if (commandParts.Length > 0 && commandParts[0].Equals("unearthed", StringComparison.OrdinalIgnoreCase))
+            {
+                if (commandParts.Length != 3 && commandParts.Length != 4)
+                {
+                    Console.WriteLine("Usage: unearthed <instanceID> <biome> [targetID]");
+                    continue;
+                }
+                if (!long.TryParse(commandParts[1], out long instanceID))
+                {
+                    Console.WriteLine("Usage: unearthed <instanceID> <biome> [targetID]");
+                    continue;
+                }
+                if (!TryParsePlayableBiome(commandParts[2], out BiomeType biome))
+                {
+                    Console.WriteLine("Biome must be Tundra, Wetlands, Plains, or Scorched_Earth.");
+                    continue;
+                }
+                CardInstance? card = activePlayer.Tarpits.SearchCard(candidate => candidate.GetInstanceID() == instanceID);
+                if (card == null)
+                {
+                    Console.WriteLine("That ID is not in your Tarpits.");
+                    continue;
+                }
+                if (!TryFindEntryTarget(game, commandParts, out CardInstance? target))
+                {
+                    continue;
+                }
+                if (!game.PlayUnearthed(activePlayer, card, biome, target))
+                {
+                    Console.WriteLine("Unearthed play was rejected.");
+                }
+                continue;
+            }
+            if (commandParts.Length > 0 && commandParts[0].Equals("migrate", StringComparison.OrdinalIgnoreCase))
+            {
+                if (commandParts.Length != 3)
+                {
+                    Console.WriteLine("Usage: migrate <instanceID> <biome>");
+                    continue;
+                }
                 if (!long.TryParse(commandParts[1], out long instanceID))
                 {
                     Console.WriteLine("Usage: migrate <instanceID> <biome>");
@@ -270,8 +503,13 @@ public sealed class GameEngine
                 }
                 continue;
             }
-            if (commandParts.Length >= 2 && commandParts[0].Equals("attack", StringComparison.OrdinalIgnoreCase))
+            if (commandParts.Length > 0 && commandParts[0].Equals("attack", StringComparison.OrdinalIgnoreCase))
             {
+                if (commandParts.Length < 2)
+                {
+                    Console.WriteLine("Usage: attack <instanceID> [instanceID ...] or attack none");
+                    continue;
+                }
                 if (game.GetCurrentPhase != GameInstance.GamePhases.Combat || game.CombatState.Step != GameInstance.CombatStep.DeclareAttackers)
                 {
                     Console.WriteLine("You can declare attackers only at the start of Combat.");
@@ -313,7 +551,265 @@ public sealed class GameEngine
         }
         PrintGameResult(game, playerOne, playerTwo);
     }
-
+    private void HandleInstantCommand(GameInstance game, PlayerState player, string[] commandParts)
+    {
+        if (commandParts.Length < 2 || (commandParts.Length - 2) % 2 != 0)
+        {
+            Console.WriteLine($"Usage: {InstantCommandSyntax}");
+            return;
+        }
+        if (!long.TryParse(commandParts[1], out long instantID))
+        {
+            Console.WriteLine("Enter a valid Instant instance ID.");
+            return;
+        }
+        CardInstance? instant = player.Hand.SearchCard(card => card.GetInstanceID() == instantID);
+        if (instant == null || instant.GetCardType() != CardType.Instant)
+        {
+            Console.WriteLine("That ID is not an Instant in your hand.");
+            return;
+        }
+        CardInstance? target = null;
+        CardInstance? selectedCard = null;
+        BiomeType? selectedBiome = null;
+        List<DinosaurMigrationChoice>? migrationChoices = null;
+        bool noMigrationChoicesSpecified = false;
+        for (int index = 2; index < commandParts.Length; index += 2)
+        {
+            string option = commandParts[index];
+            string value = commandParts[index + 1];
+            if (option.Equals("biome", StringComparison.OrdinalIgnoreCase))
+            {
+                if (selectedBiome.HasValue)
+                {
+                    Console.WriteLine("Specify only one biome.");
+                    return;
+                }
+                if (!TryParsePlayableBiome(value, out BiomeType biome))
+                {
+                    Console.WriteLine("Biome must be Tundra, Wetlands, Plains, or Scorched_Earth.");
+                    return;
+                }
+                selectedBiome = biome;
+                continue;
+            }
+            if (option.Equals("moves", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!value.Equals("none", StringComparison.OrdinalIgnoreCase) || migrationChoices != null)
+                {
+                    Console.WriteLine("Use moves none by itself, or specify one or two move choices.");
+                    return;
+                }
+                migrationChoices = new List<DinosaurMigrationChoice>();
+                noMigrationChoicesSpecified = true;
+                continue;
+            }
+            if (option.Equals("move", StringComparison.OrdinalIgnoreCase))
+            {
+                if (noMigrationChoicesSpecified)
+                {
+                    Console.WriteLine("Do not combine moves none with move choices.");
+                    return;
+                }
+                if (migrationChoices == null)
+                {
+                    migrationChoices = new List<DinosaurMigrationChoice>();
+                }
+                if (migrationChoices.Count >= 2)
+                {
+                    Console.WriteLine("Desperate Migration accepts at most two move choices.");
+                    return;
+                }
+                string[] moveParts = value.Split(':');
+                if (moveParts.Length != 2 || !long.TryParse(moveParts[0], out long dinosaurID) || !TryParsePlayableBiome(moveParts[1], out BiomeType destination))
+                {
+                    Console.WriteLine("Use move <dinosaurID>:<biome>.");
+                    return;
+                }
+                CardInstance? dinosaur = FindCardControlledBy(game, player, dinosaurID);
+                if (dinosaur == null || dinosaur.GetCardType() != CardType.Dino)
+                {
+                    Console.WriteLine("Each move choice must name one of your dinosaurs in play.");
+                    return;
+                }
+                migrationChoices.Add(new DinosaurMigrationChoice(dinosaur, destination));
+                continue;
+            }
+            if (!long.TryParse(value, out long choiceID))
+            {
+                Console.WriteLine("Enter a valid card instance ID for each choice.");
+                return;
+            }
+            if (option.Equals("target", StringComparison.OrdinalIgnoreCase))
+            {
+                if (target != null)
+                {
+                    Console.WriteLine("Specify only one target.");
+                    return;
+                }
+                target = FindCardInPlayByID(game, choiceID);
+                if (target == null)
+                {
+                    Console.WriteLine("That target ID is not a card in play.");
+                    return;
+                }
+                continue;
+            }
+            if (option.Equals("selected", StringComparison.OrdinalIgnoreCase))
+            {
+                if (selectedCard != null)
+                {
+                    Console.WriteLine("Specify only one selected card.");
+                    return;
+                }
+                selectedCard = FindCardForInstantSelection(game, player, choiceID);
+                if (selectedCard == null)
+                {
+                    Console.WriteLine("That ID is not in your Hand, your Tarpits, or in play.");
+                    return;
+                }
+                continue;
+            }
+            Console.WriteLine($"Usage: {InstantCommandSyntax}");
+            return;
+        }
+        if (!game.PlayMappedInstant(player, instant, target, selectedCard, selectedBiome, migrationChoices))
+        {
+            Console.WriteLine("Instant play was rejected.");
+        }
+    }
+    private CardInstance? FindCardForInstantSelection(GameInstance game, PlayerState player, long instanceID)
+    {
+        CardInstance? card = FindCardInPlayByID(game, instanceID);
+        if (card != null)
+        {
+            return card;
+        }
+        card = player.Hand.SearchCard(candidate => candidate.GetInstanceID() == instanceID);
+        if (card != null)
+        {
+            return card;
+        }
+        return player.Tarpits.SearchCard(candidate => candidate.GetInstanceID() == instanceID);
+    }
+    private bool HandlePendingCardChoice(GameInstance game, PendingCardChoice choice, PlayerState playerOne, PlayerState playerTwo)
+    {
+        PlayerState chooser = choice.Controller;
+        PrintPlayerView(game, chooser, playerOne, playerTwo);
+        Console.WriteLine(choice.Prompt);
+        Console.WriteLine("Available cards:");
+        foreach (CardInstance card in choice.VisibleCards)
+        {
+            string selectionStatus = "visible only";
+            if (choice.SelectableCards.Contains(card))
+            {
+                selectionStatus = "selectable";
+            }
+            Console.WriteLine($"  ID {card.GetInstanceID()} | {card.GetCardName()} | {selectionStatus}");
+        }
+        if (choice.AllowsNoSelection)
+        {
+            Console.WriteLine("Type choose <instanceID> or choose none.");
+        }
+        else
+        {
+            Console.WriteLine("Type choose <instanceID>.");
+        }
+        string? command = Console.ReadLine();
+        if (command == null || command.Equals("quit", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+        string[] commandParts = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (commandParts.Length != 2 || !commandParts[0].Equals("choose", StringComparison.OrdinalIgnoreCase))
+        {
+            Console.WriteLine("Usage: choose <instanceID>");
+            return true;
+        }
+        if (commandParts[1].Equals("none", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!choice.AllowsNoSelection)
+            {
+                Console.WriteLine("This choice requires selecting a card.");
+                return true;
+            }
+            if (!game.SubmitPendingCardChoice(chooser, null))
+            {
+                Console.WriteLine("The no-card choice was rejected.");
+            }
+            return true;
+        }
+        if (!long.TryParse(commandParts[1], out long selectedInstanceID))
+        {
+            Console.WriteLine("Enter a valid selectable card ID.");
+            return true;
+        }
+        CardInstance? selectedCard = null;
+        foreach (CardInstance card in choice.SelectableCards)
+        {
+            if (card.GetInstanceID() == selectedInstanceID)
+            {
+                selectedCard = card;
+                break;
+            }
+        }
+        if (selectedCard == null)
+        {
+            Console.WriteLine("That card is not selectable for this choice.");
+            return true;
+        }
+        if (!game.SubmitPendingCardChoice(chooser, selectedCard))
+        {
+            Console.WriteLine("Card choice was rejected.");
+        }
+        return true;
+    }
+    private bool HandleBlockerDeclaration(GameInstance game, PlayerState attackerPlayer, PlayerState defender, PlayerState playerOne, PlayerState playerTwo)
+    {
+        PrintPlayerView(game, defender, playerOne, playerTwo);
+        Console.WriteLine($"{GetPlayerName(defender, playerOne, playerTwo)}: " + "type block <attackerID> <blockerID>, block-done, or quit.");
+        string? command = Console.ReadLine();
+        if (command == null || command.Equals("quit", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+        string[] commandParts = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (commandParts.Length == 1 && commandParts[0].Equals("block-done", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!game.FinishBlockerDeclaration())
+            {
+                Console.WriteLine("Blocker declaration cannot finish yet.");
+            }
+            return true;
+        }
+        if (commandParts.Length != 3 || !commandParts[0].Equals("block", StringComparison.OrdinalIgnoreCase))
+        {
+            Console.WriteLine("Usage: block <attackerID> <blockerID>");
+            return true;
+        }
+        if (!long.TryParse(commandParts[1], out long attackerID) || !long.TryParse(commandParts[2], out long blockerID))
+        {
+            Console.WriteLine("Both IDs must be valid instance IDs.");
+            return true;
+        }
+        CardInstance? attacker = FindCardControlledBy(game, attackerPlayer, attackerID);
+        CardInstance? blocker = FindCardControlledBy(game, defender, blockerID);
+        if (attacker == null || attacker.GetCardType() != CardType.Dino)
+        {
+            Console.WriteLine("That attacker ID is not an opposing dinosaur in play.");
+            return true;
+        }
+        if (blocker == null || blocker.GetCardType() != CardType.Dino)
+        {
+            Console.WriteLine("That blocker ID is not one of your dinosaurs in play.");
+            return true;
+        }
+        if (!game.DeclareBlocker(defender, attacker, blocker))
+        {
+            Console.WriteLine("That block was rejected.");
+        }
+        return true;
+    }
     private string GetPlayerName(PlayerState player, PlayerState playerOne, PlayerState playerTwo)
     {
         if (player == playerOne)
@@ -462,6 +958,15 @@ public sealed class GameEngine
         {
             Console.WriteLine($"  ID {card.GetInstanceID()} | {card.GetCardName()}");
         }
+        Console.WriteLine("Your Tarpits:");
+        if (viewingPlayer.Tarpits.Size() == 0)
+        {
+            Console.WriteLine("  (empty)");
+        }
+        foreach (CardInstance card in viewingPlayer.Tarpits.GetCards())
+        {
+            Console.WriteLine($"  ID {card.GetInstanceID()} | {card.GetCardName()}");
+        }
     }
 
     private bool TryParsePlayableBiome(string text, out BiomeType biome)
@@ -476,7 +981,37 @@ public sealed class GameEngine
         }
         return Biome.IsPlayableBiome(biome);
     }
-
+    private bool TryFindEntryTarget(GameInstance game, string[] commandParts, out CardInstance? target)
+    {
+        target = null;
+        if (commandParts.Length == 3)
+        {
+            return true;
+        }
+        if (!long.TryParse(commandParts[3], out long targetID))
+        {
+            Console.WriteLine("The target ID must be a valid instance ID.");
+            return false;
+        }
+        target = FindCardInPlayByID(game, targetID);
+        if (target == null)
+        {
+            Console.WriteLine("That target ID is not a card in play.");
+            return false;
+        }
+        return true;
+    }
+    private CardInstance? FindCardInPlayByID(GameInstance game, long instanceID)
+    {
+        foreach (CardInstance card in game.Board.CardsInPlay)
+        {
+            if (card.GetInstanceID() == instanceID)
+            {
+                return card;
+            }
+        }
+        return null;
+    }
     private CardInstance? FindCardControlledBy(GameInstance game, PlayerState player, long instanceID)
     {
         foreach (CardInstance card in game.Board.GetCardsControlledBy(player))

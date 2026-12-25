@@ -116,19 +116,18 @@ internal static partial class SmokeTests
 
         var hostless = SymbiosisDinosaur(52023);
         PutSymbiosisCardInHand(player, hostless);
-        Check(player.AddBiomass(2) && game.PlayCard(player, hostless, BiomeType.Tundra) &&
-            board.GetSymbiosisHost(hostless) == null,
-            "A Symbiosis dinosaur should be allowed to enter hostless when no target is supplied.");
+        Check(player.AddBiomass(2) && !game.PlayCard(player, hostless, BiomeType.Tundra) &&
+            player.Hand.Contains(hostless) && player.GetCurrentBiomass() == 2,
+            "A missing Symbiosis host should leave the dinosaur in hand and Biomass unchanged.");
 
         var rejected = SymbiosisDinosaur(52024);
         PutSymbiosisCardInHand(player, rejected);
         Check(board.AddCardToBoard(opponent, invalid, BiomeType.Tundra),
             "The invalid Symbiosis host should enter under the opposing controller.");
-        Check(player.AddBiomass(1), "The invalid Symbiosis play should receive a deliberately insufficient payment pool.");
         Check(!game.PlayCard(player, rejected, BiomeType.Tundra, invalid),
             "An invalid supplied host should reject play before removing the card or Biomass.");
         Check(player.Hand.Contains(rejected) && rejected.GetCurrentZoneName() == CardZones.Hand &&
-            player.GetCurrentBiomass() == 1,
+            player.GetCurrentBiomass() == 2,
             "An invalid supplied host should leave the card and Biomass unchanged.");
 
         var phenomenon = new CardInstance(

@@ -93,32 +93,33 @@ internal static partial class SmokeTests
     {
         var sizeThreeGame = SwallowGame(out var player, out var opponent, out var source, out var sizeThree,
             targetSize: 3);
-        Check(sizeThreeGame.PlayCard(player, source, BiomeType.Tundra, sizeThree) &&
-            source.IsInPlay() && sizeThree.IsInPlay(),
-            "A Size 3 target should survive Swallow Whole.");
+        Check(!sizeThreeGame.PlayCard(player, source, BiomeType.Tundra, sizeThree) &&
+            player.Hand.Contains(source) && player.GetCurrentBiomass() == 10 && sizeThree.IsInPlay(),
+            "A Size 3 target should reject the Swallow Whole play before payment.");
 
         var biomeGame = SwallowGame(out player, out opponent, out source, out var otherBiome,
             targetBiome: BiomeType.Wetlands);
-        Check(biomeGame.PlayCard(player, source, BiomeType.Tundra, otherBiome) &&
-            source.IsInPlay() && otherBiome.IsInPlay(),
-            "A target in another biome should not be swallowed.");
+        Check(!biomeGame.PlayCard(player, source, BiomeType.Tundra, otherBiome) &&
+            player.Hand.Contains(source) && player.GetCurrentBiomass() == 10 && otherBiome.IsInPlay(),
+            "A target outside the chosen entry biome should reject the Swallow Whole play before payment.");
 
         var friendlyGame = NewStartedGame(out player, out opponent);
         AdvanceToMain(friendlyGame);
         source = SwallowCard(50202);
         var friendlyTarget = SizedDinosaur(50203, 2);
-        Check(player.Hand.Push(source) && player.AddBiomass(10) &&
+        Check(source.SendToHand() && player.Hand.Push(source) && player.AddBiomass(10) &&
             GameBoard(friendlyGame).AddCardToBoard(player, friendlyTarget, BiomeType.Tundra) &&
-            friendlyGame.PlayCard(player, source, BiomeType.Tundra, friendlyTarget) &&
-            source.IsInPlay() && friendlyTarget.IsInPlay(),
-            "A same-controller target should not be swallowed.");
+            !friendlyGame.PlayCard(player, source, BiomeType.Tundra, friendlyTarget) &&
+            player.Hand.Contains(source) && player.GetCurrentBiomass() == 10 && friendlyTarget.IsInPlay(),
+            "A friendly target should reject the Swallow Whole play before payment.");
     }
 
     private static void SwallowWholeMissingAndSelfTargetSmoke()
     {
         var game = SwallowGame(out var player, out var opponent, out var source, out var target);
-        Check(game.PlayCard(player, source, BiomeType.Tundra) && source.IsInPlay() && target.IsInPlay(),
-            "A missing target should leave the Swallow Whole dinosaur in play and change nothing else.");
+        Check(!game.PlayCard(player, source, BiomeType.Tundra) && player.Hand.Contains(source) &&
+            player.GetCurrentBiomass() == 10 && target.IsInPlay(),
+            "A missing Swallow Whole target should leave the dinosaur in hand and Biomass unchanged.");
 
         var board = new BoardState();
         player = new PlayerState(new Deck());
@@ -131,16 +132,19 @@ internal static partial class SmokeTests
     private static void SwallowWholeInvalidTargetSmoke()
     {
         var game = SwallowGame(out var player, out var opponent, out var source, out var target,
-            targetSize: 3);
-        Check(game.PlayCard(player, source, BiomeType.Tundra, target) &&
-            source.IsInPlay() && target.IsInPlay(),
-            "An invalid target should not prevent the Swallow Whole source from entering play.");
-
+            targetKeywords: new List<KeywordType> { Keywords.Camo });
         var outsideTarget = SizedDinosaur(50205, 2);
         Check(outsideTarget.SendToTarpits() &&
-            !GameBoard(game).ResolveSwallowWhole(source, outsideTarget) &&
+            !game.PlayCard(player, source, BiomeType.Tundra, outsideTarget) &&
+            player.Hand.Contains(source) && player.GetCurrentBiomass() == 10 &&
             outsideTarget.IsInTarpits(),
-            "A target that is no longer in play should not be removed again.");
+            "An off-board target should reject the Swallow Whole play before payment.");
+        Check(!game.PlayCard(player, source, BiomeType.Tundra, target) &&
+            player.Hand.Contains(source) && player.GetCurrentBiomass() == 10 && target.IsInPlay(),
+            "An active Camo target should reject the Swallow Whole play before payment.");
+        Check(source.AddKeyword(Keywords.KeenEyes.Name, 1) && game.PlayCard(player, source, BiomeType.Tundra, target) &&
+            opponent.Tarpits.Contains(target) && player.GetCurrentBiomass() == 8,
+            "Keen Eyes should permit a valid Swallow Whole play against an active Camo target.");
     }
 
     private static void SwallowWholeDecomposeSmoke()

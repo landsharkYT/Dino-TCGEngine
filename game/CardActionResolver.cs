@@ -36,7 +36,7 @@ public class CardActionResolver
         {
             return false;
         }
-        if (card.HasKeyword(Keywords.Symbiosis.Name) && target != null && !_game.Board.CanChooseSymbiosisHost(player, card, target, biome))
+        if (!IsValidEntryTarget(player, card, biome, target))
         {
             return false;
         }
@@ -91,7 +91,7 @@ public class CardActionResolver
         {
             return false;
         }
-        if (card.HasKeyword(Keywords.Symbiosis.Name) && target != null && !_game.Board.CanChooseSymbiosisHost(player, card, target, biome))
+        if (!IsValidEntryTarget(player, card, biome, target))
         {
             return false;
         }
@@ -126,7 +126,7 @@ public class CardActionResolver
     }
 
 
-    public bool PlayUnearthed(PlayerState player, CardInstance card, BiomeType biome)
+    public bool PlayUnearthed(PlayerState player, CardInstance card, BiomeType biome, CardInstance? target = null)
     {
         if (_game.GetCurrentGameStatus != GameInstance.GameStatus.active)
         {
@@ -160,6 +160,10 @@ public class CardActionResolver
         {
             return false;
         }
+        if (!IsValidEntryTarget(player, card, biome, target))
+        {
+            return false;
+        }
         int cost = card.GetUnearthedPlayCost();
         if (cost < 0)
         {
@@ -185,6 +189,7 @@ public class CardActionResolver
         {
             return false;
         }
+        ResolveCardEntryEffects(player, removedCard, target, _game.GetTurnCount);
         _game.CheckWinCondition();
         return true;
     }
@@ -260,7 +265,53 @@ public class CardActionResolver
         }
         return player.AddCardToBiomass(card);
     }
-
+    public bool DiscardCard(PlayerState player, CardInstance card)
+    {
+        if (_game.GetCurrentGameStatus != GameInstance.GameStatus.active)
+        {
+            return false;
+        }
+        if (_game.HasPendingEffects())
+        {
+            return false;
+        }
+        if (_game.GetCurrentPhase != GameInstance.GamePhases.Cleanup)
+        {
+            return false;
+        }
+        if (player == null || card == null)
+        {
+            return false;
+        }
+        if (_game.GetActivePlayer() != player)
+        {
+            return false;
+        }
+        if (player.Hand.Size() <= 9)
+        {
+            return false;
+        }
+        if (!player.Hand.Contains(card) || card.GetCurrentZoneName() != CardZones.Hand)
+        {
+            return false;
+        }
+        if (!player.Hand.Remove(card))
+        {
+            return false;
+        }
+        if (!card.SendToTarpits())
+        {
+            player.Hand.Push(card);
+            return false;
+        }
+        if (!player.AddCardToTarpits(card))
+        {
+            card.SendToHand();
+            player.Hand.Push(card);
+            return false;
+        }
+        return true;
+    }
     public bool TapBiomassCard(PlayerState player, CardInstance card, bool usePhenomenonBiomassBonus = false)
     {
         if (_game.GetCurrentGameStatus != GameInstance.GameStatus.active)
@@ -295,7 +346,43 @@ public class CardActionResolver
         }
         return player.TapBiomassCard(card, usePhenomenonBiomassBonus);
     }
-
+    private bool IsValidEntryTarget(PlayerState player, CardInstance card, BiomeType entryBiome, CardInstance? target)
+    {
+        bool hasSymbiosis = card.HasKeyword(Keywords.Symbiosis.Name);
+        bool hasSwallowWhole = card.HasKeyword(Keywords.SwallowWhole.Name);
+        bool hasIntimidate = card.HasKeyword(Keywords.Intimidate.Name);
+        bool requiresOpponentTarget = hasSwallowWhole || hasIntimidate;
+        if (!hasSymbiosis && !requiresOpponentTarget)
+        {
+            return target == null;
+        }
+        if (target == null || card.GetCardType() != CardType.Dino || target.GetCardType() != CardType.Dino || !_game.Board.IsCardInPlay(target))
+        {
+            return false;
+        }
+        if (hasSymbiosis)
+        {
+            return !requiresOpponentTarget && _game.Board.CanChooseSymbiosisHost(player, card, target, entryBiome);
+        }
+        PlayerState? targetController = _game.Board.GetController(target);
+        if (targetController == null || targetController == player || target.GetCurrentBiome() != entryBiome)
+        {
+            return false;
+        }
+        if (target.IsCamoActive() && !card.HasKeyword(Keywords.KeenEyes.Name))
+        {
+            return false;
+        }
+        if (hasSwallowWhole && target.GetCurrentSize() > 2)
+        {
+            return false;
+        }
+        if (hasIntimidate && target.GetCurrentSize() >= card.GetCurrentSize())
+        {
+            return false;
+        }
+        return true;
+    }
     private bool CanPlayCardNow(PlayerState player, CardInstance card)
     {
         if (player == null || card == null)
