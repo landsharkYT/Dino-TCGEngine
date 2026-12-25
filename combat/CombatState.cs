@@ -23,6 +23,7 @@ public class CombatState
     public Dictionary<CardInstance, CardInstance> HunterTargets { get;} = new Dictionary<CardInstance, CardInstance>();
     public HashSet<CardInstance> PunctureAttackers {get; } = new HashSet<CardInstance>();
     public Dictionary<CardInstance, BiomeType> CombatBiomes { get;} = new Dictionary<CardInstance, BiomeType>();
+    private readonly HashSet<CardInstance> _removedFromCombat = new HashSet<CardInstance>();
 
     public CombatState()
     {
@@ -37,6 +38,7 @@ public class CombatState
         LockedDamageAssignments.Clear();
         HunterTargets.Clear();
         PunctureAttackers.Clear();
+        _removedFromCombat.Clear();
     }
 
     public void BeginDamageStep()
@@ -64,11 +66,31 @@ public class CombatState
         LockedDamageAssignments.Clear();
         HunterTargets.Clear();
         PunctureAttackers.Clear();
+        _removedFromCombat.Clear();
     }
 
     public void BeginBlockerDeclaration()
     {
         Step = GameInstance.CombatStep.DeclareBlockers;
+    }
+
+    public bool MarkRemovedFromCombat(CardInstance card)
+    {
+        if (card == null)
+        {
+            return false;
+        }
+        _removedFromCombat.Add(card);
+        return true;
+    }
+
+    public bool IsRemovedFromCombat(CardInstance? card)
+    {
+        if (card == null)
+        {
+            return false;
+        }
+        return _removedFromCombat.Contains(card);
     }
 
 }

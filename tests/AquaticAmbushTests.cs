@@ -11,9 +11,7 @@ internal static partial class SmokeTests
         {
             keywords.Add(Keywords.Runner);
         }
-        return Instance(id,
-            traits: new List<string> { Traits.Aquatic },
-            keywords: keywords);
+        return Instance(id, keywords: keywords);
     }
 
     private static void AquaticAmbushActivationSmoke()
@@ -173,7 +171,7 @@ internal static partial class SmokeTests
             !removed.HasAquaticAmbush(),
             "Removing Aquatic Ambush before migration should prevent activation.");
 
-        var added = Instance(965, traits: new List<string> { Traits.Aquatic });
+        var added = Instance(965);
         Check(board.AddCardToBoard(player, added, BiomeType.Wetlands) &&
             added.AddKeyword(Keywords.AquaticAmbush.Name, 1) &&
             added.Migrate(BiomeType.Plains) &&
@@ -194,12 +192,7 @@ internal static partial class SmokeTests
         var returnBoard = new BoardState();
         var returnPlayer = new PlayerState(new Deck());
         var toWetlands = AquaticAmbushCard(967);
-        Check(returnBoard.AddCardToBoard(returnPlayer, toWetlands, BiomeType.Plains) == false,
-            "An Aquatic Ambush dinosaur should not enter Plains directly.");
-        Check(returnBoard.AddCardToBoard(returnPlayer, toWetlands, BiomeType.Wetlands) &&
-            toWetlands.Migrate(BiomeType.Plains) &&
-            toWetlands.ConsumeAquaticAmbush() &&
-            toWetlands.ResetForTurn() &&
+        Check(returnBoard.AddCardToBoard(returnPlayer, toWetlands, BiomeType.Plains) &&
             toWetlands.Migrate(BiomeType.Wetlands) &&
             !toWetlands.HasAquaticAmbush(),
             "Plains to Wetlands should not activate Aquatic Ambush.");

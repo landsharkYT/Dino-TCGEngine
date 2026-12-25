@@ -289,7 +289,7 @@ public sealed class DesperateMigrationTests
     }
 
     [Fact]
-    public void AlreadyMigratedDinosaurCannotMigrateAgainThroughTheInstantThisTurn()
+    public void EffectGrantedMigrationIgnoresNormalMigrationLimit()
     {
         Scenario scenario = ReadyScenario();
         CardInstance dinosaur = AddDinosaur(scenario, 193120, BiomeType.Wetlands);
@@ -306,7 +306,7 @@ public sealed class DesperateMigrationTests
 
         Resolve(scenario);
 
-        Assert.Equal(BiomeType.Tundra, dinosaur.GetCurrentBiome());
+        Assert.Equal(BiomeType.Wetlands, dinosaur.GetCurrentBiome());
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
     }
 

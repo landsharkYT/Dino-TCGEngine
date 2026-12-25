@@ -15,6 +15,18 @@ public class CombatResolver
         {
             return false;
         }
+        if (IsIceAgeCombatRestricted(attacker))
+        {
+            return false;
+        }
+        if (_board.IsBeached(attacker))
+        {
+            return false;
+        }
+        if (IsMonsoonActive() && attacker.HasTrait(Traits.Flying) && !attacker.HasTrait(Traits.Endotherm))
+        {
+            return false;
+        }
         if (!attacker.CanActOnTurn(currentTurn))
         {
             return false;
@@ -54,27 +66,31 @@ public class CombatResolver
 
     public bool CanBlock(CardInstance blocker, CardInstance attacker, PlayerState? activePlayer, int currentTurn)
     {
-        if(activePlayer == null)
+        if (blocker == null || attacker == null || activePlayer == null)
         {
             return false;
         }
-        if(!blocker.CanBlockOnTurn(currentTurn))
+        if (IsIceAgeCombatRestricted(blocker) || IsIceAgeCombatRestricted(attacker))
         {
             return false;
         }
-        if(!CanPassBasicBlockingChecks(blocker, attacker, activePlayer))
+        if (!blocker.CanBlockOnTurn(currentTurn))
         {
             return false;
         }
-        if(!CanPassFlyingRestriction(blocker, attacker))
+        if (!CanPassBasicBlockingChecks(blocker, attacker, activePlayer))
         {
             return false;
         }
-        if(!CanPassAquaticRestriction(blocker, attacker))
+        if (!CanPassFlyingRestriction(blocker, attacker))
         {
             return false;
         }
-        if(!CanPassApexRestriction(blocker, attacker))
+        if (!CanPassAquaticRestriction(blocker, attacker))
+        {
+            return false;
+        }
+        if (!CanPassApexRestriction(blocker, attacker))
         {
             return false;
         }
@@ -102,7 +118,7 @@ public class CombatResolver
         {
             return false;
         }
-        if(blocker.GetCurrentBiome() != attacker.GetCurrentBiome())
+        if (GetCombatBiome(blocker) != GetCombatBiome(attacker))
         {
             return false;
         }
@@ -111,6 +127,10 @@ public class CombatResolver
     
     private bool CanPassFlyingRestriction(CardInstance blocker, CardInstance attacker)
     {
+        if (_board.IsBeached(blocker) && attacker.HasTrait(Traits.Flying))
+        {
+            return false;
+        }
         if (!attacker.HasTrait(Traits.Flying))
         {
             return true;
@@ -128,7 +148,7 @@ public class CombatResolver
 
     private bool CanPassAquaticRestriction(CardInstance blocker, CardInstance attacker)
     {
-        BiomeType attackerBiome = attacker.GetCurrentBiome();
+        BiomeType attackerBiome = GetCombatBiome(attacker);
         BiomeEnvironment attackerEnvironment = _board.GetBiomeEnvironment(attackerBiome);
         if(!attackerEnvironment.AppliesAquaticCombatRestrictions)
         {
@@ -159,6 +179,59 @@ public class CombatResolver
     private bool IsInPlay(CardInstance card)
     {
         return _board.IsCardInPlay(card);
+    }
+
+    private bool IsActiveBlockerForAttacker(CardInstance blocker, CardInstance attacker, CombatState combatState)
+    {
+        if (combatState.IsRemovedFromCombat(blocker))
+        {
+            return false;
+        }
+        if (!IsInPlay(blocker))
+        {
+            return false;
+        }
+        if (combatState.CombatBiomes.TryGetValue(blocker, out BiomeType declaredBiome) &&
+            blocker.GetCurrentBiome() != declaredBiome)
+        {
+            return false;
+        }
+        if (GetCombatBiome(blocker) != GetCombatBiome(attacker))
+        {
+            return false;
+        }
+        if (_board.IsBeached(blocker) && attacker.HasTrait(Traits.Flying))
+        {
+            return false;
+        }
+        return true;
+    }
+
+    public void UpdateBeachedCombatRemoval(CombatState combatState)
+    {
+        ArgumentNullException.ThrowIfNull(combatState);
+        foreach (CardInstance attacker in combatState.Attackers)
+        {
+            if (_board.IsBeached(attacker))
+            {
+                combatState.MarkRemovedFromCombat(attacker);
+            }
+            if (!attacker.HasTrait(Traits.Flying))
+            {
+                continue;
+            }
+            if (!combatState.Blockers.TryGetValue(attacker, out List<CardInstance>? blockers))
+            {
+                continue;
+            }
+            foreach (CardInstance blocker in blockers)
+            {
+                if (_board.IsBeached(blocker))
+                {
+                    combatState.MarkRemovedFromCombat(blocker);
+                }
+            }
+        }
     }
 
     public bool DeclareAttackers(PlayerState player, List<CardInstance> selectedAttackers, PlayerState? activePlayer, CombatState combatState, int currentTurn, Dictionary<CardInstance, CardInstance>? devestateTargets = null, Dictionary<CardInstance, CardInstance>? grapplerTargets = null, Dictionary<CardInstance, CardInstance>? hunterTargets = null)
@@ -603,6 +676,7 @@ public class CombatResolver
         {
             return;
         }
+        
         foreach(CombatDamageAssignment assignment in assignments)
         {
             if(!IsInPlay(assignment.Source) || !IsInPlay(assignment.Target))
@@ -611,6 +685,14 @@ public class CombatResolver
             }
             int damage = GetDoubleStrikeHitDamage(assignment.TotalDamage, HasDoubleStrike(assignment.Source), true);
             if(damage <= 0)
+            {
+                continue;
+            }
+            if (assignment.Source != attacker && !IsActiveBlockerForAttacker(assignment.Source, attacker, combatState))
+            {
+                continue;
+            }
+            if (assignment.Target != attacker && !IsActiveBlockerForAttacker(assignment.Target, attacker, combatState))
             {
                 continue;
             }
@@ -642,9 +724,10 @@ public class CombatResolver
         ArgumentNullException.ThrowIfNull(defender);
         ArgumentNullException.ThrowIfNull(combatState);
         List<(CardInstance source, CardInstance target, int damage)> pendingDamage = new List<(CardInstance source, CardInstance target, int damage)>();
+        UpdateBeachedCombatRemoval(combatState);
         foreach (CardInstance attacker in combatState.Attackers)
         {
-            if(!IsInPlay(attacker))
+            if(!IsInPlay(attacker) || _board.IsBeached(attacker) || combatState.IsRemovedFromCombat(attacker))
             {
                 continue;
             }
@@ -656,7 +739,7 @@ public class CombatResolver
             {
                 continue;
             }
-            List<CardInstance> activeBlockers = assignedBlockers.Where(blocker => IsInPlay(blocker) && blocker.GetCurrentBiome() == attacker.GetCurrentBiome()).ToList();
+            List<CardInstance> activeBlockers = assignedBlockers.Where(blocker => IsActiveBlockerForAttacker(blocker, attacker, combatState)).ToList();
             if (secondHit && !CanDealSecondHit(attacker, activeBlockers))
             {
                 continue;
@@ -731,5 +814,47 @@ public class CombatResolver
         return true;
     }
 
+    private bool IsPhenomenonActive(string abilityKey)
+    {
+        CardInstance phenomenon = _board.CurrentPhenomenon;
+        if (!_board.IsCurrentPhenomenon(phenomenon))
+        {
+            return false;
+        }
+        foreach (string currentAbilityKey in phenomenon.GetCurrentAbilityKeys())
+        {
+            if (string.Equals(currentAbilityKey, abilityKey, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+    private bool IsMonsoonActive()
+    {
+        return IsPhenomenonActive(BuiltInPhenomenonEffectRegistry.MonsoonAbilityKey);
+    }
+
+    private bool IsIceAgeCombatRestricted(CardInstance dinosaur)
+    {
+        if (!IsPhenomenonActive(BuiltInPhenomenonEffectRegistry.IceAgeAbilityKey))
+        {
+            return false;
+        }
+        if (!dinosaur.HasTrait(Traits.Aquatic))
+        {
+            return false;
+        }
+        return !dinosaur.HasTrait(Traits.Endotherm);
+    }
+
+    private BiomeType GetCombatBiome(CardInstance dinosaur)
+    {
+        if (IsMonsoonActive() && dinosaur.HasTrait(Traits.Aquatic))
+        {
+            return BiomeType.Wetlands;
+        }
+        return dinosaur.GetCurrentBiome();
+    }
 
 }

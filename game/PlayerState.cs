@@ -11,6 +11,7 @@ public class PlayerState
     private int _health = 40;
     private bool _placedBiomassThisTurn = false;
     private CardInstance? _biomassCardPlacedThisTurn;
+    private bool _phenomenonBiomassBonusUsedThisTurn = false;
     private readonly object _stateLock = new object();
     public bool SetHealth(int newHealth)
     {
@@ -122,14 +123,19 @@ public class PlayerState
     {
         lock (_stateLock)
         {
-            if(amount < 0)
-            {
-                return false;
-            }
-            _currBiomass += amount;
-            return true;
+            return AddBiomassInternal(amount);
         }
 
+    }
+
+    private bool AddBiomassInternal(int amount)
+    {
+        if (amount < 0)
+        {
+            return false;
+        }
+        _currBiomass += amount;
+        return true;
     }
 
     public bool SpendBiomass(int amount)
@@ -154,6 +160,7 @@ public class PlayerState
     {
         _placedBiomassThisTurn = false;
         _biomassCardPlacedThisTurn = null;
+        _phenomenonBiomassBonusUsedThisTurn = false;
         _currBiomass = 0;
         return true;
     }
@@ -193,32 +200,49 @@ public class PlayerState
 
     public bool TapBiomassCard(CardInstance card)
     {
-        if(card == null)
+        return TapBiomassCard(card, usePhenomenonBiomassBonus: false);
+    }
+
+    internal bool TapBiomassCard(CardInstance card, bool usePhenomenonBiomassBonus)
+    {
+        lock (_stateLock)
         {
-            return false;
+            if (card == null)
+            {
+                return false;
+            }
+            if (usePhenomenonBiomassBonus && _phenomenonBiomassBonusUsedThisTurn)
+            {
+                return false;
+            }
+            if (!Biomass.Contains(card) || !card.IsInBiomass() || card.IsTapped())
+            {
+                return false;
+            }
+            int production = card.GetBiomassProduction();
+            if (production <= 0)
+            {
+                return false;
+            }
+            if (usePhenomenonBiomassBonus)
+            {
+                production += 1;
+            }
+            if (!card.TapCard())
+            {
+                return false;
+            }
+            if (!AddBiomassInternal(production))
+            {
+                card.UntapCard();
+                return false;
+            }
+            if (usePhenomenonBiomassBonus)
+            {
+                _phenomenonBiomassBonusUsedThisTurn = true;
+            }
+            return true;
         }
-        if (!Biomass.Contains(card))
-        {
-            return false;
-        }
-        if (!card.IsInBiomass())
-        {
-            return false;
-        }
-        if (card.IsTapped())
-        {
-            return false;
-        }
-        int production = card.GetBiomassProduction();
-        if(production <= 0)
-        {
-            return false;
-        }
-        if (!card.TapCard())
-        {
-            return false;
-        }
-        return AddBiomass(production);
     }
 
     public bool CanPlayFromBiomass(CardInstance card)

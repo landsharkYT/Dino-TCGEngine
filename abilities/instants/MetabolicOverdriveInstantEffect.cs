@@ -1,12 +1,6 @@
 public sealed class MetabolicOverdriveInstantEffect : TargetedInstantEffect
 {
-    public MetabolicOverdriveInstantEffect(
-        CardInstance instantCard,
-        PlayerState controller,
-        CardInstance target)
-        : base(instantCard, controller, target)
-    {
-    }
+    public MetabolicOverdriveInstantEffect(CardInstance instantCard, PlayerState controller, CardInstance target) : base(instantCard, controller, target){}
 
     protected override bool IsTargetLegal(GameInstance game, CardInstance target)
     {

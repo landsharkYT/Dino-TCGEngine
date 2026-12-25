@@ -46,7 +46,7 @@ public sealed class DesperateMigrationInstantEffect : InstantEffect
             }
             // MigrateCard applies the existing adjacency and once-per-turn rules.
             // If a response made this move unavailable, this choice has no effect.
-            game.Board.MigrateCard(choice.Dinosaur, choice.DestinationBiome);
+            game.Board.MigrateCardByEffect(choice.Dinosaur, choice.DestinationBiome);
         }
         return true;
     }

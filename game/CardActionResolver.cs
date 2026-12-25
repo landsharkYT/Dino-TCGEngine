@@ -215,13 +215,21 @@ public class CardActionResolver
         {
             return false;
         }
-        if (!player.SpendBiomass(1))
+        if (_game.Board.IsBeached(card))
+        {
+            return false;
+        }
+        bool freeMigration = AdaptationPassiveEffects.HasFreeMigrationOncePerTurn(card);
+        if (!freeMigration && !player.SpendBiomass(1))
         {
             return false;
         }
         if (!_game.Board.MigrateCard(card, destination))
         {
-            player.AddBiomass(1);
+            if (!freeMigration)
+            {
+                player.AddBiomass(1);
+            }
             return false;
         }
         _game.CheckWinCondition();
@@ -251,6 +259,41 @@ public class CardActionResolver
             return false;
         }
         return player.AddCardToBiomass(card);
+    }
+
+    public bool TapBiomassCard(PlayerState player, CardInstance card, bool usePhenomenonBiomassBonus = false)
+    {
+        if (_game.GetCurrentGameStatus != GameInstance.GameStatus.active)
+        {
+            return false;
+        }
+        if (player == null || card == null)
+        {
+            return false;
+        }
+        if (_game.IsResponseWindowOpen())
+        {
+            if (_game.GetPriorityPlayer() != player)
+            {
+                return false;
+            }
+        }
+        else
+        {
+            if (_game.GetCurrentPhase != GameInstance.GamePhases.Main)
+            {
+                return false;
+            }
+            if (_game.GetActivePlayer() != player)
+            {
+                return false;
+            }
+        }
+        if (usePhenomenonBiomassBonus && !_game.Board.CanUsePhenomenonBiomassBonus(player))
+        {
+            return false;
+        }
+        return player.TapBiomassCard(card, usePhenomenonBiomassBonus);
     }
 
     private bool CanPlayCardNow(PlayerState player, CardInstance card)

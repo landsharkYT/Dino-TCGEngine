@@ -27,7 +27,7 @@ public sealed class EvasiveManeuverInstantEffect : TargetedInstantEffect
     protected override bool ResolveAgainstTarget(GameInstance game, CardInstance target)
     {
         // The Instant should resolve even if a migration restriction prevents the move.
-        game.Board.MigrateCard(target, DestinationBiome);
+        game.Board.MigrateCardByEffect(target, DestinationBiome);
         return true;
     }
 }

@@ -2,7 +2,8 @@ public enum TemporaryStat
 {
     Attack,
     Defense,
-    Size
+    Size,
+    MaxHealth
 }
 
 public enum TemporaryStatModifierDuration

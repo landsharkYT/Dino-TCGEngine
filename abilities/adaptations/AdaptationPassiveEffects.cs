@@ -36,6 +36,37 @@ public static class AdaptationPassiveEffects
         return totalBonus;
     }
 
+    public static int GetMaxHealthBonus(CardInstance host)
+    {
+        if (host == null)
+        {
+            return 0;
+        }
+        int totalBonus = 0;
+        foreach (CardInstance adaptation in host.GetAttachedCards())
+        {
+            if (adaptation.GetCardType() != CardType.Adaptation)
+            {
+                continue;
+            }
+            foreach (string abilityKey in adaptation.GetCurrentAbilityKeys())
+            {
+                if (!TryGetPassiveEffect(
+                        abilityKey,
+                        out AdaptationPassiveDefinition? definition))
+                {
+                    continue;
+                }
+                if (definition == null)
+                {
+                    continue;
+                }
+                totalBonus += definition.MaxHealthBonus;
+            }
+        }
+        return totalBonus;
+    }
+
     public static int GetGrantedKeywordLevel(CardInstance host, string keyword)
     {
         if (host == null || string.IsNullOrWhiteSpace(keyword))
@@ -108,5 +139,38 @@ public static class AdaptationPassiveEffects
     private static bool TryGetPassiveEffect(string abilityKey, out AdaptationPassiveDefinition? definition)
     {
         return BuiltInAdaptationEffectRegistry.TryGetPassiveEffect(abilityKey, out definition);
+    }
+
+    public static bool HasFreeMigrationOncePerTurn(CardInstance host)
+    {
+        if (host == null)
+        {
+            return false;
+        }
+        foreach (CardInstance adaptation in host.GetAttachedCards())
+        {
+            if (adaptation.GetCardType() != CardType.Adaptation)
+            {
+                continue;
+            }
+            foreach (string abilityKey in adaptation.GetCurrentAbilityKeys())
+            {
+                if (!TryGetPassiveEffect(
+                    abilityKey,
+                    out AdaptationPassiveDefinition? definition))
+                {
+                    continue;
+                }
+                if (definition == null)
+                {
+                    continue;
+                }
+                if (definition.GrantsFreeMigrationOncePerTurn)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }

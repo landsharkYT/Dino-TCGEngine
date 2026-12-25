@@ -21,6 +21,8 @@ public class GameInstance
     private readonly CardAbilityEffectFactory _cardAbilityEffectFactory;
     private int _toxicSporesEffectsPending;
     private readonly object _stateLock = new object();
+    private readonly HashSet<PlayerState> _openingPlayersPending = new HashSet<PlayerState>();
+    private readonly HashSet<PlayerState> _playersAwaitingBottomCard = new HashSet<PlayerState>();
     public enum GamePhases
     {
         Untap, Upkeep, Draw, Main, Combat, End, Cleanup
@@ -28,7 +30,7 @@ public class GameInstance
 
     public enum GameStatus
     {
-        setup, active, won, draw, lost
+        setup, mulligan, active, won, draw, lost
     }
 
     public enum CombatStep
@@ -152,8 +154,13 @@ public class GameInstance
         {
             return false;
         }
-        _status = GameStatus.active;
-        _turnCount = 1;
+        _openingPlayersPending.Clear();
+        _openingPlayersPending.Add(_player1);
+        _openingPlayersPending.Add(_player2);
+        _playersAwaitingBottomCard.Clear();
+
+        _status = GameStatus.mulligan;
+        _turnCount = 0;
         return true;
     }
 
@@ -163,6 +170,154 @@ public class GameInstance
         {
             return StartGameInternal();
         }
+    }
+
+    public bool KeepOpeningHand(PlayerState player)
+    {
+        lock (_stateLock)
+        {
+            if (_status != GameStatus.mulligan || player == null)
+            {
+                return false;
+            }
+
+            if (player != _player1 && player != _player2)
+            {
+                return false;
+            }
+
+            if (!_openingPlayersPending.Contains(player))
+            {
+                return false;
+            }
+
+            if (_playersAwaitingBottomCard.Contains(player))
+            {
+                return false;
+            }
+            _openingPlayersPending.Remove(player);
+            return FinishOpeningMulliganIfReady();
+        }
+    }
+
+    public bool RedrawOpeningHand(PlayerState player)
+    {
+        lock (_stateLock)
+        {
+            if (_status != GameStatus.mulligan || player == null)
+            {
+                return false;
+            }
+            if (player != _player1 && player != _player2)
+            {
+                return false;
+            }
+            if (!_openingPlayersPending.Contains(player))
+            {
+                return false;
+            }
+            if (_playersAwaitingBottomCard.Contains(player))
+            {
+                return false;
+            }
+            IReadOnlyList<CardInstance> openingHand = player.Hand.GetCards();
+            if (openingHand.Count != 7)
+            {
+                return false;
+            }
+            foreach (CardInstance card in openingHand)
+            {
+                if (card.GetCurrentZoneName() != CardZones.Hand || card.IsHatchling())
+                {
+                    return false;
+                }
+            }
+            foreach (CardInstance card in openingHand)
+            {
+                if (!player.Hand.Remove(card))
+                {
+                    return false;
+                }
+                if (!card.SendToDeckFromHand())
+                {
+                    player.Hand.Push(card);
+                    return false;
+                }
+                if (!player.Deck.Push(card))
+                {
+                    card.SendToHand();
+                    player.Hand.Push(card);
+                    return false;
+                }
+            }
+            if (!player.Deck.Shuffle(_random))
+            {
+                return false;
+            }
+            if (!player.DrawCards(7))
+            {
+                return false;
+            }
+            _playersAwaitingBottomCard.Add(player);
+            return true;
+        }
+    }
+
+    public bool PutOpeningCardOnBottom(PlayerState player, CardInstance card)
+    {
+        lock (_stateLock)
+        {
+            if (_status != GameStatus.mulligan || player == null || card == null)
+            {
+                return false;
+            }
+            if (!_openingPlayersPending.Contains(player))
+            {
+                return false;
+            }
+            if (!_playersAwaitingBottomCard.Contains(player))
+            {
+                return false;
+            }
+            if (!player.Hand.Contains(card) || card.GetCurrentZoneName() != CardZones.Hand)
+            {
+                return false;
+            }
+            if (!player.Hand.Remove(card))
+            {
+                return false;
+            }
+            if (!card.SendToDeckFromHand())
+            {
+                player.Hand.Push(card);
+                return false;
+            }
+            if (!player.Deck.PushToBottom(card))
+            {
+                card.SendToHand();
+                player.Hand.Push(card);
+                return false;
+            }
+            _playersAwaitingBottomCard.Remove(player);
+            _openingPlayersPending.Remove(player);
+            return FinishOpeningMulliganIfReady();
+        }
+    }
+
+    private bool FinishOpeningMulliganIfReady()
+    {
+        if (_openingPlayersPending.Count > 0)
+        {
+            return true;
+        }
+        if (_playersAwaitingBottomCard.Count > 0)
+        {
+            return false;
+        }
+        _status = GameStatus.active;
+        _turnCount = 1;
+        _currentPhase = GamePhases.Untap;
+        return true;
     }
     private bool DrawCard()
     {
@@ -218,6 +373,68 @@ public class GameInstance
         }
     }
 
+    private bool QueueBeachedUpkeepEffects(PlayerState player)
+    {
+        List<CardInstance> beachedDinosaurs = new List<CardInstance>();
+        foreach (CardInstance dinosaur in _board.GetCardsControlledBy(player))
+        {
+            if (_board.IsBeached(dinosaur))
+            {
+                beachedDinosaurs.Add(dinosaur);
+            }
+        }
+        if (beachedDinosaurs.Count == 0)
+        {
+            return true;
+        }
+        if (beachedDinosaurs.Count == 1)
+        {
+            BeachedUpkeepEffect effect = new BeachedUpkeepEffect(beachedDinosaurs[0], player);
+            return AddPendingEffect(effect, player);
+        }
+        BeachedUpkeepOrderEffect orderEffect = new BeachedUpkeepOrderEffect(beachedDinosaurs, player);
+        return AddPendingEffect(orderEffect, player);
+    }
+
+    private bool QueueAdaptationUpkeepEffects(PlayerState player)
+    {
+        foreach (CardInstance host in _board.GetCardsControlledBy(player))
+        {
+            if (host.GetCardType() != CardType.Dino || !host.IsInPlay())
+            {
+                continue;
+            }
+            foreach (CardInstance adaptation in host.GetAttachedCards())
+            {
+                if (adaptation.GetCardType() != CardType.Adaptation)
+                {
+                    continue;
+                }
+                HashSet<string> handledAbilityKeys =  new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (string abilityKey in adaptation.GetCurrentAbilityKeys())
+                {
+                    if (!handledAbilityKeys.Add(abilityKey))
+                    {
+                        continue;
+                    }
+                    if (!BuiltInAdaptationEffectRegistry.TryCreateUpkeepEffect(abilityKey, adaptation, host, player, out PendingEffect? effect))
+                    {
+                        continue;
+                    }
+                    if (effect == null)
+                    {
+                        return false;
+                    }
+                    if (!AddPendingEffect(effect, player))
+                    {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
     private bool AdvancePhaseInternal()
     {
         if(_status != GameStatus.active)
@@ -238,6 +455,18 @@ public class GameInstance
                 _board.ResolveUntap(_activePlayer);
                 _activePlayer.UntapBiomassCards();
                 _currentPhase = GamePhases.Upkeep;
+                if (!QueueBeachedUpkeepEffects(_activePlayer))
+                {
+                    return false;
+                }
+                if (!QueueAdaptationUpkeepEffects(_activePlayer))
+                {
+                    return false;
+                }
+                if (!QueuePhenomenonUpkeepEffects(_activePlayer))
+                {
+                    return false;
+                }
                 break;
             case GamePhases.Upkeep:
                 if(_activePlayer == null)
@@ -283,6 +512,7 @@ public class GameInstance
                 {
                     return false;
                 }
+                _combatState.EndCombat();
                 _currentPhase = GamePhases.End;
                 break;
             case GamePhases.End:
@@ -380,6 +610,15 @@ public class GameInstance
             return _cardActionResolver.BiomassCard(player, card);
         }
     }
+
+    public bool TapBiomassCard(PlayerState player, CardInstance card, bool usePhenomenonBiomassBonus = false)
+    {
+        lock (_stateLock)
+        {
+            return _cardActionResolver.TapBiomassCard(player, card, usePhenomenonBiomassBonus);
+        }
+    }
+
     internal bool CheckWinCondition()
     {
         bool playerOneLost = _player1.GetHealth() <= 0;
@@ -698,7 +937,9 @@ public class GameInstance
             _responseWindow.Close();
             return true;
         }
-        if (!effect.Resolve(this))
+        bool effectResolved = effect.Resolve(this);
+        _combatResolver.UpdateBeachedCombatRemoval(_combatState);
+        if (!effectResolved)
         {
             _responseWindow.PushEffect(effect);
             if (effect is ICardChoicePendingEffect choiceEffect &&
@@ -879,5 +1120,39 @@ public class GameInstance
             return false;
         }
         return redirectableEffect.TryRedirectTarget(newTarget);
+    }
+
+    private bool QueuePhenomenonUpkeepEffects(PlayerState player)
+    {
+        if (player == null)
+        {
+            return false;
+        }
+        CardInstance phenomenon = _board.CurrentPhenomenon;
+        if (!_board.IsCurrentPhenomenon(phenomenon))
+        {
+            return true;
+        }
+        HashSet<string> handledAbilityKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string abilityKey in phenomenon.GetCurrentAbilityKeys())
+        {
+            if (!handledAbilityKeys.Add(abilityKey))
+            {
+                continue;
+            }
+            if (!BuiltInPhenomenonEffectRegistry.TryCreateUpkeepEffect(abilityKey, phenomenon, player, out PendingEffect? effect))
+            {
+                continue;
+            }
+            if (effect == null)
+            {
+                return false;
+            }
+            if (!AddPendingEffect(effect, player))
+            {
+                return false;
+            }
+        }
+        return true;
     }
 }

@@ -68,6 +68,15 @@ public class Deck
         _cards.RemoveAt(0);
         return card;
     }
+    public bool PushToBottom(CardInstance card)
+    {
+        if (card == null)
+        {
+            return false;
+        }
+        _cards.Insert(0, card);
+        return true;
+    }
 
     public CardInstance DrawFromRandom( Random random)
     {

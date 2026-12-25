@@ -32,6 +32,9 @@ public class CardInstance
     private List<string> _currentAbilityKeys = new List<string>();
     private readonly List<TemporaryStatModifier> _temporaryStatModifiers = new List<TemporaryStatModifier>();
     private readonly List<TemporaryKeywordModifier> _temporaryKeywordModifiers = new List<TemporaryKeywordModifier>();
+    private readonly List<OngoingStatModifier> _ongoingStatModifiers = new List<OngoingStatModifier>();
+    private readonly List<OngoingTraitGrant> _ongoingTraitGrants = new List<OngoingTraitGrant>();
+    private readonly List<OngoingKeywordGrant> _ongoingKeywordGrants = new List<OngoingKeywordGrant>();
     //private long ownerID;
     //private long controllerID;
 
@@ -65,11 +68,11 @@ public class CardInstance
     public int GetCurrentHealth() => _currentHealth;
     public int GetMaxHealth()
     {
-        if (_cardData is not DinoCardData dinoCardData)
+        if (_cardData is not DinoCardData)
         {
             return 0;
         }
-        return dinoCardData.MaxHealth;
+        return GetCurrentStatValueWithoutArmorDamage(TemporaryStat.MaxHealth);
     }
     public string GetHealthString()
     {
@@ -77,7 +80,7 @@ public class CardInstance
         {
             return "N/A";
         }
-        return $"{_currentHealth}/{((DinoCardData)_cardData).MaxHealth}";
+        return $"{_currentHealth}/{GetMaxHealth()}";
     }
 
     public bool ExpireTemporaryStatModifiers(int currentTurn)
@@ -138,6 +141,110 @@ public class CardInstance
             return true;
         }
 
+        public bool AddOngoingStatModifier(long sourceInstanceID, TemporaryStat stat, int amount)
+        {
+            if (_cardData is not DinoCardData)
+            {
+                return false;
+            }
+            if (sourceInstanceID <= 0)
+            {
+                return false;
+            }
+            if (!Enum.IsDefined(typeof(TemporaryStat), stat) || amount == 0)
+            {
+                return false;
+            }
+            OngoingStatModifier? existingModifier = _ongoingStatModifiers.FirstOrDefault(modifier => modifier.SourceInstanceID == sourceInstanceID &&  modifier.Stat == stat);
+
+            if (existingModifier != null)
+            {
+                // Reapplying the same Phenomenon modifier is safe; conflicting duplicates are rejected.
+                return existingModifier.Amount == amount;
+            }
+            _ongoingStatModifiers.Add(new OngoingStatModifier(sourceInstanceID, stat, amount));
+            if (stat == TemporaryStat.MaxHealth)
+            {
+                ClampCurrentHealthToMax();
+            }
+            return true;
+        }
+
+        public bool RemoveOngoingStatModifiers(long sourceInstanceID)
+        {
+            if (sourceInstanceID <= 0)
+            {
+                return false;
+            }
+            // Removing by source makes repeated cleanup safe.
+            _ongoingStatModifiers.RemoveAll(modifier => modifier.SourceInstanceID == sourceInstanceID);
+            ClampCurrentHealthToMax();
+            return true;
+        }
+
+        private int GetOngoingStatModifierTotal(TemporaryStat stat)
+        {
+            int total = 0;
+            foreach (OngoingStatModifier modifier in _ongoingStatModifiers)
+            {
+                if (modifier.Stat == stat)
+                {
+                    total += modifier.Amount;
+                }
+            }
+            return total;
+        }
+
+        public bool AddOngoingTraitGrant(long sourceInstanceID, string traitName)
+        {
+            if (_cardData is not DinoCardData || sourceInstanceID <= 0)
+            {
+                return false;
+            }
+            if (!Traits.IsValidTrait(traitName))
+            {
+                return false;
+            }
+            bool alreadyGranted = _ongoingTraitGrants.Any(grant => grant.SourceInstanceID == sourceInstanceID && grant.TraitName.Equals(traitName, StringComparison.OrdinalIgnoreCase));
+            if (alreadyGranted)
+            {
+                return true;
+            }
+            _ongoingTraitGrants.Add(new OngoingTraitGrant(sourceInstanceID, traitName));
+            return true;
+        }
+
+        public bool AddOngoingKeywordGrant(long sourceInstanceID, KeywordType keyword)
+        {
+            if (_cardData is not DinoCardData || sourceInstanceID <= 0 || keyword == null)
+            {
+                return false;
+            }
+            if (!Keywords.IsValidKeyword(keyword.Name) || keyword.Level <= 0)
+            {
+                return false;
+            }
+            OngoingKeywordGrant? existingGrant = _ongoingKeywordGrants.FirstOrDefault(grant => grant.SourceInstanceID == sourceInstanceID && grant.Keyword.Name.Equals(keyword.Name, StringComparison.OrdinalIgnoreCase));
+            if (existingGrant != null)
+            {
+                return existingGrant.Keyword.Level == keyword.Level;
+            }
+            _ongoingKeywordGrants.Add(new OngoingKeywordGrant(sourceInstanceID, keyword));
+            return true;
+        }
+
+        public bool RemoveOngoingAbilityGrants(long sourceInstanceID)
+        {
+            if (sourceInstanceID <= 0)
+            {
+                return false;
+            }
+
+            _ongoingTraitGrants.RemoveAll(grant => grant.SourceInstanceID == sourceInstanceID);
+            _ongoingKeywordGrants.RemoveAll(grant => grant.SourceInstanceID == sourceInstanceID);
+            return true;
+        }
+
         private int GetCurrentStatValueWithoutArmorDamage(TemporaryStat stat)
         {
             int currentValue;
@@ -151,6 +258,13 @@ public class CardInstance
                     break;
                 case TemporaryStat.Size:
                     currentValue = _currentSize;
+                    break;
+                case TemporaryStat.MaxHealth:
+                    if (_cardData is not DinoCardData maxHealthData)
+                    {
+                        return 0;
+                    }
+                    currentValue = maxHealthData.MaxHealth + AdaptationPassiveEffects.GetMaxHealthBonus(this);
                     break;
                 default:
                     return 0;
@@ -170,6 +284,7 @@ public class CardInstance
                     currentValue = modifier.Amount;
                 }
             }
+            currentValue += GetOngoingStatModifierTotal(stat);
             currentValue += AdaptationPassiveEffects.GetStatBonus(this, stat);
             if (stat == TemporaryStat.Size)
             {
@@ -244,20 +359,13 @@ public class CardInstance
         {
             return false;
         }
-
-        _temporaryKeywordModifiers.RemoveAll(modifier =>
-            modifier.Duration == TemporaryStatModifierDuration.EndOfTurn &&
-            modifier.ExpiresAfterTurn.HasValue &&
-            modifier.ExpiresAfterTurn.Value <= currentTurn);
-
+        _temporaryKeywordModifiers.RemoveAll(modifier => modifier.Duration == TemporaryStatModifierDuration.EndOfTurn && modifier.ExpiresAfterTurn.HasValue && modifier.ExpiresAfterTurn.Value <= currentTurn);
         return true;
     }
 
     public bool ExpireCombatPhaseTemporaryKeywordModifiers()
     {
-        _temporaryKeywordModifiers.RemoveAll(modifier =>
-            modifier.Duration == TemporaryStatModifierDuration.EndOfCombatPhase);
-
+        _temporaryKeywordModifiers.RemoveAll(modifier =>  modifier.Duration == TemporaryStatModifierDuration.EndOfCombatPhase);
         return true;
     }
     public string GetCardName() => _cardData.Name;
@@ -277,7 +385,23 @@ public class CardInstance
         return GetCurrentStatValueWithoutArmorDamage(TemporaryStat.Attack);
     }
     public int GetCurrentBiomassCost() => _currentBiomassCost;
-    public IReadOnlyList<string> GetCurrentTraits() => _currentTraits;
+    public IReadOnlyList<string> GetCurrentTraits()
+    {
+        List<string> currentTraits = new List<string>(_currentTraits);
+        HashSet<string> traitsAlreadyIncluded = new HashSet<string>(currentTraits, StringComparer.OrdinalIgnoreCase);
+        foreach (string trait in Traits.AllTraits.OrderBy(trait => trait, StringComparer.OrdinalIgnoreCase))
+        {
+            if (!AdaptationPassiveEffects.HasGrantedTrait(this, trait))
+            {
+                continue;
+            }
+            if (traitsAlreadyIncluded.Add(trait))
+            {
+                currentTraits.Add(trait);
+            }
+        }
+        return currentTraits.AsReadOnly();
+    }
     public IReadOnlyList<KeywordType> GetCurrentKeywords()
     {
         List<KeywordType> keywords = new List<KeywordType>();
@@ -521,9 +645,22 @@ public class CardInstance
     {
         if (_cardData is not DinoCardData)
         {
-            return false; // Not a dino card, cannot check Traits
+            return false;
         }
-        return _currentTraits.Contains(trait);
+        if (string.IsNullOrWhiteSpace(trait))
+        {
+            return false;
+        }
+        if (_currentTraits.Contains(trait))
+        {
+            return true;
+        }
+        bool hasOngoingGrant = _ongoingTraitGrants.Any(grant => grant.TraitName.Equals(trait, StringComparison.OrdinalIgnoreCase));
+        if (hasOngoingGrant)
+        {
+            return true;
+        }
+        return AdaptationPassiveEffects.HasGrantedTrait(this, trait);
     }
 
     public bool AddKeyword(string keyword, int level)
@@ -566,22 +703,44 @@ public class CardInstance
 
     public bool HasKeyword(string keyword, int level)
     {
-        KeywordType keywordToCheck = new KeywordType(keyword, level);
-        int grantedKeywordLevel = AdaptationPassiveEffects.GetGrantedKeywordLevel(this, keyword);
-        bool hasAdaptationKeyword = grantedKeywordLevel == level;
-
         if (_cardData is not DinoCardData)
         {
             return false;
         }
-
+        if (string.IsNullOrWhiteSpace(keyword))
+        {
+            return false;
+        }
         if (IsKeywordSuppressed(keyword))
         {
             return false;
         }
+        KeywordType keywordToCheck = new KeywordType(keyword, level);
+        int adaptationKeywordLevel = AdaptationPassiveEffects.GetGrantedKeywordLevel(this, keyword);
+        int ongoingKeywordLevel = GetOngoingKeywordGrantLevel(keyword);
+        int grantedKeywordLevel = Math.Max(adaptationKeywordLevel, ongoingKeywordLevel);
+        bool hasGrantedKeyword = grantedKeywordLevel == level;
         bool hasPermanentKeyword = _currentKeywords.Any(currentKeyword => currentKeyword.Name.Equals(keywordToCheck.Name, StringComparison.OrdinalIgnoreCase) && currentKeyword.Level == keywordToCheck.Level);
         bool hasTemporaryKeyword = _temporaryKeywordModifiers.Any(modifier => modifier.Level > 0 && modifier.KeywordName.Equals(keywordToCheck.Name, StringComparison.OrdinalIgnoreCase) && modifier.Level == keywordToCheck.Level);
-        return hasPermanentKeyword || hasTemporaryKeyword || hasAdaptationKeyword;
+        return hasPermanentKeyword || hasTemporaryKeyword || hasGrantedKeyword;
+    }
+
+    private int GetOngoingKeywordGrantLevel(string keyword)
+    {
+        if (string.IsNullOrWhiteSpace(keyword))
+        {
+            return 0;
+        }
+        int highestLevel = 0;
+        foreach (OngoingKeywordGrant grant in _ongoingKeywordGrants)
+        {
+            if (grant.Keyword.Name.Equals(keyword, StringComparison.OrdinalIgnoreCase))
+            {
+                highestLevel = Math.Max(highestLevel, grant.Keyword.Level);
+            }
+        }
+
+        return highestLevel;
     }
 
     public bool HasKeyword(string keyword) // Overloaded method to check for keyword without level
@@ -619,24 +778,42 @@ public class CardInstance
 // Map is: Tundra <-> Wetlands <-> Plains <-> Scorched. You have to move in order, you cannot skip.
     public bool Migrate(BiomeType newBiome)
     {
-        if(_cardData is not DinoCardData)
+        return MigrateInternal(newBiome, false);
+    }
+    internal bool MigrateWithWaterspout(BiomeType newBiome)
+    {
+        if (!HasTrait(Traits.Aquatic))
+        {
+            return false;
+        }
+        return MigrateInternal(newBiome, true);
+    }
+
+    private bool MigrateInternal(BiomeType newBiome, bool allowNonAdjacentBiome)
+    {
+        if (_cardData is not DinoCardData)
         {
             return false;
         }
         if (!global::Biome.IsPlayableBiome(newBiome))
         {
-            return false; // Cannot Migrate to a non-playable biome
+            return false;
         }
         if (_hasMigratedThisTurn)
         {
-            return false; // Already migrated this turn
+            return false;
         }
-        if(!Biome.AreAdjacent(_currentZone.Biome, newBiome)){
+        if (GetCurrentBiome() == newBiome)
+        {
+            return false;
+        }
+        if (!allowNonAdjacentBiome && !Biome.AreAdjacent(_currentZone.Biome, newBiome))
+        {
             return false;
         }
         BiomeType oldBiome = GetCurrentBiome();
         CheckAquaticAmbush(oldBiome, newBiome);
-        _currentZone = new CardZoneType("inplay", newBiome);
+        _currentZone = new CardZoneType(CardZones.InPlay, newBiome);
         _hasMigratedThisTurn = true;
         return true;
     }
@@ -676,6 +853,33 @@ public class CardInstance
         _currentZone = new CardZoneType(CardZones.InPlay, newBiome);
         _runnerUsedThisTurn = true;
         TapCard();
+        return true;
+    }
+
+    public bool MigrateByEffect(BiomeType newBiome)
+    {
+        if (_cardData is not DinoCardData)
+        {
+            return false;
+        }
+
+        if (_currentZone.Zone != CardZones.InPlay)
+        {
+            return false;
+        }
+
+        if (!Biome.IsPlayableBiome(newBiome))
+        {
+            return false;
+        }
+
+        if (!Biome.AreAdjacent(_currentZone.Biome, newBiome))
+        {
+            return false;
+        }
+        BiomeType oldBiome = GetCurrentBiome();
+        CheckAquaticAmbush(oldBiome, newBiome);
+        _currentZone = new CardZoneType(CardZones.InPlay, newBiome);
         return true;
     }
     // Check if counter exists, subtract amount if it does, Remove if amount is 0, if amount bigger then existing amount, also Remove.
@@ -981,6 +1185,7 @@ public class CardInstance
             return false;
         }
         _attachedCards.RemoveAt(0);
+        ClampCurrentHealthToMax();
         return true;
     }
 
@@ -992,31 +1197,27 @@ public class CardInstance
 
     public CardInstance? FindAttachedCard(long instanceID)
     {
-        return _attachedCards.FirstOrDefault(
-            card => card.GetInstanceID() == instanceID
+        return _attachedCards.FirstOrDefault(card => card.GetInstanceID() == instanceID
         );
     }
 
     public CardInstance? DetachSpecificCard(long instanceID)
     {
-        int index = _attachedCards.FindIndex(
-            card => card.GetInstanceID() == instanceID
-        );
-
+        int index = _attachedCards.FindIndex(card => card.GetInstanceID() == instanceID);
         if (index == -1)
         {
             return null;
         }
-
         CardInstance card = _attachedCards[index];
         _attachedCards.RemoveAt(index);
-
+        ClampCurrentHealthToMax();
         return card;
     }
 
     public bool DetachAllCards()
     {
         _attachedCards.Clear();
+        ClampCurrentHealthToMax();
         return true;
     }
 
@@ -1096,6 +1297,10 @@ public class CardInstance
         {
             return 0;
         }
+        if (string.IsNullOrWhiteSpace(keyword))
+        {
+            return 0;
+        }
         if (IsKeywordSuppressed(keyword))
         {
             return 0;
@@ -1116,10 +1321,12 @@ public class CardInstance
                 highestLevel = Math.Max(highestLevel, modifier.Level);
             }
         }
-        highestLevel = Math.Max(highestLevel, AdaptationPassiveEffects.GetGrantedKeywordLevel(this, keyword));
+        int adaptationKeywordLevel = AdaptationPassiveEffects.GetGrantedKeywordLevel(this, keyword);
+        int ongoingKeywordLevel = GetOngoingKeywordGrantLevel(keyword);
+        highestLevel = Math.Max(highestLevel, adaptationKeywordLevel);
+        highestLevel = Math.Max(highestLevel, ongoingKeywordLevel);
         return highestLevel;
     }
-
     public bool HasCounter(string counterName)
     {
         if(_cardData is not DinoCardData)
@@ -1154,7 +1361,7 @@ public class CardInstance
 
     public bool Regenerate()
     {
-        if(_cardData is not DinoCardData dinoCardData)
+        if (_cardData is not DinoCardData)
         {
             return false;
         }
@@ -1162,7 +1369,7 @@ public class CardInstance
         {
             return false;
         }
-        if(_currentZone.Zone != CardZones.InPlay)
+        if (_currentZone.Zone != CardZones.InPlay)
         {
             return false;
         }
@@ -1170,15 +1377,16 @@ public class CardInstance
         {
             return false;
         }
-        if(_currentHealth > 0)
+        if (_currentHealth > 0)
         {
             return false;
         }
-        if(dinoCardData.MaxHealth <= 0)
+        int maximumHealth = GetMaxHealth();
+        if (maximumHealth <= 0)
         {
             return false;
         }
-        _currentHealth = dinoCardData.MaxHealth;
+        _currentHealth = maximumHealth;
         _regenerationUsedThisTurn = true;
         TapCard();
         return true;
@@ -1186,17 +1394,18 @@ public class CardInstance
 
     private bool ModifyCurrentHealthInternal(int amount, bool allowExceedingMax, bool sendToTarpits)
     {
-        if(_cardData is not DinoCardData dinoCardData)
+        if (_cardData is not DinoCardData)
         {
             return false;
         }
+        int maximumHealth = GetMaxHealth();
         int newHealth = _currentHealth + amount;
-        if(!allowExceedingMax && newHealth > dinoCardData.MaxHealth)
+        if (!allowExceedingMax && newHealth > maximumHealth)
         {
-            newHealth = dinoCardData.MaxHealth;
+            newHealth = maximumHealth;
         }
         _currentHealth = newHealth;
-        if(sendToTarpits && _currentHealth <= 0)
+        if (sendToTarpits && _currentHealth <= 0)
         {
             SendToTarpits();
         }
@@ -1230,7 +1439,7 @@ public class CardInstance
 
     public bool Scavenge()
     {
-        if(_cardData is not DinoCardData dinoCardData)
+        if (_cardData is not DinoCardData)
         {
             return false;
         }
@@ -1238,7 +1447,7 @@ public class CardInstance
         {
             return false;
         }
-        if(_currentZone.Zone != CardZones.InPlay)
+        if (_currentZone.Zone != CardZones.InPlay)
         {
             return false;
         }
@@ -1246,7 +1455,7 @@ public class CardInstance
         {
             return false;
         }
-        _currentHealth = dinoCardData.MaxHealth;
+        _currentHealth = GetMaxHealth();
         _scavengeUsedThisTurn = true;
         return true;
     }
@@ -1362,6 +1571,34 @@ public class CardInstance
             return false;
         }
         _camoBroken = true;
+        return true;
+    }
+
+    private void ClampCurrentHealthToMax()
+    {
+        if (_cardData is not DinoCardData)
+        {
+            return;
+        }
+        int maximumHealth = GetMaxHealth();
+        if (_currentHealth > maximumHealth)
+        {
+            _currentHealth = maximumHealth;
+        }
+    }
+
+    public bool SendToDeckFromHand()
+    {
+        if (_currentZone.Zone != CardZones.Hand)
+        {
+            return false;
+        }
+        if (_isHatchling)
+        {
+            return false;
+        }
+        _currentZone = new CardZoneType(CardZones.Deck, BiomeType.None);
+        _faceUp = false;
         return true;
     }
 

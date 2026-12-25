@@ -81,7 +81,7 @@ public class CardEffectResolver
         {
             return false;
         }
-        return _game.Board.MigrateCard(target, destination);
+        return _game.Board.MigrateCardByEffect(target, destination);
     }
 
 }

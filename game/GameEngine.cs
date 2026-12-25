@@ -96,6 +96,83 @@ public sealed class GameEngine
             return;
         }
         Console.WriteLine("Game started.");
+        if (!ResolveOpeningMulligans(game, playerOne, playerTwo))
+        {
+            Console.WriteLine("Opening mulligan was not completed.");
+            return;
+        }
+        RunMatchLoop(game, playerOne, playerTwo);
+    }
+
+    private void RunMatchLoop(GameInstance game, PlayerState playerOne, PlayerState playerTwo)
+    {
+        while (game.GetCurrentGameStatus == GameInstance.GameStatus.active)
+        {
+            PlayerState? activePlayer = game.GetActivePlayer();
+            if (activePlayer == null)
+            {
+                Console.WriteLine("Game has no active player.");
+                return;
+            }
+            if (game.IsResponseWindowOpen())
+            {
+                PlayerState? priorityPlayer = game.GetPriorityPlayer();
+
+                if (priorityPlayer == null)
+                {
+                    Console.WriteLine("Response window has no priority player.");
+                    return;
+                }
+                Console.WriteLine($"Turn {game.GetTurnCount}, response priority: {GetPlayerName(priorityPlayer, playerOne, playerTwo)}. Type pass or quit.");
+                string? responseCommand = Console.ReadLine();
+                if (responseCommand == null ||
+                    responseCommand.Equals("quit", StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+                if (responseCommand.Equals("pass", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!game.PassPriority(priorityPlayer))
+                    {
+                        Console.WriteLine("Priority pass was rejected.");
+                    }
+                    continue;
+                }
+                Console.WriteLine("Unknown response command.");
+                continue;
+            }
+            Console.WriteLine($"Turn {game.GetTurnCount}, {GetPlayerName(activePlayer, playerOne, playerTwo)}, {game.GetCurrentPhase}. Type advance or quit.");
+            string? command = Console.ReadLine();
+            if (command == null ||
+                command.Equals("quit", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+            if (command.Equals("advance", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!game.AdvancePhase())
+                {
+                    Console.WriteLine("Phase advance was rejected. The phase may require an action or resolution.");
+                }
+                continue;
+            }
+            Console.WriteLine("Unknown command.");
+        }
+        PrintGameResult(game, playerOne, playerTwo);
+    }
+
+    private string GetPlayerName(PlayerState player, PlayerState playerOne, PlayerState playerTwo)
+    {
+        if (player == playerOne)
+        {
+            return "Player 1";
+        }
+        if (player == playerTwo)
+        {
+            return "Player 2";
+        }
+
+        return "Unknown player";
     }
 
     private static Guid CreateSampleCardID(int number)

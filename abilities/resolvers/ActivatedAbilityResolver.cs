@@ -71,6 +71,7 @@ public class ActivatedAbilityResolver
         {
             return false;
         }
+        _game.CombatResolver.UpdateBeachedCombatRemoval(_game.CombatState);
         _game.CheckWinCondition();
         return true;
     }

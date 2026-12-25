@@ -39,22 +39,65 @@ public class BoardLifecycleResolver
             return false;
         }
         _board.SetController(card, player);
+        if (!_board.ApplyCurrentPhenomenonToDinosaur(card))
+        {
+            return false;
+        }
         return true;
     }
 
     public bool MigrateCard(CardInstance card, BiomeType destination)
     {
-        if (card == null)
+        if (card == null || !_board.IsCardInPlay(card))
         {
             return false;
         }
-        if (!_board.IsCardInPlay(card))
+        if (_board.IsBeached(card))
         {
             return false;
         }
-        return card.Migrate(destination);
+        if (!CanAquaticEnterBiome(card, destination))
+        {
+            return false;
+        }
+        bool migrationSucceeded;
+        bool waterspoutAllowsAnyBiome = card.HasTrait(Traits.Aquatic) &&
+        _board.HasCurrentPhenomenonAbility(BuiltInPhenomenonEffectRegistry.WaterspoutAbilityKey);
+        if (waterspoutAllowsAnyBiome)
+        {
+            migrationSucceeded = card.MigrateWithWaterspout(destination);
+        }
+        else
+        {
+            migrationSucceeded = card.Migrate(destination);
+        }
+        if (!migrationSucceeded)
+        {
+            return false;
+        }
+        return RefreshCurrentPhenomenonModifiers(card);
     }
 
+    public bool MigrateCardByEffect(CardInstance card, BiomeType destination)
+    {
+        if (card == null || !_board.IsCardInPlay(card))
+        {
+            return false;
+        }
+        if (_board.IsBeached(card) && destination != BiomeType.Wetlands)
+        {
+            return false;
+        }
+        if (!CanAquaticEnterBiome(card, destination))
+        {
+            return false;
+        }
+        if (!card.MigrateByEffect(destination))
+        {
+            return false;
+        }
+        return RefreshCurrentPhenomenonModifiers(card);
+    }
     public bool MigrateWithRunner(PlayerState player, CardInstance card, BiomeType destination)
     {
         if (player == null || card == null)
@@ -69,7 +112,19 @@ public class BoardLifecycleResolver
         {
             return false;
         }
-        return card.MigrateWithRunner(destination);
+        if (_board.IsBeached(card) && destination != BiomeType.Wetlands)
+        {
+            return false;
+        }
+        if (!CanAquaticEnterBiome(card, destination))
+        {
+            return false;
+        }
+        if (!card.MigrateWithRunner(destination))
+        {
+            return false;
+        }
+        return RefreshCurrentPhenomenonModifiers(card);
     }
 
     public bool ResolveUpkeep(PlayerState player)
@@ -154,6 +209,10 @@ public class BoardLifecycleResolver
             return false;
         }
         _board.ResolveSymbiosisHostLeaving(card);
+        if (!_board.RemoveCurrentPhenomenonFromDinosaur(card))
+        {
+            return false;
+        }
         if (!_board.RemoveCardFromPlay(card))
         {
             return false;
@@ -224,5 +283,23 @@ public class BoardLifecycleResolver
             _board.ResolveDecompose(card, controller);
         }
         return true;
+    }
+
+    private bool CanAquaticEnterBiome(CardInstance card, BiomeType destination)
+    {
+        if (!card.HasTrait(Traits.Aquatic))
+        {
+            return true;
+        }
+        return _board.GetBiomeEnvironment(destination).AllowsAquaticEntry;
+    }
+
+    private bool RefreshCurrentPhenomenonModifiers(CardInstance card)
+    {
+        if (!_board.RemoveCurrentPhenomenonFromDinosaur(card))
+        {
+            return false;
+        }
+        return _board.ApplyCurrentPhenomenonToDinosaur(card);
     }
 }

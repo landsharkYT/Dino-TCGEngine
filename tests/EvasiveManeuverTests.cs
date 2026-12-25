@@ -268,7 +268,7 @@ public sealed class EvasiveManeuverTests
     }
 
     [Fact]
-    public void EvasiveManeuverNoOpsIfTargetAlreadyMigratedThisTurn()
+    public void EvasiveManeuverCanMoveTargetAfterNormalMigrationThisTurn()
     {
         Scenario scenario = ReadyScenario(193000);
         CardInstance target = CreateAndPlaceDinosaur(
@@ -281,7 +281,7 @@ public sealed class EvasiveManeuverTests
 
         ResolveTopEffect(scenario);
 
-        Assert.Equal(BiomeType.Wetlands, target.GetCurrentBiome());
+        Assert.Equal(BiomeType.Plains, target.GetCurrentBiome());
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
         Assert.True(scenario.Game.HasPendingEffects());
         ResolveUnderlyingEffect(scenario);

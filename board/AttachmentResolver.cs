@@ -14,6 +14,7 @@ public class AttachmentResolver
         {
             return false;
         }
+        int previousMaxHealth = host.GetMaxHealth();
         if (!owner.Hand.Remove(adaptation))
         {
             return false;
@@ -30,6 +31,7 @@ public class AttachmentResolver
             return false;
         }
         _board.SetController(adaptation, owner);
+        ApplyMaxHealthIncrease(host, previousMaxHealth);
         return true;
     }
 
@@ -107,6 +109,7 @@ public class AttachmentResolver
         {
             return false;
         }
+        int previousMaxHealth = host.GetMaxHealth();
         if (!host.AttachCard(adaptation))
         {
             return false;
@@ -117,6 +120,7 @@ public class AttachmentResolver
             return false;
         }
         _board.SetController(adaptation, owner);
+        ApplyMaxHealthIncrease(host, previousMaxHealth);
         return true;
     }
 
@@ -136,5 +140,15 @@ public class AttachmentResolver
     public bool CanAttachAdaptation(PlayerState owner, CardInstance host, CardInstance adaptation)
     {
         return IsValidAdaptationAttachment(owner, host, adaptation);
+    }
+
+    private void ApplyMaxHealthIncrease(CardInstance host, int previousMaxHealth)
+    {
+        int maxHealthIncrease = host.GetMaxHealth() - previousMaxHealth;
+        if (maxHealthIncrease <= 0)
+        {
+            return;
+        }
+        host.ModifyCurrentHealth(maxHealthIncrease, allowExceedingMax: false);
     }
 }

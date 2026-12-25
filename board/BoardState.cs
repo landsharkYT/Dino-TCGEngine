@@ -55,6 +55,21 @@ public class BoardState
         return _phenomenonResolver.IsCurrentPhenomenon(card);
     }
 
+    internal bool HasCurrentPhenomenonAbility(string abilityKey)
+    {
+        return _phenomenonResolver.HasCurrentPhenomenonAbility(abilityKey);
+    }
+
+    internal bool ApplyCurrentPhenomenonToDinosaur(CardInstance dinosaur)
+    {
+        return _phenomenonResolver.ApplyCurrentPhenomenonToDinosaur(dinosaur);
+    }
+
+    internal bool RemoveCurrentPhenomenonFromDinosaur(CardInstance dinosaur)
+    {
+        return _phenomenonResolver.RemoveCurrentPhenomenonFromDinosaur(dinosaur);
+    }
+
     internal bool AddCardToPlay(CardInstance card)
     {
         if(card == null)
@@ -102,6 +117,11 @@ public class BoardState
     public bool MigrateCard(CardInstance card, BiomeType destination)
     {
         return _lifecycleResolver.MigrateCard(card, destination);
+    }
+
+    public bool MigrateCardByEffect(CardInstance card, BiomeType destination)
+    {
+        return _lifecycleResolver.MigrateCardByEffect(card, destination);
     }
 
     public List<CardInstance> GetCardsInBiome(BiomeType biome)
@@ -227,9 +247,13 @@ public class BoardState
 
     public BiomeEnvironment GetBiomeEnvironment(BiomeType biome)
     {
-        return _statCalculator.GetBiomeEnvironment(biome);
+        BiomeEnvironment baseEnvironment = _statCalculator.GetBiomeEnvironment(biome);
+        if (!HasCurrentPhenomenonAbility(BuiltInPhenomenonEffectRegistry.WaterspoutAbilityKey))
+        {
+            return baseEnvironment;
+        }
+        return new BiomeEnvironment(baseEnvironment.Temperature, true, baseEnvironment.AppliesAquaticCombatRestrictions, baseEnvironment.AllowsFlyingEntry);
     }
-
     public int GetBoneCollectorBonus(CardInstance card)
     {
         return _statCalculator.GetBoneCollectorBonus(card);
@@ -243,6 +267,23 @@ public class BoardState
     public bool IsCardInPlay(CardInstance? card)
     {
         return card != null && CardsInPlay.Contains(card) && card.IsInPlay();
+    }
+
+    public bool IsBeached(CardInstance? card)
+    {
+        if (!IsCardInPlay(card))
+        {
+            return false;
+        }
+        if (!card.HasTrait(Traits.Aquatic))
+        {
+            return false;
+        }
+        if (card.HasKeyword(Keywords.Amphibious.Name))
+        {
+            return false;
+        }
+        return card.GetCurrentBiome() != BiomeType.Wetlands;
     }
 
     public int GetHerdBonus(CardInstance card)
@@ -351,5 +392,9 @@ public class BoardState
     public CardInstance? GetSymbiosisHost(CardInstance symbiote)
     {
         return _symbiosisResolver.GetSymbiosisHost(symbiote);
+    }
+    public bool CanUsePhenomenonBiomassBonus(PlayerState player)
+    {
+        return _phenomenonResolver.CanUsePhenomenonBiomassBonus(player);
     }
 }

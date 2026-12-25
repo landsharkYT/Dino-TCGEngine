@@ -1,0 +1,1 @@
+public sealed record OngoingStatModifier(long SourceInstanceID, TemporaryStat Stat, int Amount);

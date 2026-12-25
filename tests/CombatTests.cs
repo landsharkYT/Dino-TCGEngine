@@ -331,8 +331,9 @@ internal static partial class SmokeTests
     private static void CombatAquaticOutsideWetlandsSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
-        Check(attacker.AddTrait(Traits.Aquatic), "The attacker should gain Aquatic.");
-        Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }), "The Aquatic attacker should be declared.");
+        Check(blocker.AddTrait(Traits.Aquatic), "The blocker should gain Aquatic.");
+        Check(game.Board.IsBeached(blocker), "The Aquatic blocker should be Beached in Tundra.");
+        Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }), "The grounded attacker should be declared.");
         Check(game.DeclareBlocker(defenderPlayer, attacker, blocker), "Aquatic restrictions should not apply outside Wetlands.");
     }
 

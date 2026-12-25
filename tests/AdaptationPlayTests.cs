@@ -343,6 +343,131 @@ public sealed class AdaptationPlayTests
         Assert.Equal(BiomeType.Tundra, invalidBiome.Host.GetCurrentBiome());
     }
 
+    [Fact]
+    public void AlphaGrantsTwoAttackAndApex()
+    {
+        Scenario scenario = ReadyScenario(929000);
+
+        Assert.Equal(3, scenario.Host.GetCurrentAttack());
+        CardInstance alpha = AttachPassiveAdaptation(
+            scenario,
+            929202,
+            "alpha-effect");
+
+        Assert.Equal(5, scenario.Host.GetCurrentAttack());
+        Assert.True(scenario.Host.HasKeyword(Keywords.Apex.Name));
+        Assert.Equal(1, scenario.Host.GetKeywordLevel(Keywords.Apex.Name));
+        Assert.Same(alpha, scenario.Host.FindAttachedCard(alpha.GetInstanceID()));
+    }
+
+    [Fact]
+    public void VenomGlandsGrantsVenomousAndTriggersCombatPoison()
+    {
+        Scenario scenario = ReadyScenario(930000);
+        AttachPassiveAdaptation(scenario, 930202, "venom-glands-effect");
+        Assert.True(scenario.Host.UntapCard());
+        CardInstance blocker = CreateDinosaur(930203);
+        Assert.True(scenario.Game.Board.AddCardToBoard(
+            scenario.Opponent,
+            blocker,
+            BiomeType.Tundra));
+        Assert.True(blocker.UntapCard());
+        Assert.True(scenario.Host.HasKeyword(Keywords.Venomous.Name));
+
+        Assert.True(scenario.Game.AdvancePhase());
+        Assert.True(scenario.Game.DeclareAttackers(
+            scenario.Active,
+            new List<CardInstance> { scenario.Host }));
+        Assert.True(scenario.Game.DeclareBlocker(
+            scenario.Opponent,
+            scenario.Host,
+            blocker));
+        Assert.True(scenario.Game.FinishBlockerDeclaration());
+        Assert.True(scenario.Game.ResolveCombat());
+
+        Assert.Equal(4, blocker.GetCurrentHealth());
+        Assert.True(blocker.HasCounter(Counters.Poison.Name));
+    }
+
+    [Fact]
+    public void OsteodermArmorGrantsDefenseAndThickHideCombatProtection()
+    {
+        Scenario scenario = ReadyScenario(931000);
+        AttachPassiveAdaptation(scenario, 931202, "osteoderm-armor-effect");
+        Assert.True(scenario.Host.UntapCard());
+        CardInstance blocker = CreateDinosaur(931203);
+        Assert.True(blocker.AddKeyword(Keywords.Venomous.Name, 1));
+        Assert.True(blocker.ModifyCurrentAttack(3));
+        Assert.True(scenario.Game.Board.AddCardToBoard(
+            scenario.Opponent,
+            blocker,
+            BiomeType.Tundra));
+        Assert.True(blocker.UntapCard());
+
+        Assert.Equal(5, scenario.Host.GetCurrentDefense());
+        Assert.True(scenario.Host.HasKeyword(Keywords.ThickHide.Name));
+        Assert.True(scenario.Game.AdvancePhase());
+        Assert.True(scenario.Game.DeclareAttackers(
+            scenario.Active,
+            new List<CardInstance> { scenario.Host }));
+        Assert.True(scenario.Game.DeclareBlocker(
+            scenario.Opponent,
+            scenario.Host,
+            blocker));
+        Assert.True(scenario.Game.FinishBlockerDeclaration());
+        Assert.True(scenario.Game.ResolveCombat());
+
+        Assert.Equal(4, scenario.Host.GetCurrentHealth());
+        Assert.False(scenario.Host.HasCounter(Counters.Poison.Name));
+    }
+
+    [Fact]
+    public void FeatheredCoatGrantsEndothermAndAppearsInCurrentTraits()
+    {
+        Scenario scenario = ReadyScenario(932000);
+        CardInstance ectotherm = CreateDinosaur(
+            932202,
+            Traits.Ectotherm);
+        Assert.True(scenario.Game.Board.AddCardToBoard(
+            scenario.Active,
+            ectotherm,
+            BiomeType.Tundra));
+        Assert.True(ectotherm.HasTrait(Traits.Ectotherm));
+        Assert.False(ectotherm.HasTrait(Traits.Endotherm));
+        Assert.DoesNotContain(Traits.Endotherm, ectotherm.GetCurrentTraits());
+        Assert.False(scenario.Game.CombatResolver.CanAttack(
+            ectotherm,
+            scenario.Game.GetTurnCount));
+
+        AttachPassiveAdaptation(scenario, 932203, "feathered-coat-effect", ectotherm);
+
+        Assert.True(ectotherm.HasTrait(Traits.Endotherm));
+        Assert.Contains(Traits.Endotherm, ectotherm.GetCurrentTraits());
+        Assert.True(scenario.Game.CombatResolver.CanAttack(
+            ectotherm,
+            scenario.Game.GetTurnCount));
+    }
+
+    [Fact]
+    public void RemovingAttachedAdaptationRemovesItsHostGrant()
+    {
+        Scenario scenario = ReadyScenario(933000);
+        CardInstance alpha = AttachPassiveAdaptation(
+            scenario,
+            933202,
+            "alpha-effect");
+        Assert.Equal(5, scenario.Host.GetCurrentAttack());
+        Assert.True(scenario.Host.HasKeyword(Keywords.Apex.Name));
+
+        Assert.True(scenario.Game.Board.DestroyAttachedAdaptations(scenario.Host));
+
+        Assert.Empty(scenario.Host.GetAttachedCards());
+        Assert.Equal(CardZones.Tarpits, alpha.GetCurrentZoneName());
+        Assert.Null(scenario.Game.Board.GetController(alpha));
+        Assert.Equal(3, scenario.Host.GetCurrentAttack());
+        Assert.False(scenario.Host.HasKeyword(Keywords.Apex.Name));
+    }
+
     private static Scenario ReadyScenario(int seed, int activeBiomass = 10)
     {
         PlayerState first = new PlayerState(CreateDeck(seed));
@@ -370,7 +495,9 @@ public sealed class AdaptationPlayTests
         return new Scenario(game, active, opponent, host, adaptation);
     }
 
-    private static CardInstance CreateDinosaur(long instanceId)
+    private static CardInstance CreateDinosaur(
+        long instanceId,
+        params string[] traits)
     {
         DinoCardData data = new DinoCardData(
             "Adaptation Host",
@@ -383,9 +510,33 @@ public sealed class AdaptationPlayTests
             -1,
             "adaptation-host",
             (int)TribeType.Tyrannosaurs,
-            new List<string>(),
+            new List<string>(traits),
             new List<KeywordType>());
         return new CardInstance(data, instanceId);
+    }
+
+    private static CardInstance AttachPassiveAdaptation(
+        Scenario scenario,
+        long instanceId,
+        string abilityKey,
+        CardInstance? host = null)
+    {
+        EffectCardData data = new EffectCardData(
+            $"Passive Adaptation {instanceId}",
+            TestCardIDs.FromInt((int)instanceId),
+            3,
+            -1,
+            CardType.Adaptation)
+        {
+            AbilityKeys = new List<string> { abilityKey }
+        };
+        CardInstance adaptation = new CardInstance(data, instanceId);
+        PutInHand(scenario.Active, adaptation);
+        Assert.True(scenario.Game.Board.AttachAdaptation(
+            scenario.Active,
+            host ?? scenario.Host,
+            adaptation));
+        return adaptation;
     }
 
     private static CardInstance CreateAdaptation(
