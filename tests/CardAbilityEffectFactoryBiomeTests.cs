@@ -169,7 +169,7 @@ public sealed class CardAbilityEffectFactoryBiomeTests
         PlayerState first = new PlayerState(CreateDeck(191100));
         PlayerState second = new PlayerState(CreateDeck(191200));
         GameInstance game = new GameInstance(first, second, new CardInstanceIDGenerator());
-        Assert.True(game.StartGame());
+        Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());

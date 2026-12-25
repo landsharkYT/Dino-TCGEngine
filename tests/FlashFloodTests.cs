@@ -285,7 +285,7 @@ public sealed class FlashFloodTests
         PlayerState first = new PlayerState(CreateDeck(192100));
         PlayerState second = new PlayerState(CreateDeck(192200));
         GameInstance game = new GameInstance(first, second, new CardInstanceIDGenerator());
-        Assert.True(game.StartGame());
+        Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());

@@ -3,6 +3,6 @@
     public static void Main(string[] args)
     {
         GameEngine engine = new GameEngine();
-        engine.Run(args);
+        engine.RunInteractive(args);
     }
 }

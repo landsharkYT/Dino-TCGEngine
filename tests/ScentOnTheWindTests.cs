@@ -286,7 +286,7 @@ public sealed class ScentOnTheWindTests
         PlayerState first = new PlayerState(CreateGameDeck(126500));
         PlayerState second = new PlayerState(CreateGameDeck(126600));
         GameInstance game = new GameInstance(first, second, new CardInstanceIDGenerator());
-        Assert.True(game.StartGame());
+        Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());

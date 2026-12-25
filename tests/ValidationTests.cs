@@ -77,7 +77,8 @@ internal static partial class SmokeTests
         Check(!game.FinishBlockerDeclaration(), "FinishBlockerDeclaration should reject setup state.");
         Check(game.GetCurrentGameStatus == GameInstance.GameStatus.setup && game.GetCurrentPhase == GameInstance.GamePhases.Untap, "Setup rejection should leave the game state unchanged.");
 
-        Check(game.StartGame(), "The game should still start after setup rejection.");
+        Check(GameTestSetup.StartAndKeepOpeningHands(game, firstPlayer, secondPlayer),
+            "The game should still start after setup rejection.");
         var active = game.GetActivePlayer()!;
         Check(game.AdvancePhase() && game.AdvancePhase() && game.AdvancePhase() && game.AdvancePhase(), "The game should reach Combat after setup rejection.");
         Check(game.DeclareAttackers(active, new List<CardInstance>()), "A valid combat should still begin after setup rejection.");
@@ -89,7 +90,8 @@ internal static partial class SmokeTests
         var firstPlayer = new PlayerState(DeckWithCards(60, 100));
         var secondPlayer = new PlayerState(DeckWithCards(60, 200));
         var game = new GameInstance(firstPlayer, secondPlayer, new CardInstanceIDGenerator());
-        Check(game.StartGame(), "The game should start before the ended-state check.");
+        Check(GameTestSetup.StartAndKeepOpeningHands(game, firstPlayer, secondPlayer),
+            "The game should start before the ended-state check.");
         Check(firstPlayer.SetHealth(0), "The first player should be made lethal for the ended-state check.");
         Check(!game.AdvancePhase() && game.GetCurrentGameStatus == GameInstance.GameStatus.won, "A lethal player should end the game.");
         Check(!game.FinishBlockerDeclaration(), "FinishBlockerDeclaration should reject an ended game.");

@@ -217,7 +217,7 @@ public sealed class PendingCardChoiceTests
         PlayerState first = new PlayerState(CreateDeck(125100));
         PlayerState second = new PlayerState(CreateDeck(125200));
         GameInstance game = new GameInstance(first, second, new CardInstanceIDGenerator());
-        Assert.True(game.StartGame());
+        Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());

@@ -502,7 +502,7 @@ public sealed class TerritorialDisputeTests
             second,
             new CardInstanceIDGenerator());
 
-        Assert.True(game.StartGame());
+        Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
         PlayerState caster = game.GetActivePlayer()!;
         PlayerState opponent = caster == first ? second : first;
         Assert.True(game.AdvancePhase());

@@ -343,7 +343,7 @@ public sealed class EvasiveManeuverTests
             first,
             second,
             new CardInstanceIDGenerator());
-        Assert.True(game.StartGame());
+        Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
         PlayerState active = game.GetActivePlayer()!;
         PlayerState opponent = active == first ? second : first;
         Assert.True(game.AdvancePhase());

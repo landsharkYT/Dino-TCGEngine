@@ -133,7 +133,7 @@ public sealed class ConcurrencyApiAuditTests
         var first = new PlayerState(firstDeck);
         var second = new PlayerState(secondDeck);
         var game = new GameInstance(first, second, generator);
-        Assert.True(game.StartGame());
+        Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
         return new GameFixture(game, first, second);
     }
 

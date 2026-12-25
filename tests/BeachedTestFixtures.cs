@@ -76,6 +76,8 @@ internal static class BeachedTestFixtures
             second,
             new CardInstanceIDGenerator());
         Assert.True(game.StartGame());
+        Assert.True(game.KeepOpeningHand(first));
+        Assert.True(game.KeepOpeningHand(second));
 
         active = game.GetActivePlayer()!;
         opponent = active == first ? second : first;

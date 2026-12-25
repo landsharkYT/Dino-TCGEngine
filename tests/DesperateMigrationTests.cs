@@ -377,7 +377,7 @@ public sealed class DesperateMigrationTests
         PlayerState first = new PlayerState(CreateDeck(193500));
         PlayerState second = new PlayerState(CreateDeck(193600));
         GameInstance game = new GameInstance(first, second, new CardInstanceIDGenerator());
-        Assert.True(game.StartGame());
+        Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());

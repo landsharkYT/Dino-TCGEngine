@@ -13,7 +13,7 @@ public sealed class RulesGapTests
         }
 
         var game = new GameInstance(first, second, new CardInstanceIDGenerator());
-        Assert.True(game.StartGame());
+        Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
         active = game.GetActivePlayer()!;
         opponent = game.GetNonActivePlayer()!;
         return game;

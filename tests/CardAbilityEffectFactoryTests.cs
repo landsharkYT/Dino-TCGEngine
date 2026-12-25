@@ -219,7 +219,7 @@ public sealed class CardAbilityEffectFactoryTests
             secondPlayer,
             new CardInstanceIDGenerator());
 
-        Assert.True(game.StartGame());
+        Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, firstPlayer, secondPlayer));
 
         PlayerState activePlayer =
             game.GetActivePlayer()!;

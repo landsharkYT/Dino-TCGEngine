@@ -682,7 +682,7 @@ public sealed class MappedTarPitSinkholeTests
             second,
             new CardInstanceIDGenerator());
 
-        Assert.True(game.StartGame());
+        Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
         active = game.GetActivePlayer()!;
         opponent = active == first ? second : first;
         return game;

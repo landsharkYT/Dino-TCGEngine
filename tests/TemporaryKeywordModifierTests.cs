@@ -445,7 +445,7 @@ public sealed class TemporaryKeywordModifierTests
             second,
             new CardInstanceIDGenerator());
 
-        Assert.True(game.StartGame());
+        Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
         PlayerState active = game.GetActivePlayer()!;
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());

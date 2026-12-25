@@ -16,7 +16,7 @@ public sealed class MappedStarvationTests
             secondPlayer,
             new CardInstanceIDGenerator());
 
-        Assert.True(game.StartGame());
+        Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, firstPlayer, secondPlayer));
 
         PlayerState activePlayer =
             game.GetActivePlayer()!;
@@ -653,7 +653,7 @@ public sealed class MappedStarvationTests
             second,
             new CardInstanceIDGenerator());
 
-        Assert.True(game.StartGame());
+        Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
         active = game.GetActivePlayer()!;
         opponent = active == first ? second : first;
         return game;

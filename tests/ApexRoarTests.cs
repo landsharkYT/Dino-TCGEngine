@@ -394,7 +394,7 @@ public sealed class ApexRoarTests
             first,
             second,
             new CardInstanceIDGenerator());
-        Assert.True(game.StartGame());
+        Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
 
         PlayerState active = game.GetActivePlayer()!;
         PlayerState opponent = active == first ? second : first;

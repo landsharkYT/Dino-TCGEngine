@@ -18,7 +18,7 @@ public sealed class RulesAuditTests
         var first = new PlayerState(MakeDeck(100));
         var second = new PlayerState(MakeDeck(200));
         var game = new GameInstance(first, second, new CardInstanceIDGenerator());
-        Assert.True(game.StartGame());
+        Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
         active = game.GetActivePlayer()!;
         other = active == first ? second : first;
         return game;

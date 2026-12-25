@@ -254,6 +254,9 @@ public sealed class ConcurrencyStressTests
 
         int accepted = (await first ? 1 : 0) + (await second ? 1 : 0);
         Assert.Equal(1, accepted);
+        Assert.Equal(GameInstance.GameStatus.mulligan, snapshot.Game.GetCurrentGameStatus);
+        Assert.True(snapshot.Game.KeepOpeningHand(snapshot.PlayerOne));
+        Assert.True(snapshot.Game.KeepOpeningHand(snapshot.PlayerTwo));
         Assert.Equal(GameInstance.GameStatus.active, snapshot.Game.GetCurrentGameStatus);
         Assert.Equal(7, snapshot.PlayerOne.Hand.Size());
         Assert.Equal(7, snapshot.PlayerTwo.Hand.Size());
@@ -266,7 +269,8 @@ public sealed class ConcurrencyStressTests
         int gameIndex)
     {
         GameSnapshot snapshot = BuildGame(catalog, deckList, wave, gameIndex);
-        if (!snapshot.Game.StartGame())
+        if (!GameTestSetup.StartAndKeepOpeningHands(
+            snapshot.Game, snapshot.PlayerOne, snapshot.PlayerTwo))
         {
             throw new InvalidOperationException(
                 $"wave={wave}, game={gameIndex}: game start failed");
