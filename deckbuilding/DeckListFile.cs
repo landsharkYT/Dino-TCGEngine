@@ -1,7 +1,11 @@
+using System.Text.Json.Serialization;
+
 public sealed record DeckListFile
 {
     public int FormatVersion { get; init; }
     public string Name { get; init; } = "";
+
+    [JsonRequired]
     public List<DeckListFileEntry> Cards { get; init; } = new();
     public DeckList ToDeckList()
     {

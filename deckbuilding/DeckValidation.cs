@@ -1,13 +1,17 @@
 public static class DeckValidation
 {
+    public const int RequiredDeckSize = 60;
+    public const int MaximumDinosaurCopies = 4;
+    public const int MaximumEffectCardCopies = 1;
+
     public static DeckValidationResult Validate(DeckList deckList, CardCatalog catalog)
     {
         ArgumentNullException.ThrowIfNull(deckList);
         ArgumentNullException.ThrowIfNull(catalog);
         List<string> errors = new List<string>();
-        if(deckList.GetTotalCards() != 60)
+        if(deckList.GetTotalCards() != RequiredDeckSize)
         {
-            errors.Add("A deck must contain exactly 60 cards");
+            errors.Add($"A deck must contain exactly {RequiredDeckSize} cards");
         }
         foreach(KeyValuePair<Guid, int> entry in deckList.GetEntries())
         {
@@ -21,11 +25,11 @@ public static class DeckValidation
             int maximumCopies;
             if(definition.CardType.Equals("dinosaur", StringComparison.OrdinalIgnoreCase))
             {
-                maximumCopies = 4;
+                maximumCopies = MaximumDinosaurCopies;
             }
             else if(definition.CardType.Equals("instant", StringComparison.OrdinalIgnoreCase) || definition.CardType.Equals("adaptation", StringComparison.OrdinalIgnoreCase) || definition.CardType.Equals("phenomenon", StringComparison.OrdinalIgnoreCase))
             {
-                maximumCopies = 1;
+                maximumCopies = MaximumEffectCardCopies;
             }
             else
             {

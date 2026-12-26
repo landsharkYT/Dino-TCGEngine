@@ -1,6 +1,8 @@
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 
-internal sealed class GameCliRunner
+public sealed class GameCliRunner
 {
     private const string InstantCommandSyntax = "instant <instanceID> [target <targetID>] [selected <cardID>] [biome <biome>] [move <dinosaurID>:<biome>] [move <dinosaurID>:<biome>] [moves none]";
     private const string AttackCommandSyntax = "attack <attackerID> [attackerID ...] [devastate <attackerID> <phenomenonID>] [grappler <attackerID> <enemyDinoID>] [hunter <attackerID> <enemyDinoID>] or attack none";
@@ -9,6 +11,8 @@ internal sealed class GameCliRunner
     private readonly IPlayerCommandSource _playerOneCommandSource;
     private readonly IPlayerCommandSource _playerTwoCommandSource;
 
+    private sealed record CommandReadResult(MatchRunResult? Stop, string Command);
+
     public GameCliRunner(IPlayerCommandSource playerOneCommandSource, IPlayerCommandSource playerTwoCommandSource)
     {
         ArgumentNullException.ThrowIfNull(playerOneCommandSource);
@@ -16,14 +20,27 @@ internal sealed class GameCliRunner
         _playerOneCommandSource = playerOneCommandSource;
         _playerTwoCommandSource = playerTwoCommandSource;
     }
-    public void Run(GameInstance game, PlayerState playerOne, PlayerState playerTwo)
+    public async Task<MatchRunResult> RunAsync(GameInstance game, PlayerState playerOne, PlayerState playerTwo, CancellationToken cancellationToken = default)
     {
-        if (game.GetCurrentGameStatus == GameInstance.GameStatus.mulligan && !ResolveOpeningMulligans(game, playerOne, playerTwo))
+        ArgumentNullException.ThrowIfNull(game);
+        ArgumentNullException.ThrowIfNull(playerOne);
+        ArgumentNullException.ThrowIfNull(playerTwo);
+        try
         {
-            return;
+            if (game.GetCurrentGameStatus == GameInstance.GameStatus.mulligan)
+            {
+                MatchRunResult? stop = await ResolveOpeningMulligansAsync(game, playerOne, playerTwo, cancellationToken);
+                if (stop != null)
+                {
+                    return stop;
+                }
+            }
+            return await RunMatchLoopAsync(game, playerOne, playerTwo, cancellationToken);
         }
-
-        RunMatchLoop(game, playerOne, playerTwo);
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return new MatchRunResult(MatchRunOutcome.Interrupted, "Match was cancelled.");
+        }
     }
     private IPlayerCommandSource GetCommandSource(PlayerState player, PlayerState playerOne, PlayerState playerTwo)
     {
@@ -37,15 +54,50 @@ internal sealed class GameCliRunner
         }
         throw new InvalidOperationException("The decision maker is not part of this game.");
     }
-    private void RunMatchLoop(GameInstance game, PlayerState playerOne, PlayerState playerTwo)
+    private static async Task<CommandReadResult> ReadCommandAsync(IPlayerCommandSource source, string observation, string prompt, string decision, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        CommandSourceResult result = await source.GetCommandAsync(observation, prompt, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        string command = string.Empty;
+        if (result.Command != null)
+        {
+            command = result.Command;
+        }
+        if (result.Status == CommandSourceStatus.Command)
+        {
+            if (!string.IsNullOrWhiteSpace(command))
+            {
+                return new CommandReadResult(null, command);
+            }
+            return new CommandReadResult(new MatchRunResult(MatchRunOutcome.Failed, $"Command source returned an empty command during {decision}."), command);
+        }
+        if (result.Status == CommandSourceStatus.EndOfInput)
+        {
+            return new CommandReadResult(new MatchRunResult(MatchRunOutcome.Interrupted, $"Input ended during {decision}."), command);
+        }
+        if (result.Status == CommandSourceStatus.Quit)
+        {
+            return new CommandReadResult(new MatchRunResult(MatchRunOutcome.Interrupted, $"Player quit during {decision}."), command);
+        }
+        if (result.Status == CommandSourceStatus.Disconnected)
+        {
+            return new CommandReadResult(new MatchRunResult(MatchRunOutcome.Disconnected, result.Detail), command);
+        }
+        if (result.Status == CommandSourceStatus.Failed)
+        {
+            return new CommandReadResult(new MatchRunResult(MatchRunOutcome.Failed, result.Detail), command);
+        }
+        return new CommandReadResult(new MatchRunResult(MatchRunOutcome.Failed, $"Command source returned an unknown status during {decision}: {result.Status}."), command);
+    }
+    private async Task<MatchRunResult> RunMatchLoopAsync(GameInstance game, PlayerState playerOne, PlayerState playerTwo, CancellationToken cancellationToken)
     {
         while (game.GetCurrentGameStatus == GameInstance.GameStatus.active)
         {
             PlayerState? activePlayer = game.GetActivePlayer();
             if (activePlayer == null)
             {
-                Console.WriteLine("Game has no active player.");
-                return;
+                return new MatchRunResult(MatchRunOutcome.Failed, "Game has no active player.");
             }
             if (game.IsResponseWindowOpen())
             {
@@ -56,9 +108,10 @@ internal sealed class GameCliRunner
                 }
                 if (pendingChoice != null)
                 {
-                    if (!HandlePendingCardChoice(game, pendingChoice, playerOne, playerTwo))
+                    MatchRunResult? choiceStop = await HandlePendingCardChoiceAsync(game, pendingChoice, playerOne, playerTwo, cancellationToken);
+                    if (choiceStop != null)
                     {
-                        return;
+                        return choiceStop;
                     }
                     continue;
                 }
@@ -66,18 +119,17 @@ internal sealed class GameCliRunner
 
                 if (priorityPlayer == null)
                 {
-                    Console.WriteLine("Response window has no priority player.");
-                    return;
+                    return new MatchRunResult(MatchRunOutcome.Failed, "Response window has no priority player.");
                 }
                 IPlayerCommandSource priorityCommandSource = GetCommandSource(priorityPlayer, playerOne, playerTwo);
                 string responseObservation = _statePrinter.RenderPlayerView(game, priorityPlayer, playerOne, playerTwo);
                 string responsePrompt = $"Turn {game.GetTurnCount}, response priority: {_statePrinter.GetPlayerName(priorityPlayer, playerOne, playerTwo)}. Type pass, {InstantCommandSyntax}, use repair <sourceID> <targetID>, use runner <sourceID> <biome>, use scavenge <sourceID> <tarpitsCardID>, or quit.";
-                string? responseCommand = priorityCommandSource.GetCommand(responseObservation, responsePrompt);
-                if (responseCommand == null ||
-                    responseCommand.Equals("quit", StringComparison.OrdinalIgnoreCase))
+                CommandReadResult responseRead = await ReadCommandAsync(priorityCommandSource, responseObservation, responsePrompt, "response priority", cancellationToken);
+                if (responseRead.Stop != null)
                 {
-                    return;
+                    return responseRead.Stop;
                 }
+                string responseCommand = responseRead.Command;
                 if (responseCommand.Equals("pass", StringComparison.OrdinalIgnoreCase))
                 {
                     if (!game.PassPriority(priorityPlayer))
@@ -105,12 +157,12 @@ internal sealed class GameCliRunner
                 PlayerState? defender = game.GetNonActivePlayer();
                 if (defender == null)
                 {
-                    Console.WriteLine("Combat has no defending player.");
-                    return;
+                    return new MatchRunResult(MatchRunOutcome.Failed, "Combat has no defending player.");
                 }
-                if (!HandleBlockerDeclaration(game, activePlayer, defender, playerOne, playerTwo))
+                MatchRunResult? blockerStop = await HandleBlockerDeclarationAsync(game, activePlayer, defender, playerOne, playerTwo, cancellationToken);
+                if (blockerStop != null)
                 {
-                    return;
+                    return blockerStop;
                 }
                 continue;
             }
@@ -123,12 +175,12 @@ internal sealed class GameCliRunner
                 commandPrompt = "Use discard <instanceID> until you have nine cards, then advance to end the turn. Type quit to exit.";
             }
             string prompt = $"Turn {game.GetTurnCount}, {_statePrinter.GetPlayerName(activePlayer, playerOne, playerTwo)}, {game.GetCurrentPhase}. {commandPrompt}";
-            string? command = commandSource.GetCommand(observation, prompt);
-            if (command == null ||
-                command.Equals("quit", StringComparison.OrdinalIgnoreCase))
+            CommandReadResult turnRead = await ReadCommandAsync(commandSource, observation, prompt, "the turn", cancellationToken);
+            if (turnRead.Stop != null)
             {
-                return;
+                return turnRead.Stop;
             }
+            string command = turnRead.Command;
             if (command.Equals("advance", StringComparison.OrdinalIgnoreCase))
             {
                 if (!game.AdvancePhase())
@@ -424,6 +476,28 @@ internal sealed class GameCliRunner
             }
             commandSource.ReceiveFeedback("Unknown command.");
         }
+        return GetResultFromGame(game, playerOne, playerTwo);
+    }
+    private MatchRunResult GetResultFromGame(GameInstance game, PlayerState playerOne, PlayerState playerTwo)
+    {
+        if (game.GetCurrentGameStatus == GameInstance.GameStatus.draw)
+        {
+            return new MatchRunResult(MatchRunOutcome.Draw);
+        }
+        if (game.GetCurrentGameStatus == GameInstance.GameStatus.won)
+        {
+            PlayerState? winner = game.GetWinningPlayer();
+            if (winner == playerOne)
+            {
+                return new MatchRunResult(MatchRunOutcome.PlayerOneWon);
+            }
+            if (winner == playerTwo)
+            {
+                return new MatchRunResult(MatchRunOutcome.PlayerTwoWon);
+            }
+            return new MatchRunResult(MatchRunOutcome.Failed, "Game status is won, but the winner is not either match player.");
+        }
+        return new MatchRunResult(MatchRunOutcome.Failed, $"Match runner stopped with game status {game.GetCurrentGameStatus}.");
     }
     private void HandleActivatedAbilityCommand(GameInstance game, PlayerState player, string[] commandParts, IPlayerCommandSource commandSource)
     {
@@ -759,7 +833,7 @@ internal sealed class GameCliRunner
         }
         return player.Tarpits.SearchCard(candidate => candidate.GetInstanceID() == instanceID);
     }
-    private bool HandlePendingCardChoice(GameInstance game, PendingCardChoice choice, PlayerState playerOne, PlayerState playerTwo)
+    private async Task<MatchRunResult?> HandlePendingCardChoiceAsync(GameInstance game, PendingCardChoice choice, PlayerState playerOne, PlayerState playerTwo, CancellationToken cancellationToken)
     {
         PlayerState chooser = choice.Controller;
         IPlayerCommandSource commandSource = GetCommandSource(chooser, playerOne, playerTwo);
@@ -784,34 +858,35 @@ internal sealed class GameCliRunner
         {
             prompt.Append("Type choose <instanceID>.");
         }
-        string? command = commandSource.GetCommand(observation, prompt.ToString());
-        if (command == null || command.Equals("quit", StringComparison.OrdinalIgnoreCase))
+        CommandReadResult read = await ReadCommandAsync(commandSource, observation, prompt.ToString(), "a pending card choice", cancellationToken);
+        if (read.Stop != null)
         {
-            return false;
+            return read.Stop;
         }
+        string command = read.Command;
         string[] commandParts = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (commandParts.Length != 2 || !commandParts[0].Equals("choose", StringComparison.OrdinalIgnoreCase))
         {
             commandSource.ReceiveFeedback("Usage: choose <instanceID>");
-            return true;
+            return null;
         }
         if (commandParts[1].Equals("none", StringComparison.OrdinalIgnoreCase))
         {
             if (!choice.AllowsNoSelection)
             {
                 commandSource.ReceiveFeedback("This choice requires selecting a card.");
-                return true;
+                return null;
             }
             if (!game.SubmitPendingCardChoice(chooser, null))
             {
                 commandSource.ReceiveFeedback("The no-card choice was rejected.");
             }
-            return true;
+            return null;
         }
         if (!long.TryParse(commandParts[1], out long selectedInstanceID))
         {
             commandSource.ReceiveFeedback("Enter a valid selectable card ID.");
-            return true;
+            return null;
         }
         CardInstance? selectedCard = null;
         foreach (CardInstance card in choice.SelectableCards)
@@ -825,24 +900,25 @@ internal sealed class GameCliRunner
         if (selectedCard == null)
         {
             commandSource.ReceiveFeedback("That card is not selectable for this choice.");
-            return true;
+            return null;
         }
         if (!game.SubmitPendingCardChoice(chooser, selectedCard))
         {
             commandSource.ReceiveFeedback("Card choice was rejected.");
         }
-        return true;
+        return null;
     }
-    private bool HandleBlockerDeclaration(GameInstance game, PlayerState attackerPlayer, PlayerState defender, PlayerState playerOne, PlayerState playerTwo)
+    private async Task<MatchRunResult?> HandleBlockerDeclarationAsync(GameInstance game, PlayerState attackerPlayer, PlayerState defender, PlayerState playerOne, PlayerState playerTwo, CancellationToken cancellationToken)
     {
         IPlayerCommandSource commandSource = GetCommandSource(defender, playerOne, playerTwo);
         string observation = _statePrinter.RenderPlayerView(game, defender, playerOne, playerTwo);
         string prompt = $"{_statePrinter.GetPlayerName(defender, playerOne, playerTwo)}: type {BlockCommandSyntax}, block-done, or quit.";
-        string? command = commandSource.GetCommand(observation, prompt);
-        if (command == null || command.Equals("quit", StringComparison.OrdinalIgnoreCase))
+        CommandReadResult read = await ReadCommandAsync(commandSource, observation, prompt, "blocker declaration", cancellationToken);
+        if (read.Stop != null)
         {
-            return false;
+            return read.Stop;
         }
+        string command = read.Command;
         string[] commandParts = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (commandParts.Length == 1 && commandParts[0].Equals("block-done", StringComparison.OrdinalIgnoreCase))
         {
@@ -850,29 +926,29 @@ internal sealed class GameCliRunner
             {
                 commandSource.ReceiveFeedback("Blocker declaration cannot finish yet.");
             }
-            return true;
+            return null;
         }
         if ((commandParts.Length != 3 && commandParts.Length != 5) || !commandParts[0].Equals("block", StringComparison.OrdinalIgnoreCase))
         {
             commandSource.ReceiveFeedback($"Usage: {BlockCommandSyntax}");
-            return true;
+            return null;
         }
         if (!long.TryParse(commandParts[1], out long attackerID) || !long.TryParse(commandParts[2], out long blockerID))
         {
             commandSource.ReceiveFeedback("Both IDs must be valid instance IDs.");
-            return true;
+            return null;
         }
         CardInstance? attacker = FindCardControlledBy(game, attackerPlayer, attackerID);
         CardInstance? blocker = FindCardControlledBy(game, defender, blockerID);
         if (attacker == null || attacker.GetCardType() != CardType.Dino)
         {
             commandSource.ReceiveFeedback("That attacker ID is not an opposing dinosaur in play.");
-            return true;
+            return null;
         }
         if (blocker == null || blocker.GetCardType() != CardType.Dino)
         {
             commandSource.ReceiveFeedback("That blocker ID is not one of your dinosaurs in play.");
-            return true;
+            return null;
         }
         CardInstance? grapplerTarget = null;
         if (commandParts.Length == 5)
@@ -880,40 +956,37 @@ internal sealed class GameCliRunner
             if (!commandParts[3].Equals("grappler", StringComparison.OrdinalIgnoreCase) || !long.TryParse(commandParts[4], out long grapplerTargetID))
             {
                 commandSource.ReceiveFeedback($"Usage: {BlockCommandSyntax}");
-                return true;
+                return null;
             }
             if (!blocker.HasKeyword(Keywords.Grappler.Name))
             {
                 commandSource.ReceiveFeedback("That blocker does not have Grappler.");
-                return true;
+                return null;
             }
             grapplerTarget = FindCardControlledBy(game, attackerPlayer, grapplerTargetID);
             if (grapplerTarget == null || !IsValidGrapplerTarget(game, blocker, grapplerTarget))
             {
                 commandSource.ReceiveFeedback("Grappler requires an opposing Dinosaur in the same biome at least two sizes smaller.");
-                return true;
+                return null;
             }
         }
         if (!game.DeclareBlocker(defender, attacker, blocker, grapplerTarget))
         {
             commandSource.ReceiveFeedback("That block was rejected.");
         }
-        return true;
+        return null;
     }
-    private bool ResolveOpeningMulligans(GameInstance game, PlayerState playerOne, PlayerState playerTwo)
+    private async Task<MatchRunResult?> ResolveOpeningMulligansAsync(GameInstance game, PlayerState playerOne, PlayerState playerTwo, CancellationToken cancellationToken)
     {
-        if (!ResolveOpeningMulliganForPlayer(game, playerOne, playerOne, playerTwo))
+        MatchRunResult? firstStop = await ResolveOpeningMulliganForPlayerAsync(game, playerOne, playerOne, playerTwo, cancellationToken);
+        if (firstStop != null)
         {
-            return false;
+            return firstStop;
         }
-        if (!ResolveOpeningMulliganForPlayer(game, playerTwo, playerOne, playerTwo))
-        {
-            return false;
-        }
-        return game.GetCurrentGameStatus == GameInstance.GameStatus.active;
+        return await ResolveOpeningMulliganForPlayerAsync(game, playerTwo, playerOne, playerTwo, cancellationToken);
     }
 
-    private bool ResolveOpeningMulliganForPlayer(GameInstance game, PlayerState player, PlayerState playerOne, PlayerState playerTwo)
+    private async Task<MatchRunResult?> ResolveOpeningMulliganForPlayerAsync(GameInstance game, PlayerState player, PlayerState playerOne, PlayerState playerTwo, CancellationToken cancellationToken)
     {
         IPlayerCommandSource commandSource = GetCommandSource(player, playerOne, playerTwo);
         string playerName = _statePrinter.GetPlayerName(player, playerOne, playerTwo);
@@ -921,19 +994,21 @@ internal sealed class GameCliRunner
         string observation = _statePrinter.RenderPlayerView(game, player, playerOne, playerTwo, handHeading);
         while (true)
         {
-            string? decision = commandSource.GetCommand(observation, $"{playerName}: type keep or redraw.");
-            if (decision == null)
+            CommandReadResult read = await ReadCommandAsync(commandSource, observation, $"{playerName}: type keep or redraw.", "the opening mulligan", cancellationToken);
+            if (read.Stop != null)
             {
-                return false;
+                return read.Stop;
             }
+            string decision = read.Command;
             if (decision.Equals("keep", StringComparison.OrdinalIgnoreCase))
             {
                 if (!game.KeepOpeningHand(player))
                 {
-                    commandSource.ReceiveFeedback("Keeping your opening hand was rejected.");
-                    return false;
+                    const string message = "Keeping your opening hand was rejected.";
+                    commandSource.ReceiveFeedback(message);
+                    return new MatchRunResult(MatchRunOutcome.Failed, message);
                 }
-                return true;
+                return null;
             }
             if (decision.Equals("redraw", StringComparison.OrdinalIgnoreCase))
             {
@@ -943,17 +1018,20 @@ internal sealed class GameCliRunner
         }
         if (!game.RedrawOpeningHand(player))
         {
-            commandSource.ReceiveFeedback("Redrawing your opening hand was rejected.");
-            return false;
+            const string message = "Redrawing your opening hand was rejected.";
+            commandSource.ReceiveFeedback(message);
+            return new MatchRunResult(MatchRunOutcome.Failed, message);
         }
         while (true)
         {
             observation = _statePrinter.RenderPlayerView(game, player, playerOne, playerTwo, handHeading);
-            string? input = commandSource.GetCommand(observation, $"{playerName}: enter the instance ID of the card to put on the bottom.");
-            if (input == null)
+            string prompt = $"{playerName}: enter the instance ID of the card to put on the bottom.";
+            CommandReadResult read = await ReadCommandAsync(commandSource, observation, prompt, "opening bottom-card selection", cancellationToken);
+            if (read.Stop != null)
             {
-                return false;
+                return read.Stop;
             }
+            string input = read.Command;
             if (!long.TryParse(input, out long selectedInstanceID))
             {
                 commandSource.ReceiveFeedback("Enter a valid instance ID.");
@@ -967,10 +1045,11 @@ internal sealed class GameCliRunner
             }
             if (!game.PutOpeningCardOnBottom(player, selectedCard))
             {
-                commandSource.ReceiveFeedback("Putting that card on the bottom of your deck was rejected.");
-                return false;
+                const string message = "Putting that card on the bottom of your deck was rejected.";
+                commandSource.ReceiveFeedback(message);
+                return new MatchRunResult(MatchRunOutcome.Failed, message);
             }
-            return true;
+            return null;
         }
     }
 

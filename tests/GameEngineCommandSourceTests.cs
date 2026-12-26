@@ -4,7 +4,7 @@ using Xunit;
 public sealed class GameEngineCommandSourceTests
 {
     [Fact]
-    public void OpeningDecisionsAndBottomCardFeedbackGoToTheCorrectSeat()
+    public async Task OpeningDecisionsAndBottomCardFeedbackGoToTheCorrectSeat()
     {
         CliGame fixture = GameEngineCliHarness.CreateMulliganGame();
         CardInstance secondCard = fixture.Second.Hand.GetCards()[0];
@@ -20,7 +20,7 @@ public sealed class GameEngineCommandSourceTests
             });
         RecordingCommandSource second = new RecordingCommandSource(() => "keep");
 
-        new GameEngine(first, second).RunInteractiveMatch(fixture.Game, fixture.First, fixture.Second);
+        await new GameEngine(first, second).RunInteractiveMatchAsync(fixture.Game, fixture.First, fixture.Second);
 
         Assert.Equal(GameInstance.GameStatus.active, fixture.Game.GetCurrentGameStatus);
         Assert.Equal(new[] { "Enter keep or redraw.", "Enter a valid instance ID." }, first.Feedback);
@@ -36,7 +36,7 @@ public sealed class GameEngineCommandSourceTests
     }
 
     [Fact]
-    public void PriorityMainAndBlockerCommandsReturnFeedbackToTheirDecisionMakers()
+    public async Task PriorityMainAndBlockerCommandsReturnFeedbackToTheirDecisionMakers()
     {
         CliGame fixture = GameEngineCliHarness.CreateGame(GameInstance.GamePhases.Combat);
         Assert.True(fixture.Game.OpenResponseWindow(fixture.Opponent));
@@ -47,7 +47,7 @@ public sealed class GameEngineCommandSourceTests
         RecordingCommandSource opponent = new RecordingCommandSource(
             () => "instant invalid", () => "pass", () => "block invalid", () => "block-done");
 
-        CreateEngine(fixture, active, opponent).RunInteractiveMatch(fixture.Game, fixture.First, fixture.Second);
+        await CreateEngine(fixture, active, opponent).RunInteractiveMatchAsync(fixture.Game, fixture.First, fixture.Second);
 
         Assert.Equal(new[] { "Combat is not ready to resolve." }, active.Feedback);
         Assert.Equal(2, opponent.Feedback.Count);
@@ -64,7 +64,7 @@ public sealed class GameEngineCommandSourceTests
     }
 
     [Fact]
-    public void PendingChoicePromptAndFeedbackGoOnlyToTheChoiceController()
+    public async Task PendingChoicePromptAndFeedbackGoOnlyToTheChoiceController()
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
         CardInstance selectable = GameEngineCliHarness.Dinosaur(new[] { Traits.Carnivore });
@@ -87,8 +87,9 @@ public sealed class GameEngineCommandSourceTests
         RecordingCommandSource opponent = new RecordingCommandSource(
             () => $"choose {visible.GetInstanceID()}", () => "quit");
 
-        CreateEngine(fixture, active, opponent).RunInteractiveMatch(fixture.Game, fixture.First, fixture.Second);
+        MatchRunResult result = await CreateEngine(fixture, active, opponent).RunInteractiveMatchAsync(fixture.Game, fixture.First, fixture.Second);
 
+        Assert.Equal(new MatchRunResult(MatchRunOutcome.Interrupted, "Player quit during a pending card choice."), result);
         Assert.Empty(active.Requests);
         Assert.Empty(active.Feedback);
         Assert.Equal(new[] { "That card is not selectable for this choice." }, opponent.Feedback);
@@ -118,14 +119,15 @@ public sealed class GameEngineCommandSourceTests
         {
             _commands = new Queue<Func<string>>(commands);
         }
-        public string? GetCommand(string observation, string prompt)
+        public Task<CommandSourceResult> GetCommandAsync(string observation, string prompt, CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             Requests.Add((observation, prompt));
             if (_commands.TryDequeue(out Func<string>? command))
             {
-                return command();
+                return Task.FromResult(GameEngineCliHarness.ToCommandSourceResult(command()));
             }
-            return null;
+            return Task.FromResult(CommandSourceResult.EndOfInput());
         }
         public void ReceiveFeedback(string message)
         {

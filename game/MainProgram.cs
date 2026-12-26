@@ -1,6 +1,9 @@
-﻿public class MainProgram
+﻿using System.Threading;
+using System.Threading.Tasks;
+
+public class MainProgram
 {
-    public static int Main(string[] args)
+    public static async Task<int> Main(string[] args)
     {
         if (args.Length > 0 && args[0].Equals("deck", StringComparison.OrdinalIgnoreCase))
         {
@@ -8,14 +11,47 @@
             string[] deckArguments = args.Skip(1).ToArray();
             return deckCli.Run(deckArguments);
         }
-        if (args.Length > 0 && args[0].Equals("match", StringComparison.OrdinalIgnoreCase))
+
+        using CancellationTokenSource cancellationTokenSource = new CancellationTokenSource();
+        ConsoleCancelEventHandler cancelHandler = (sender, eventArgs) =>
         {
-            MatchCli matchCli = new MatchCli();
-            string[] matchArguments = args.Skip(1).ToArray();
-            return matchCli.Run(matchArguments);
+            eventArgs.Cancel = true;
+            cancellationTokenSource.Cancel();
+        };
+        Console.CancelKeyPress += cancelHandler;
+        try
+        {
+            ConsolePlayerCommandSource consoleSource = new ConsolePlayerCommandSource();
+            DelegatePlayerCommandSource cancellableConsoleSource = new DelegatePlayerCommandSource(
+                (observation, prompt, token) =>
+                {
+                    Task<CommandSourceResult> read = Task.Run(() => consoleSource.GetCommandAsync(observation, prompt, token), token);
+                    return read.WaitAsync(token);
+                },
+                consoleSource.ReceiveFeedback);
+            if (args.Length > 0 && args[0].Equals("match", StringComparison.OrdinalIgnoreCase))
+            {
+                MatchCli matchCli = new MatchCli(cancellableConsoleSource, cancellableConsoleSource);
+                string[] matchArguments = args.Skip(1).ToArray();
+                int exitCode = await matchCli.RunAsync(matchArguments, cancellationTokenSource.Token);
+                if (cancellationTokenSource.IsCancellationRequested)
+                {
+                    return 130;
+                }
+                return exitCode;
+            }
+
+            GameEngine engine = new GameEngine(cancellableConsoleSource, cancellableConsoleSource);
+            await engine.RunInteractiveAsync(args, cancellationTokenSource.Token);
+            if (cancellationTokenSource.IsCancellationRequested)
+            {
+                return 130;
+            }
+            return 0;
         }
-        GameEngine engine = new GameEngine();
-        engine.RunInteractive(args);
-        return 0;
+        finally
+        {
+            Console.CancelKeyPress -= cancelHandler;
+        }
     }
 }

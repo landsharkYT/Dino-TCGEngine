@@ -1,21 +1,33 @@
+using System.Threading;
+using System.Threading.Tasks;
+
 public sealed class GameEngine
 {
     private readonly GameCliRunner _cliRunner;
+    private readonly TextWriter _output;
+
+    private sealed record PreparedGame(GameInstance Game, PlayerState PlayerOne, PlayerState PlayerTwo);
 
     public GameEngine() : this(new ConsolePlayerCommandSource(), new ConsolePlayerCommandSource())
     {
     }
     public GameEngine(IPlayerCommandSource playerOneCommandSource, IPlayerCommandSource playerTwoCommandSource)
+        : this(playerOneCommandSource, playerTwoCommandSource, Console.Out)
     {
+    }
+    public GameEngine(IPlayerCommandSource playerOneCommandSource, IPlayerCommandSource playerTwoCommandSource, TextWriter output)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+        _output = output;
         _cliRunner = new GameCliRunner(playerOneCommandSource, playerTwoCommandSource);
     }
 
     private void PrintDeckErrors(string playerName, DeckBuildResult result)
     {
-        Console.WriteLine($"{playerName} deck failed validation.");
+        _output.WriteLine($"{playerName} deck failed validation.");
         foreach(string error in result.Errors)
         {
-            Console.WriteLine($"- {error}");
+            _output.WriteLine($"- {error}");
         }
     }
 
@@ -74,20 +86,30 @@ public sealed class GameEngine
     }
     public void Run(string[] args)
     {
-        RunInternal(args, false);
+        PreparedGame? preparedGame = PrepareGame(args, includeEffectCards: false);
+        if (preparedGame == null)
+        {
+            return;
+        }
+        _output.WriteLine("Game started.");
     }
-
-    public void RunInteractive(string[] args)
+    public async Task RunInteractiveAsync(string[] args, CancellationToken cancellationToken = default)
     {
-        RunInternal(args, true);
+        PreparedGame? preparedGame = PrepareGame(args, includeEffectCards: true);
+        if (preparedGame == null)
+        {
+            return;
+        }
+        _output.WriteLine("Game started.");
+        MatchRunResult result = await RunInteractiveMatchAsync(preparedGame.Game, preparedGame.PlayerOne, preparedGame.PlayerTwo, cancellationToken);
+        MatchResultPrinter.Print(result, _output);
     }
-
-    private void RunInternal(string[] args, bool interactive)
+    private PreparedGame? PrepareGame(string[] args, bool includeEffectCards)
     {
         if (args.Length == 0)
         {
-            Console.WriteLine("Usage: DinoTCG Engine <path-to-catalog-v3.json> [path-to-mappings.json]");
-            return;
+            _output.WriteLine("Usage: DinoTCG Engine <path-to-catalog-v3.json> [path-to-mappings.json]");
+            return null;
         }
         CardCatalog catalog;
         try
@@ -105,71 +127,37 @@ public sealed class GameEngine
         }
         catch (Exception exception)
         {
-            Console.WriteLine($"Catalog loading failed: {exception.Message}");
-            return;
+            _output.WriteLine($"Catalog loading failed: {exception.Message}");
+            return null;
         }
-        Console.WriteLine($"Loaded {catalog.Count()} card definitions.");
-        DeckList deckList = CreateSampleDeckList(catalog, includeEffectCards: interactive);
+        _output.WriteLine($"Loaded {catalog.Count()} card definitions.");
+        DeckList deckList = CreateSampleDeckList(catalog, includeEffectCards);
         CardInstanceIDGenerator idGenerator = new CardInstanceIDGenerator();
         DeckBuildResult playerOneBuild = DeckBuilder.Build(deckList, catalog, idGenerator);
         DeckBuildResult playerTwoBuild = DeckBuilder.Build(deckList, catalog, idGenerator);
         if (!playerOneBuild.IsSuccess || playerOneBuild.Deck == null)
         {
             PrintDeckErrors("Player 1", playerOneBuild);
-            return;
+            return null;
         }
         if (!playerTwoBuild.IsSuccess || playerTwoBuild.Deck == null)
         {
             PrintDeckErrors("Player 2", playerTwoBuild);
-            return;
+            return null;
         }
         PlayerState playerOne = new PlayerState(playerOneBuild.Deck);
         PlayerState playerTwo = new PlayerState(playerTwoBuild.Deck);
         GameInstance game = new GameInstance(playerOne, playerTwo, idGenerator);
         if (!game.StartGame())
         {
-            Console.WriteLine("Game failed to start.");
-            return;
+            _output.WriteLine("Game failed to start.");
+            return null;
         }
-        Console.WriteLine("Game started.");
-        if (!interactive)
-        {
-            return;
-        }
-        RunInteractiveMatch(game, playerOne, playerTwo);
+        return new PreparedGame(game, playerOne, playerTwo);
     }
-    internal void RunInteractiveMatch(GameInstance game, PlayerState playerOne, PlayerState playerTwo)
+    internal Task<MatchRunResult> RunInteractiveMatchAsync(GameInstance game, PlayerState playerOne, PlayerState playerTwo, CancellationToken cancellationToken = default)
     {
-        _cliRunner.Run(game, playerOne, playerTwo);
-        if (game.GetCurrentGameStatus == GameInstance.GameStatus.mulligan)
-        {
-            Console.WriteLine("Opening mulligan was not completed.");
-            return;
-        }
-        if (game.GetCurrentGameStatus is GameInstance.GameStatus.won or GameInstance.GameStatus.draw or GameInstance.GameStatus.lost)
-        {
-            PrintGameResult(game, playerOne, playerTwo);
-        }
-    }
-    private void PrintGameResult(GameInstance game, PlayerState playerOne, PlayerState playerTwo)
-    {
-        if (game.GetCurrentGameStatus == GameInstance.GameStatus.draw)
-        {
-            Console.WriteLine("The game ended in a draw.");
-            return;
-        }
-        PlayerState? winner = game.GetWinningPlayer();
-        if (winner == playerOne)
-        {
-            Console.WriteLine("Player 1 wins.");
-            return;
-        }
-        if (winner == playerTwo)
-        {
-            Console.WriteLine("Player 2 wins.");
-            return;
-        }
-        Console.WriteLine($"Game ended with status: {game.GetCurrentGameStatus}.");
+        return _cliRunner.RunAsync(game, playerOne, playerTwo, cancellationToken);
     }
     private static Guid CreateSampleCardID(int number)
     {

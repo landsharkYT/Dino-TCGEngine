@@ -1,5 +1,8 @@
+using System.Threading;
+using System.Threading.Tasks;
+
 public interface IPlayerCommandSource
 {
-    string? GetCommand(string observation, string prompt);
+    Task<CommandSourceResult> GetCommandAsync(string observation, string prompt, CancellationToken cancellationToken);
     void ReceiveFeedback(string message);
 }

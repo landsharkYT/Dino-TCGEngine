@@ -1,14 +1,8 @@
-using System.Reflection;
-using System.Runtime.ExceptionServices;
 using System.Text.Json;
 using Xunit;
 
 internal static class GameEngineCliHarness
 {
-    private static readonly MethodInfo OpeningMulligans = typeof(GameCliRunner).GetMethod(
-        "ResolveOpeningMulligans", BindingFlags.Instance | BindingFlags.NonPublic)
-        ?? throw new InvalidOperationException("GameCliRunner mulligan handler was not found.");
-
     public static CliGame CreateGame(GameInstance.GamePhases phase = GameInstance.GamePhases.Main)
     {
         PlayerState first = new PlayerState(CreateDeck());
@@ -40,23 +34,46 @@ internal static class GameEngineCliHarness
             RunMatchWithInput(fixture));
     }
 
-    public static void RunMatchWithInput(CliGame fixture)
+    public static CommandSourceResult ToCommandSourceResult(string? command)
     {
-        new GameEngine().RunInteractiveMatch(fixture.Game, fixture.First, fixture.Second);
+        if (command == null)
+        {
+            return CommandSourceResult.EndOfInput();
+        }
+        if (command.Equals("quit", StringComparison.OrdinalIgnoreCase))
+        {
+            return CommandSourceResult.Quit();
+        }
+        return CommandSourceResult.FromCommand(command);
     }
 
-    public static (string Output, bool Completed) RunMulligans(
+    public static void RunMatchWithInput(CliGame fixture)
+    {
+        MatchRunResult result = new GameEngine().RunInteractiveMatchAsync(fixture.Game, fixture.First, fixture.Second).GetAwaiter().GetResult();
+        MatchResultPrinter.Print(result, Console.Out);
+    }
+
+    public static async Task<(string Output, bool Completed)> RunMulligansAsync(
         CliGame fixture, TextReader input)
     {
-        bool completed = false;
-        GameCliRunner runner = new GameCliRunner(new ConsolePlayerCommandSource(), new ConsolePlayerCommandSource());
-        string output = Capture(input, () => completed = (bool)Invoke(
-            OpeningMulligans, runner, fixture.Game,
-            fixture.First, fixture.Second)!);
-        return (output, completed);
+        using StringWriter output = new StringWriter();
+        ConsolePlayerCommandSource source = new ConsolePlayerCommandSource(input, output);
+        GameCliRunner runner = new GameCliRunner(source, source);
+        MatchRunResult result = await runner.RunAsync(fixture.Game, fixture.First, fixture.Second);
+        bool completed = result == new MatchRunResult(MatchRunOutcome.Interrupted, "Input ended during the turn.");
+        return (output.ToString(), completed);
     }
 
     public static string Capture(TextReader input, Action action)
+    {
+        return CaptureAsync(input, () =>
+        {
+            action();
+            return Task.CompletedTask;
+        }).GetAwaiter().GetResult();
+    }
+
+    public static async Task<string> CaptureAsync(TextReader input, Func<Task> action)
     {
         TextReader previousInput = Console.In;
         TextWriter previousOutput = Console.Out;
@@ -65,7 +82,7 @@ internal static class GameEngineCliHarness
         {
             Console.SetIn(input);
             Console.SetOut(output);
-            action();
+            await action();
             return output.ToString();
         }
         finally
@@ -157,18 +174,6 @@ internal static class GameEngineCliHarness
         return deck;
     }
 
-    private static object? Invoke(MethodInfo method, object receiver, params object[] args)
-    {
-        try
-        {
-            return method.Invoke(receiver, args);
-        }
-        catch (TargetInvocationException exception) when (exception.InnerException != null)
-        {
-            ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
-            throw;
-        }
-    }
 }
 
 internal sealed record CliGame(
@@ -190,5 +195,11 @@ internal sealed class ScriptedCliInput : TextReader
     public override string? ReadLine()
     {
         return _steps.Count == 0 ? null : _steps.Dequeue()();
+    }
+
+    public override ValueTask<string?> ReadLineAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return ValueTask.FromResult(ReadLine());
     }
 }

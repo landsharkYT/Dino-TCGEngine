@@ -1,13 +1,47 @@
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+
 public sealed class ConsolePlayerCommandSource : IPlayerCommandSource
 {
-    public string? GetCommand(string observation, string prompt)
+    private readonly TextReader _input;
+    private readonly TextWriter _output;
+
+    public ConsolePlayerCommandSource() : this(Console.In, Console.Out)
     {
-        Console.Write(observation);
-        Console.WriteLine(prompt);
-        return Console.ReadLine();
+    }
+    public ConsolePlayerCommandSource(TextReader input, TextWriter output)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(output);
+        _input = input;
+        _output = output;
+    }
+    public async Task<CommandSourceResult> GetCommandAsync(string observation, string prompt, CancellationToken cancellationToken)
+    {
+        _output.Write(observation);
+        _output.WriteLine(prompt);
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            string? input = await _input.ReadLineAsync(cancellationToken);
+            if (input == null)
+            {
+                return CommandSourceResult.EndOfInput();
+            }
+            if (input.Equals("quit", StringComparison.OrdinalIgnoreCase))
+            {
+                return CommandSourceResult.Quit();
+            }
+            if (!string.IsNullOrWhiteSpace(input))
+            {
+                return CommandSourceResult.FromCommand(input);
+            }
+            ReceiveFeedback("Enter a command.");
+        }
     }
     public void ReceiveFeedback(string message)
     {
-        Console.WriteLine(message);
+        _output.WriteLine(message);
     }
 }

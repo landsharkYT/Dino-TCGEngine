@@ -1,11 +1,13 @@
 public class BoardStatCalculator
 {
     private readonly BoardState _board;
+    private readonly DinosaurPassiveStatCalculator _dinosaurPassiveStatCalculator;
 
     public BoardStatCalculator(BoardState board)
     {
         ArgumentNullException.ThrowIfNull(board);
         _board = board;
+        _dinosaurPassiveStatCalculator = new DinosaurPassiveStatCalculator(board);
     }
     public BiomeTemperature GetBiomeTemperature(BiomeType biome)
     {
@@ -172,6 +174,7 @@ public class BoardStatCalculator
             attack += 2;
         }
         attack += GetPackAnimalBonus(card);
+        attack += _dinosaurPassiveStatCalculator.GetAttackBonus(card);
         return attack;
     }
 
@@ -188,6 +191,7 @@ public class BoardStatCalculator
         {
             defense += 1;
         }
+        defense += _dinosaurPassiveStatCalculator.GetDefenseBonus(card);
         return defense;
     }
 }
