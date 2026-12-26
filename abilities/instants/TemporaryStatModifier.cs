@@ -9,7 +9,8 @@ public enum TemporaryStat
 public enum TemporaryStatModifierDuration
 {
     EndOfTurn,
-    EndOfCombatPhase
+    EndOfCombatPhase,
+    StartOfTurn
 }
 
 public enum TemporaryStatModifierOperation

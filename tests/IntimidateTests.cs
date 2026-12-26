@@ -107,8 +107,7 @@ internal static partial class SmokeTests
         AdvanceToMain(game);
         var source = IntimidateDinosaur(50309);
         Check(source.SendToHand() && player.Hand.Push(source) && player.AddBiomass(5) &&
-            !game.PlayCard(player, source, BiomeType.Tundra) && player.Hand.Contains(source) && player.GetCurrentBiomass() == 5,
-            "A missing Intimidate target should leave the dinosaur in hand and Biomass unchanged.");
+            !game.PlayCard(player, source, BiomeType.Tundra) && player.Hand.Contains(source) && player.GetCurrentBiomass() == 5, "A missing Intimidate target should leave the dinosaur in hand and Biomass unchanged.");
     }
 
     private static void IntimidateBiomassReplaySmoke()
@@ -121,14 +120,11 @@ internal static partial class SmokeTests
             player.AddBiomass(5) &&
             GameBoard(game).AddCardToBoard(opponent, target, BiomeType.Tundra) &&
             player.AddCardToBiomass(source) &&
-            player.ResetTurnState() && player.AddBiomass(2),
-            "The Double Biomass Intimidate dinosaur should be ready to replay.");
+            player.ResetTurnState() && player.AddBiomass(2), "The Double Biomass Intimidate dinosaur should be ready to replay.");
         Check(!game.PlayBiomassCard(player, source, BiomeType.Wetlands, target) &&
-            player.Biomass.Contains(source) && player.GetCurrentBiomass() == 2 && target.CanBlockOnTurn(game.GetTurnCount),
-            "A target outside the chosen entry biome should leave the dinosaur and Biomass unchanged.");
+            player.Biomass.Contains(source) && player.GetCurrentBiomass() == 2 && target.CanBlockOnTurn(game.GetTurnCount), "A target outside the chosen entry biome should leave the dinosaur and Biomass unchanged.");
         Check(game.PlayBiomassCard(player, source, BiomeType.Tundra, target) &&
-            !target.CanBlockOnTurn(game.GetTurnCount),
-            "Biomass-row replay should trigger Intimidate against a valid target.");
+            !target.CanBlockOnTurn(game.GetTurnCount), "Biomass-row replay should trigger Intimidate against a valid target.");
     }
 
     private static void IntimidateRestrictionScopeSmoke()

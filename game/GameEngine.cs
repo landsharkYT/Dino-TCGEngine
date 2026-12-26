@@ -21,7 +21,6 @@ public sealed class GameEngine
         _output = output;
         _cliRunner = new GameCliRunner(playerOneCommandSource, playerTwoCommandSource);
     }
-
     private void PrintDeckErrors(string playerName, DeckBuildResult result)
     {
         _output.WriteLine($"{playerName} deck failed validation.");
@@ -30,30 +29,27 @@ public sealed class GameEngine
             _output.WriteLine($"- {error}");
         }
     }
-
     private CardCatalog CreateSampleCatalog()
     {
         List<DatabaseCardDefinition> catalog = new List<DatabaseCardDefinition>();
         for (int cardID = 1; cardID <= 15; cardID++)
         {
             catalog.Add(new DatabaseCardDefinition
-                {
-                    CardID = CreateSampleCardID(cardID),
-                    Name = $"Testosaurus {cardID}",
-                    CardType = "dinosaur",
-                    BiomassCost = 2,
-                    MaxHealth = 5,
-                    Attack = 3,
-                    Defense = 2,
-                    Size = 2,
-                    SpeciesName = $"testosaurus-{cardID}",
-                    TribeName = "Tyrannosaurs"
-                }
-            );
+            {
+                CardID = CreateSampleCardID(cardID),
+                Name = $"Testosaurus {cardID}",
+                CardType = "dinosaur",
+                BiomassCost = 2,
+                MaxHealth = 5,
+                Attack = 3,
+                Defense = 2,
+                Size = 2,
+                SpeciesName = $"testosaurus-{cardID}",
+                TribeName = "Tyrannosaurs"
+            });
         }
         return new CardCatalog(catalog);
     }
-
     private DeckList CreateSampleDeckList(CardCatalog catalog, bool includeEffectCards)
     {
         IReadOnlyList<DatabaseCardDefinition> definitions = catalog.GetAllDefinitions();

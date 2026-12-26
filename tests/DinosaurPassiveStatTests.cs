@@ -16,7 +16,6 @@ public sealed class DinosaurPassiveStatTests
         Assert.True(armadillosuchus.ModifyCurrentHealthWithoutDeathResolution(1, false));
         Assert.Equal(2, board.GetEffectiveDefense(armadillosuchus));
     }
-
     [Fact]
     public void DeinonychusGrantsAtMostOneAttackBonusToFriendlyRaptorsInItsBiome()
     {
@@ -39,7 +38,6 @@ public sealed class DinosaurPassiveStatTests
         Assert.True(board.MigrateCardByEffect(first, BiomeType.Plains));
         Assert.Equal(3, board.GetEffectiveAttack(ally));
     }
-
     [Fact]
     public void CamarasaurusAndParasaurolophusUseTheCurrentHerd()
     {
@@ -58,7 +56,6 @@ public sealed class DinosaurPassiveStatTests
         Assert.True(board.MigrateCardByEffect(herbivore, BiomeType.Plains));
         Assert.Equal(2, board.GetEffectiveDefense(herbivore));
     }
-
     [Fact]
     public void PachyrhinosaurusAndYutyrannusGainBonusesInTundraOrDuringIceAge()
     {
@@ -96,7 +93,6 @@ public sealed class DinosaurPassiveStatTests
         Assert.True(board.MigrateCardByEffect(pachyrhinosaurus, BiomeType.Tundra));
         Assert.Equal(4, board.GetEffectiveAttack(pachyrhinosaurus));
     }
-
     [Fact]
     public void PostosuchusAndTorvosaurusUpdateBonusesOnMigration()
     {
@@ -116,7 +112,6 @@ public sealed class DinosaurPassiveStatTests
         Assert.Equal(3, board.GetEffectiveAttack(torvosaurus));
         Assert.Equal(2, board.GetEffectiveDefense(torvosaurus));
     }
-
     [Fact]
     public void WoollyMammothCountsEachQualifyingFriendlyDinosaurOnceAcrossBiomes()
     {
@@ -134,13 +129,10 @@ public sealed class DinosaurPassiveStatTests
         Assert.True(board.SendCardToTarpits(ally));
         Assert.Equal(4, board.GetEffectiveAttack(mammoth));
     }
-
-    private static CardInstance AddDinosaur(BoardState board, PlayerState player, BiomeType biome, string[]? abilityKeys = null,
-        string[]? traits = null, KeywordType[]? keywords = null, TribeType tribe = TribeType.Tyrannosaurs)
+    private static CardInstance AddDinosaur(BoardState board, PlayerState player, BiomeType biome, string[]? abilityKeys = null, string[]? traits = null, KeywordType[]? keywords = null, TribeType tribe = TribeType.Tyrannosaurs)
     {
         long instanceID = BeachedTestFixtures.NextInstanceId();
-        DinoCardData data = new DinoCardData("Passive test dinosaur", TestCardIDs.FromInt((int)instanceID), 0, 5, 3, 2, 2, -1,
-            "passive-test-dinosaur", (int)tribe, traits?.ToList() ?? new List<string>(), keywords?.ToList() ?? new List<KeywordType>())
+        DinoCardData data = new DinoCardData("Passive test dinosaur", TestCardIDs.FromInt((int)instanceID), 0, 5, 3, 2, 2, -1, "passive-test-dinosaur", (int)tribe, traits?.ToList() ?? new List<string>(), keywords?.ToList() ?? new List<KeywordType>())
         {
             AbilityKeys = abilityKeys ?? Array.Empty<string>()
         };

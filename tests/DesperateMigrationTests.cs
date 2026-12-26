@@ -63,30 +63,29 @@ public sealed class DesperateMigrationTests
         Assert.Equal(biomassBefore - 2, scenario.Active.GetCurrentBiomass());
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
     }
-
     [Fact]
     public void TwoControlledDinosaursMoveToTheirIndividuallySelectedBiomes()
     {
         Scenario scenario = ReadyScenario();
-        CardInstance tundraDinosaur = AddDinosaur(scenario, 193020, BiomeType.Wetlands);
-        CardInstance scorchedDinosaur = AddDinosaur(scenario, 193021, BiomeType.Plains);
+        CardInstance tundraDinosaur = CreateDinosaur(193020, abilityKeys: new[] { "sinoceratops-effect" });
+        CardInstance scorchedDinosaur = CreateDinosaur(193021, abilityKeys: new[] { "sinoceratops-effect" });
+        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, tundraDinosaur, BiomeType.Wetlands));
+        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, scorchedDinosaur, BiomeType.Plains));
 
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            migrationChoices: new[]
-            {
-                new DinosaurMigrationChoice(tundraDinosaur, BiomeType.Tundra),
-                new DinosaurMigrationChoice(scorchedDinosaur, BiomeType.Scorched_Earth)
-            }));
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, migrationChoices: new[]
+        {
+            new DinosaurMigrationChoice(tundraDinosaur, BiomeType.Tundra),
+            new DinosaurMigrationChoice(scorchedDinosaur, BiomeType.Scorched_Earth)
+        }));
 
         Resolve(scenario);
 
         Assert.Equal(BiomeType.Tundra, tundraDinosaur.GetCurrentBiome());
         Assert.Equal(BiomeType.Scorched_Earth, scorchedDinosaur.GetCurrentBiome());
+        Assert.Equal(3, tundraDinosaur.GetCurrentAttack());
+        Assert.Equal(3, scorchedDinosaur.GetCurrentAttack());
     }
-
     [Fact]
     public void EmptyChoiceListResolvesWithoutMovingAnyDinosaur()
     {
@@ -434,27 +433,14 @@ public sealed class DesperateMigrationTests
         };
         return new CardInstance(data, instanceId);
     }
-
-    private static CardInstance CreateDinosaur(
-        long instanceId,
-        IEnumerable<KeywordType>? keywords = null)
+    private static CardInstance CreateDinosaur(long instanceId, IEnumerable<KeywordType>? keywords = null, string[]? abilityKeys = null)
     {
-        DinoCardData data = new DinoCardData(
-            "Desperate Migration Dinosaur",
-            TestCardIDs.FromInt((int)instanceId),
-            0,
-            5,
-            2,
-            1,
-            2,
-            -1,
-            "desperate-migration-dinosaur",
-            (int)TribeType.Tyrannosaurs,
-            new List<string>(),
-            keywords?.ToList() ?? new List<KeywordType>());
+        DinoCardData data = new DinoCardData("Desperate Migration Dinosaur", TestCardIDs.FromInt((int)instanceId), 0, 5, 2, 1, 2, -1, "desperate-migration-dinosaur", (int)TribeType.Tyrannosaurs, new List<string>(), keywords?.ToList() ?? new List<KeywordType>())
+        {
+            AbilityKeys = abilityKeys ?? Array.Empty<string>()
+        };
         return new CardInstance(data, instanceId);
     }
-
     private static CardInstance CreateNonDinosaur(long instanceId)
     {
         EffectCardData data = new EffectCardData(

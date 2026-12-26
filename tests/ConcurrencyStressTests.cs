@@ -269,8 +269,7 @@ public sealed class ConcurrencyStressTests
         int gameIndex)
     {
         GameSnapshot snapshot = BuildGame(catalog, deckList, wave, gameIndex);
-        if (!GameTestSetup.StartAndKeepOpeningHands(
-            snapshot.Game, snapshot.PlayerOne, snapshot.PlayerTwo))
+        if (!GameTestSetup.StartAndKeepOpeningHands(snapshot.Game, snapshot.PlayerOne, snapshot.PlayerTwo))
         {
             throw new InvalidOperationException(
                 $"wave={wave}, game={gameIndex}: game start failed");

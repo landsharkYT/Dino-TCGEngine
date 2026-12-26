@@ -29,6 +29,9 @@ public class CardInstance
     private bool _camoBroken = false;
     private int _cannotActUntilTurn = -1;
     private int _cannotAttackUntilTurn = -1;
+    private readonly List<long> _grappledByInstanceIDsThisTurn = new List<long>();
+    private bool _cannotMigrateWhileGrappled;
+    private bool _cannotBeHealedWhileGrappled;
     private List<string> _currentAbilityKeys = new List<string>();
     private readonly List<TemporaryStatModifier> _temporaryStatModifiers = new List<TemporaryStatModifier>();
     private readonly List<TemporaryKeywordModifier> _temporaryKeywordModifiers = new List<TemporaryKeywordModifier>();
@@ -92,7 +95,15 @@ public class CardInstance
         _temporaryStatModifiers.RemoveAll(modifier => modifier.Duration == TemporaryStatModifierDuration.EndOfTurn && modifier.ExpiresAfterTurn.HasValue && modifier.ExpiresAfterTurn.Value <= currentTurn);
         return true;
     }
-
+    public bool ExpireStartOfTurnTemporaryStatModifiers(int currentTurn)
+    {
+        if (currentTurn < 0)
+        {
+            return false;
+        }
+        _temporaryStatModifiers.RemoveAll(modifier => modifier.Duration == TemporaryStatModifierDuration.StartOfTurn && modifier.ExpiresAfterTurn.HasValue && modifier.ExpiresAfterTurn.Value <= currentTurn);
+        return true;
+    }
     public bool AddTemporaryStatModifier(TemporaryStat stat, int amount, int appliedOnTurn, TemporaryStatModifierDuration duration, int? expiresAfterTurn)
     {
         return AddTemporaryStatModifier(stat, amount, appliedOnTurn, duration, expiresAfterTurn, TemporaryStatModifierOperation.Add);
@@ -116,11 +127,11 @@ public class CardInstance
             {
                 return false;
             }
-            if (duration != TemporaryStatModifierDuration.EndOfTurn && duration != TemporaryStatModifierDuration.EndOfCombatPhase)
+            if (duration != TemporaryStatModifierDuration.EndOfTurn && duration != TemporaryStatModifierDuration.EndOfCombatPhase && duration != TemporaryStatModifierDuration.StartOfTurn)
             {
                 return false;
             }
-            if (duration == TemporaryStatModifierDuration.EndOfTurn)
+            if (duration == TemporaryStatModifierDuration.EndOfTurn || duration == TemporaryStatModifierDuration.StartOfTurn)
             {
                 if (expiresAfterTurn == null || expiresAfterTurn.Value < appliedOnTurn)
                 {
@@ -330,11 +341,11 @@ public class CardInstance
         {
             return false;
         }
-        if (duration != TemporaryStatModifierDuration.EndOfTurn && duration != TemporaryStatModifierDuration.EndOfCombatPhase)
+        if (duration != TemporaryStatModifierDuration.EndOfTurn && duration != TemporaryStatModifierDuration.EndOfCombatPhase && duration != TemporaryStatModifierDuration.StartOfTurn)
         {
             return false;
         }
-        if (duration == TemporaryStatModifierDuration.EndOfTurn)
+        if (duration == TemporaryStatModifierDuration.EndOfTurn || duration == TemporaryStatModifierDuration.StartOfTurn)
         {
             if (expiresAfterTurn == null || expiresAfterTurn.Value < appliedOnTurn)
             {
@@ -362,7 +373,15 @@ public class CardInstance
         _temporaryKeywordModifiers.RemoveAll(modifier => modifier.Duration == TemporaryStatModifierDuration.EndOfTurn && modifier.ExpiresAfterTurn.HasValue && modifier.ExpiresAfterTurn.Value <= currentTurn);
         return true;
     }
-
+    public bool ExpireStartOfTurnTemporaryKeywordModifiers(int currentTurn)
+    {
+        if (currentTurn < 0)
+        {
+            return false;
+        }
+        _temporaryKeywordModifiers.RemoveAll(modifier => modifier.Duration == TemporaryStatModifierDuration.StartOfTurn && modifier.ExpiresAfterTurn.HasValue && modifier.ExpiresAfterTurn.Value <= currentTurn);
+        return true;
+    }
     public bool ExpireCombatPhaseTemporaryKeywordModifiers()
     {
         _temporaryKeywordModifiers.RemoveAll(modifier =>  modifier.Duration == TemporaryStatModifierDuration.EndOfCombatPhase);
@@ -539,7 +558,14 @@ public class CardInstance
         }
         return dinoCardData.Attack;
     }
-
+    public int GetPrintedDefense()
+    {
+        if(_cardData is not DinoCardData dinoCardData)
+        {
+            return 0;
+        }
+        return dinoCardData.MaxDefense;
+    }
     public bool TapCard()
     {
         if (_isTapped)
@@ -779,6 +805,10 @@ public class CardInstance
         {
             return false;
         }
+        if (IsMigrationRestrictedByGrapple())
+        {
+            return false;
+        }
         if (!global::Biome.IsPlayableBiome(newBiome))
         {
             return false;
@@ -805,6 +835,10 @@ public class CardInstance
     public bool MigrateWithRunner(BiomeType newBiome)
     {
         if(_cardData is not DinoCardData)
+        {
+            return false;
+        }
+        if (IsMigrationRestrictedByGrapple())
         {
             return false;
         }
@@ -846,7 +880,10 @@ public class CardInstance
         {
             return false;
         }
-
+        if (IsMigrationRestrictedByGrapple())
+        {
+            return false;
+        }
         if (_currentZone.Zone != CardZones.InPlay)
         {
             return false;
@@ -1000,22 +1037,22 @@ public class CardInstance
 
     private void ClearStateWhenLeavingPlay()
     {
-    if (_cardData is DinoCardData dinoCardData)
-    {
-        _currentHealth = dinoCardData.MaxHealth;
+        if (_cardData is DinoCardData dinoCardData)
+        {
+            _currentHealth = dinoCardData.MaxHealth;
+        }
+        _currentCounters.Clear();
+        _currentArmorDamage = 0;
+        _aquaticAmbushPending = false;
+        _isTapped = false;
+        _cannotBlockUntilTurn = -1;
+        _cannotActUntilTurn = -1;
+        _cannotAttackUntilTurn = -1;
+        _camoBroken = false;
+        _temporaryStatModifiers.Clear();
+        _temporaryKeywordModifiers.Clear();
+        ClearGrappleState();
     }
-    _currentCounters.Clear();
-    _currentArmorDamage = 0;
-    _aquaticAmbushPending = false;
-    _isTapped = false;
-    _cannotBlockUntilTurn = -1;
-    _cannotActUntilTurn = -1;
-    _cannotAttackUntilTurn = -1;
-    _camoBroken = false;
-    _temporaryStatModifiers.Clear();
-    _temporaryKeywordModifiers.Clear();
-    }
-
     public bool SendToExile()
     {
         if(_currentZone.Zone == "exile")
@@ -1349,6 +1386,10 @@ public class CardInstance
         {
             return false;
         }
+        if (IsHealingRestrictedByGrapple())
+        {
+            return false;
+        }
         if (!HasKeyword(Keywords.Regeneration.Name))
         {
             return false;
@@ -1381,6 +1422,10 @@ public class CardInstance
         if (_cardData is not DinoCardData)
         {
             return false;
+        }
+        if (amount > 0 && IsHealingRestrictedByGrapple())
+        {
+            return true;
         }
         int maximumHealth = GetMaxHealth();
         int newHealth = _currentHealth + amount;
@@ -1501,7 +1546,53 @@ public class CardInstance
         _cannotActUntilTurn = Math.Max(_cannotActUntilTurn, turn);
         return true;
     }
-
+    public bool RecordGrappledBy(long grapplerInstanceID, bool preventsMigration, bool preventsHealing)
+    {
+        if (_cardData is not DinoCardData)
+        {
+            return false;
+        }
+        if (grapplerInstanceID <= 0 || grapplerInstanceID == GetInstanceID())
+        {
+            return false;
+        }
+        if (!_grappledByInstanceIDsThisTurn.Contains(grapplerInstanceID))
+        {
+            _grappledByInstanceIDsThisTurn.Add(grapplerInstanceID);
+        }
+        if (preventsMigration)
+        {
+            _cannotMigrateWhileGrappled = true;
+        }
+        if (preventsHealing)
+        {
+            _cannotBeHealedWhileGrappled = true;
+        }
+        return true;
+    }
+    public bool WasGrappledBy(long grapplerInstanceID)
+    {
+        if (grapplerInstanceID <= 0)
+        {
+            return false;
+        }
+        return _grappledByInstanceIDsThisTurn.Contains(grapplerInstanceID);
+    }
+    public bool IsMigrationRestrictedByGrapple()
+    {
+        return _cannotMigrateWhileGrappled;
+    }
+    public bool IsHealingRestrictedByGrapple()
+    {
+        return _cannotBeHealedWhileGrappled;
+    }
+    public bool ClearGrappleState()
+    {
+        _grappledByInstanceIDsThisTurn.Clear();
+        _cannotMigrateWhileGrappled = false;
+        _cannotBeHealedWhileGrappled = false;
+        return true;
+    }
     public bool CanActOnTurn(int currentTurn)  // for grappler
     {
         if(currentTurn < 0)

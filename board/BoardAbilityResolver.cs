@@ -1,13 +1,18 @@
 public class BoardAbilityResolver
 {
     private readonly BoardState _board;
+    private readonly DinosaurCombatRules _dinosaurCombatRules;
 
     public BoardAbilityResolver(BoardState board)
     {
         ArgumentNullException.ThrowIfNull(board);
         _board = board;
+        _dinosaurCombatRules = new DinosaurCombatRules(_board);
     }
-
+    public bool CannotBeSwallowedWhole(CardInstance target)
+    {
+        return _dinosaurCombatRules.CannotBeSwallowedWhole(target);
+    }
     public bool ResolveSwallowWhole(CardInstance source, CardInstance target)
     {
         if (source == null || target == null)
@@ -26,9 +31,12 @@ public class BoardAbilityResolver
         {
             return false;
         }
+        if (_dinosaurCombatRules.CannotBeSwallowedWhole(target))
+        {
+            return false;
+        }
         return _board.SendCardToTarpits(target);
     }
-
     public bool ResolveIntimidate(CardInstance source, CardInstance target, int currentTurn)
     {
         if (source == null || target == null)
@@ -47,13 +55,24 @@ public class BoardAbilityResolver
         {
             return false;
         }
+        if (_dinosaurCombatRules.IgnoresIntimidate(target))
+        {
+            return true;
+        }
         if (target.GetCurrentSize() >= source.GetCurrentSize())
         {
             return false;
         }
         return target.ExtendCannotBlockUntilTurn(currentTurn + 1);
     }
-
+    public bool CannotBeGrappled(CardInstance target)
+    {
+        return _dinosaurCombatRules.CannotBeGrappled(target);
+    }
+    public bool CanGrapple(CardInstance source, CardInstance target)
+    {
+        return _dinosaurCombatRules.CanGrapple(source, target);
+    }
     public bool ResolveGrappler(CardInstance source, CardInstance target, int currentTurn)
     {
         if (source == null || target == null)
@@ -64,15 +83,12 @@ public class BoardAbilityResolver
         {
             return false;
         }
-        if (!source.HasKeyword(Keywords.Grappler.Name))
+        if (!_dinosaurCombatRules.CanGrapple(source, target))
         {
             return false;
         }
-        if (!_board.AreOpposingCardsInSameBiome(source, target))
-        {
-            return false;
-        }
-        if (source.GetCurrentSize() - target.GetCurrentSize() < 2)
+        long grapplerInstanceID = source.GetInstanceID();
+        if (grapplerInstanceID <= 0)
         {
             return false;
         }
@@ -80,9 +96,13 @@ public class BoardAbilityResolver
         {
             return false;
         }
-        return target.ExtendCannotActUntilTurn(currentTurn);
+        if (!target.ExtendCannotActUntilTurn(currentTurn))
+        {
+            return false;
+        }
+        bool isKronosaurus = _dinosaurCombatRules.IsKronosaurus(source);
+        return target.RecordGrappledBy(grapplerInstanceID, preventsMigration: isKronosaurus, preventsHealing: isKronosaurus);
     }
-
     public bool ResolveDevastate(CardInstance source, CardInstance target)
     {
         if (source == null || target == null)
@@ -103,7 +123,6 @@ public class BoardAbilityResolver
         }
         return _board.DestroyCurrentPhenomenon();
     }
-
     public bool ResolveNesting(PlayerState player, CardInstanceIDGenerator idGenerator)
     {
         if (player == null || idGenerator == null)
@@ -143,7 +162,6 @@ public class BoardAbilityResolver
         }
         return createdAnyHatchling;
     }
-
     public bool CanTargetCard(CardInstance source, CardInstance target)
     {
         if (source == null || target == null)
@@ -155,6 +173,10 @@ public class BoardAbilityResolver
             return false;
         }
         if (!_board.AreOpposingCardsInSameBiome(source, target))
+        {
+            return false;
+        }
+        if (_dinosaurCombatRules.IsProtectedFromHasteOrProwler(source, target))
         {
             return false;
         }

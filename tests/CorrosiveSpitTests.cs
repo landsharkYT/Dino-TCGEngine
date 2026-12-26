@@ -139,13 +139,14 @@ internal static partial class SmokeTests
 
     private static void CorrosiveSpitBeforeDamageSmoke()
     {
-        CorrosiveCombatFixture(out var board, out var resolver, out var attackerPlayer,
-            out var defenderPlayer, out var attacker, out var blocker);
-        blocker.AddKeyword(Keywords.Spiked.Name, 1);
-        var adaptation = AttachTestAdaptation(board, defenderPlayer, blocker, 50515);
-        Check(DeclareCorrosiveBlock(board, resolver, attackerPlayer, defenderPlayer, attacker, blocker,
-                out _) && adaptation.IsInTarpits() && attacker.GetCurrentHealth() == 3,
-            "Corrosive Spit cleanup should happen before the blocker's Spiked damage and combat damage.");
+        var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
+        Check(attacker.AddKeyword(Keywords.CorrosiveSpit.Name, 1) && blocker.AddKeyword(Keywords.Spiked.Name, 1), "The attacker should have Corrosive Spit and the blocker should have Spiked.");
+        var adaptation = AttachTestAdaptation(game.Board, defenderPlayer, blocker, 50515);
+        Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }) && game.DeclareBlocker(defenderPlayer, attacker, blocker), "The Corrosive Spit attacker and Spiked blocker should be declared.");
+        Check(adaptation.IsInTarpits() && attacker.GetCurrentHealth() == 5, "Corrosive Spit should destroy the Adaptation while Spiked is still held.");
+        Check(game.FinishBlockerDeclaration(), "Finishing blocker declaration should queue Spiked damage.");
+        BeachedTestFixtures.ResolveTopEffect(game);
+        Check(attacker.GetCurrentHealth() == 3, "Spiked should deal damage after Corrosive Spit cleanup and before combat damage.");
     }
 
     private static void CorrosiveSpitInvalidBlockSmoke()

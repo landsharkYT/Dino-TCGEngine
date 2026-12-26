@@ -19,7 +19,6 @@ public sealed class DeckAndMatchCliTests
         Assert.Contains("Deck is valid.", output);
         Assert.Contains("4 x CLI Dinosaur 1", output);
     }
-
     [Fact]
     public void DeckCliInvalidDeckReturnsValidationErrors()
     {
@@ -35,7 +34,6 @@ public sealed class DeckAndMatchCliTests
         Assert.Contains("- ", output);
         Assert.DoesNotContain("Deck is valid.", output);
     }
-
     [Theory]
     [InlineData("bad-arguments")]
     [InlineData("missing-catalog")]
@@ -70,7 +68,6 @@ public sealed class DeckAndMatchCliTests
             Assert.Contains("Deck validation could not run:", output);
         }
     }
-
     [Fact]
     public void DeckCliRejectsUnknownVerbWithoutReadingFiles()
     {
@@ -83,7 +80,6 @@ public sealed class DeckAndMatchCliTests
         Assert.Contains("Usage: DinoTCG Engine deck context", errors);
         Assert.Contains("Usage: DinoTCG Engine deck validate", errors);
     }
-
     [Theory]
     [InlineData("valid", 0, 60)]
     [InlineData("invalid", 1, 75)]
@@ -125,7 +121,6 @@ public sealed class DeckAndMatchCliTests
             Assert.Single(resultErrors.EnumerateArray());
         }
     }
-
     [Fact]
     public void DeckCliExportsVersionOneDeckInGuidOrder()
     {
@@ -155,7 +150,6 @@ public sealed class DeckAndMatchCliTests
         Assert.Equal(exportedDeck.Cards[0].CardGuid, firstCard.GetProperty("cardGuid").GetGuid());
         Assert.Equal(4, firstCard.GetProperty("quantity").GetInt32());
     }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -185,7 +179,6 @@ public sealed class DeckAndMatchCliTests
             Assert.False(File.Exists(outputPath));
         }
     }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -237,7 +230,6 @@ public sealed class DeckAndMatchCliTests
         }
         Assert.Empty(cards[1].GetProperty("abilityKeys").EnumerateArray());
     }
-
     [Theory]
     [InlineData(false, "Usage: DinoTCG Engine deck context")]
     [InlineData(true, "Deck context could not be loaded:")]
@@ -256,7 +248,6 @@ public sealed class DeckAndMatchCliTests
         Assert.Empty(output);
         Assert.Contains(expectedError, errors);
     }
-
     [Fact]
     public async Task MatchCliBuildsDecksAndRoutesMulligansToInjectedSeatsWithoutConsoleInput()
     {
@@ -278,12 +269,10 @@ public sealed class DeckAndMatchCliTests
         Assert.Contains("Player 1's opening hand:", first.Requests[0].Observation);
         Assert.Contains("Player 2's opening hand:", second.Requests[0].Observation);
         Assert.Equal(3, first.Requests.Count + second.Requests.Count);
-        Assert.Contains(first.Requests.Concat(second.Requests),
-            request => request.Prompt.Contains("Type advance,", StringComparison.Ordinal));
+        Assert.Contains(first.Requests.Concat(second.Requests), request => request.Prompt.Contains("Type advance,", StringComparison.Ordinal));
         Assert.Empty(first.Feedback);
         Assert.Empty(second.Feedback);
     }
-
     [Fact]
     public async Task MatchCliReportsCancellationFromAnAsyncCommandSource()
     {
@@ -301,50 +290,40 @@ public sealed class DeckAndMatchCliTests
         }, _ => Assert.Fail("Unexpected feedback."));
         RecordingSource second = new RecordingSource();
 
-        int exitCode = await new MatchCli(first, second, output).RunAsync(
-            new[] { files.Catalog, files.FirstDeck, files.SecondDeck }, cancellation.Token);
+        int exitCode = await new MatchCli(first, second, output).RunAsync(new[] { files.Catalog, files.FirstDeck, files.SecondDeck }, cancellation.Token);
 
         Assert.Equal(1, exitCode);
         Assert.Contains("Match was cancelled.", output.ToString());
         Assert.Empty(second.Requests);
     }
-
     [Fact]
     public async Task MatchCliReportsDisconnectWithoutDetailAndReturnsNonzero()
     {
         using CliFiles files = new CliFiles();
         using StringWriter output = new StringWriter();
-        DelegatePlayerCommandSource first = new DelegatePlayerCommandSource(
-            (_, _) => new CommandSourceResult(CommandSourceStatus.Disconnected),
-            _ => Assert.Fail("Unexpected feedback."));
+        DelegatePlayerCommandSource first = new DelegatePlayerCommandSource((_, _) => new CommandSourceResult(CommandSourceStatus.Disconnected), _ => Assert.Fail("Unexpected feedback."));
         RecordingSource second = new RecordingSource();
 
-        int exitCode = await new MatchCli(first, second, output).RunAsync(
-            new[] { files.Catalog, files.FirstDeck, files.SecondDeck });
+        int exitCode = await new MatchCli(first, second, output).RunAsync(new[] { files.Catalog, files.FirstDeck, files.SecondDeck });
 
         Assert.Equal(1, exitCode);
         Assert.Contains("A player disconnected.", output.ToString());
         Assert.Empty(second.Requests);
     }
-
     [Fact]
     public async Task MatchCliReportsCommandSourceFailureAndReturnsNonzero()
     {
         using CliFiles files = new CliFiles();
         using StringWriter output = new StringWriter();
-        DelegatePlayerCommandSource first = new DelegatePlayerCommandSource(
-            (_, _) => CommandSourceResult.Failed("Seat one input failed."),
-            _ => Assert.Fail("Unexpected feedback."));
+        DelegatePlayerCommandSource first = new DelegatePlayerCommandSource((_, _) => CommandSourceResult.Failed("Seat one input failed."), _ => Assert.Fail("Unexpected feedback."));
         RecordingSource second = new RecordingSource();
 
-        int exitCode = await new MatchCli(first, second, output).RunAsync(
-            new[] { files.Catalog, files.FirstDeck, files.SecondDeck });
+        int exitCode = await new MatchCli(first, second, output).RunAsync(new[] { files.Catalog, files.FirstDeck, files.SecondDeck });
 
         Assert.Equal(1, exitCode);
         Assert.Contains("Seat one input failed.", output.ToString());
         Assert.Empty(second.Requests);
     }
-
     [Fact]
     public async Task MatchCliAcceptsOptionalMappingsForCatalogCards()
     {
@@ -367,7 +346,6 @@ public sealed class DeckAndMatchCliTests
         Assert.NotEmpty(first.Requests);
         Assert.NotEmpty(second.Requests);
     }
-
     [Fact]
     public async Task InjectedWriterReceivesStartupAndInterruptionWithoutUsingConsoleOut()
     {
@@ -377,12 +355,10 @@ public sealed class DeckAndMatchCliTests
         RecordingSource second = new RecordingSource();
         int code = -1;
 
-        string consoleOutput = await GameEngineCliHarness.CaptureAsync(
-            new NoConsoleInput(), async () =>
-            {
-                code = await new MatchCli(first, second, injected).RunAsync(
-                    new[] { files.Catalog, files.FirstDeck, files.SecondDeck });
-            });
+        string consoleOutput = await GameEngineCliHarness.CaptureAsync(new NoConsoleInput(), async () =>
+        {
+            code = await new MatchCli(first, second, injected).RunAsync(new[] { files.Catalog, files.FirstDeck, files.SecondDeck });
+        });
 
         Assert.Equal(1, code);
         Assert.Empty(consoleOutput);
@@ -391,22 +367,19 @@ public sealed class DeckAndMatchCliTests
         Assert.Single(first.Requests);
         Assert.Empty(second.Requests);
     }
-
     [Fact]
     public async Task ForeignAbilityMappingsFailBeforeEitherSourceIsPrompted()
     {
         using CliFiles files = new CliFiles();
-        string mapping = files.WriteText(JsonSerializer.Serialize(
-            new Dictionary<Guid, string[]>
-            {
-                [TestCardIDs.FromInt(999999)] = new[] { "repair" }
-            }));
+        string mapping = files.WriteText(JsonSerializer.Serialize(new Dictionary<Guid, string[]>
+        {
+            [TestCardIDs.FromInt(999999)] = new[] { "repair" }
+        }));
         RecordingSource first = new RecordingSource();
         RecordingSource second = new RecordingSource();
         using StringWriter output = new StringWriter();
 
-        int code = await new MatchCli(first, second, output).RunAsync(
-            new[] { files.Catalog, files.FirstDeck, files.SecondDeck, mapping });
+        int code = await new MatchCli(first, second, output).RunAsync(new[] { files.Catalog, files.FirstDeck, files.SecondDeck, mapping });
 
         Assert.Equal(2, code);
         Assert.Contains("Match setup failed:", output.ToString());
@@ -414,36 +387,31 @@ public sealed class DeckAndMatchCliTests
         Assert.Empty(first.Requests);
         Assert.Empty(second.Requests);
     }
-
     [Fact]
     public async Task InteractiveStartupCancellationDuringMulliganSkipsTurnLoop()
     {
         using CliFiles files = new CliFiles();
         using CancellationTokenSource cancellation = new CancellationTokenSource();
         using StringWriter output = new StringWriter();
-        TaskCompletionSource<CommandSourceResult> pending = new(
-            TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<CommandSourceResult> pending = new(TaskCreationOptions.RunContinuationsAsynchronously);
         int firstRequests = 0;
         int secondRequests = 0;
-        DelegatePlayerCommandSource first = new DelegatePlayerCommandSource(
-            (_, prompt, token) =>
-            {
-                firstRequests++;
-                Assert.Contains("Player 1: type keep or redraw.", prompt);
-                Assert.Equal(cancellation.Token, token);
-                token.Register(() => pending.TrySetCanceled(token));
-                return pending.Task;
-            }, _ => Assert.Fail("Unexpected feedback."));
-        DelegatePlayerCommandSource second = new DelegatePlayerCommandSource(
-            (_, _, _) =>
-            {
-                secondRequests++;
-                return Task.FromResult(CommandSourceResult.Quit());
-            }, _ => Assert.Fail("Unexpected feedback."));
+        DelegatePlayerCommandSource first = new DelegatePlayerCommandSource((_, prompt, token) =>
+        {
+            firstRequests++;
+            Assert.Contains("Player 1: type keep or redraw.", prompt);
+            Assert.Equal(cancellation.Token, token);
+            token.Register(() => pending.TrySetCanceled(token));
+            return pending.Task;
+        }, _ => Assert.Fail("Unexpected feedback."));
+        DelegatePlayerCommandSource second = new DelegatePlayerCommandSource((_, _, _) =>
+        {
+            secondRequests++;
+            return Task.FromResult(CommandSourceResult.Quit());
+        }, _ => Assert.Fail("Unexpected feedback."));
         GameEngine engine = new GameEngine(first, second, output);
 
-        Task run = engine.RunInteractiveAsync(new[] { files.Catalog },
-            cancellation.Token);
+        Task run = engine.RunInteractiveAsync(new[] { files.Catalog }, cancellation.Token);
         Assert.False(run.IsCompleted);
         cancellation.Cancel();
         await run;
@@ -455,7 +423,6 @@ public sealed class DeckAndMatchCliTests
         Assert.Contains("Match was cancelled.", output.ToString());
         Assert.DoesNotContain("Type advance,", output.ToString());
     }
-
     [Fact]
     public async Task AutomaticDeckExhaustionWinReturnsSuccessExitCode()
     {
@@ -464,15 +431,13 @@ public sealed class DeckAndMatchCliTests
         AutoAdvanceSource first = new AutoAdvanceSource();
         AutoAdvanceSource second = new AutoAdvanceSource();
 
-        int code = await new MatchCli(first, second, output).RunAsync(
-            new[] { files.Catalog, files.FirstDeck, files.SecondDeck });
+        int code = await new MatchCli(first, second, output).RunAsync(new[] { files.Catalog, files.FirstDeck, files.SecondDeck });
 
         Assert.Equal(0, code);
         Assert.Contains("wins.", output.ToString());
         Assert.True(first.RequestCount > 1);
         Assert.True(second.RequestCount > 1);
     }
-
     [Theory]
     [InlineData("bad-arguments", 2)]
     [InlineData("missing-catalog", 2)]
@@ -480,8 +445,7 @@ public sealed class DeckAndMatchCliTests
     [InlineData("malformed-deck", 2)]
     [InlineData("invalid-deck", 1)]
     [InlineData("missing-mappings", 2)]
-    public async Task MatchCliRejectsInvalidSetupBeforePromptingPlayers(
-        string caseName, int expectedCode)
+    public async Task MatchCliRejectsInvalidSetupBeforePromptingPlayers(string caseName, int expectedCode)
     {
         using CliFiles files = new CliFiles();
         string malformed = files.WriteText("{not-json");
@@ -512,7 +476,6 @@ public sealed class DeckAndMatchCliTests
         Assert.Empty(second.Requests);
         Assert.DoesNotContain("Starting match:", output);
     }
-
     [Fact]
     public async Task HeadlessHostReturnsMatchOutcomeWithoutConsoleIO()
     {
@@ -533,7 +496,6 @@ public sealed class DeckAndMatchCliTests
         Assert.True(first.RequestCount > 0);
         Assert.True(second.RequestCount > 0);
     }
-
     [Fact]
     public async Task HeadlessHostRunsMatchFromInMemoryCatalogAndDeckLists()
     {
@@ -569,19 +531,16 @@ public sealed class DeckAndMatchCliTests
         Assert.True(first.RequestCount > 0);
         Assert.True(second.RequestCount > 0);
     }
-
     [Fact]
     public async Task SeparateHeadlessHostsCompleteConcurrentMatchesWithSharedCatalogAndDeckLists()
     {
         using CliFiles files = new CliFiles();
-        MatchInputFiles inputs = MatchInputLoader.Load(
-            files.Catalog, files.FirstDeck, files.SecondDeck);
+        MatchInputFiles inputs = MatchInputLoader.Load(files.Catalog, files.FirstDeck, files.SecondDeck);
         CardCatalog catalog = inputs.Catalog;
         DeckList firstDeck = inputs.PlayerOneDeckFile.ToDeckList();
         DeckList secondDeck = inputs.PlayerTwoDeckFile.ToDeckList();
 
-        TaskCompletionSource<bool> bothMatchesStarted = new(
-            TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<bool> bothMatchesStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
         int matchesAtFirstCommand = 0;
 
         IPlayerCommandSource GatedSource(AutoAdvanceSource inner) =>
@@ -599,26 +558,19 @@ public sealed class DeckAndMatchCliTests
         AutoAdvanceSource firstMatchSecond = new AutoAdvanceSource();
         AutoAdvanceSource secondMatchFirst = new AutoAdvanceSource();
         AutoAdvanceSource secondMatchSecond = new AutoAdvanceSource();
-        HeadlessMatchHost firstHost = new HeadlessMatchHost(
-            GatedSource(firstMatchFirst), firstMatchSecond);
-        HeadlessMatchHost secondHost = new HeadlessMatchHost(
-            GatedSource(secondMatchFirst), secondMatchSecond);
+        HeadlessMatchHost firstHost = new HeadlessMatchHost(GatedSource(firstMatchFirst), firstMatchSecond);
+        HeadlessMatchHost secondHost = new HeadlessMatchHost(GatedSource(secondMatchFirst), secondMatchSecond);
 
-        MatchRunResult[] results = await Task.WhenAll(
-            firstHost.RunAsync(catalog, firstDeck, secondDeck),
-            secondHost.RunAsync(catalog, firstDeck, secondDeck))
+        MatchRunResult[] results = await Task.WhenAll(firstHost.RunAsync(catalog, firstDeck, secondDeck), secondHost.RunAsync(catalog, firstDeck, secondDeck))
             .WaitAsync(TimeSpan.FromSeconds(20));
 
-        Assert.All(results, result => Assert.True(
-            result.Outcome is MatchRunOutcome.PlayerOneWon or
-                MatchRunOutcome.PlayerTwoWon or MatchRunOutcome.Draw,
-            result.Detail));
+        Assert.All(results, result => Assert.True(result.Outcome is MatchRunOutcome.PlayerOneWon or
+                MatchRunOutcome.PlayerTwoWon or MatchRunOutcome.Draw, result.Detail));
         Assert.True(firstMatchFirst.RequestCount > 0);
         Assert.True(firstMatchSecond.RequestCount > 0);
         Assert.True(secondMatchFirst.RequestCount > 0);
         Assert.True(secondMatchSecond.RequestCount > 0);
     }
-
     [Fact]
     public async Task HeadlessHostRejectsInvalidDeckBeforeRequestingCommands()
     {
@@ -635,7 +587,6 @@ public sealed class DeckAndMatchCliTests
         Assert.Empty(first.Requests);
         Assert.Empty(second.Requests);
     }
-
     [Fact]
     public async Task HeadlessHostReturnsSetupFailureForMissingCatalog()
     {
@@ -651,17 +602,13 @@ public sealed class DeckAndMatchCliTests
         Assert.Empty(first.Requests);
         Assert.Empty(second.Requests);
     }
-
     [Fact]
     public void MainProgramDispatchesDeckAndMatchCommands()
     {
         using CliFiles files = new CliFiles();
 
-        (int deckCode, string deckOutput) = RunMain(
-            new[] { "deck", "validate", files.Catalog, files.FirstDeck });
-        (int matchCode, string matchOutput) = RunMain(
-            new[] { "match", files.Catalog, files.FirstDeck, files.SecondDeck },
-            "keep\nkeep\nquit\n");
+        (int deckCode, string deckOutput) = RunMain(new[] { "deck", "validate", files.Catalog, files.FirstDeck });
+        (int matchCode, string matchOutput) = RunMain(new[] { "match", files.Catalog, files.FirstDeck, files.SecondDeck }, "keep\nkeep\nquit\n");
         (int badCode, string badOutput) = RunMain(new[] { "match" });
 
         Assert.Equal(0, deckCode);
@@ -673,14 +620,12 @@ public sealed class DeckAndMatchCliTests
         Assert.Equal(2, badCode);
         Assert.Contains("Usage: DinoTCG Engine match", badOutput);
     }
-
     private static (int Code, string Output) Capture(TextReader input, Func<int> action)
     {
         int code = -1;
         string output = GameEngineCliHarness.Capture(input, () => code = action());
         return (code, output);
     }
-
     private static (int Code, string Output, string Errors) CaptureDeck(string[] args)
     {
         TextWriter previousError = Console.Error;
@@ -696,7 +641,6 @@ public sealed class DeckAndMatchCliTests
             Console.SetError(previousError);
         }
     }
-
     private static async Task<(int Code, string Output)> CaptureAsync(TextReader input, Func<Task<int>> action)
     {
         int code = -1;
@@ -706,9 +650,7 @@ public sealed class DeckAndMatchCliTests
         });
         return (code, output);
     }
-
-    private static (int Code, string Output) RunMain(
-        IReadOnlyList<string> arguments, string input = "")
+    private static (int Code, string Output) RunMain(IReadOnlyList<string> arguments, string input = "")
     {
         DirectoryInfo? directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory != null &&
@@ -755,8 +697,7 @@ public sealed class DeckAndMatchCliTests
         public string Catalog { get; }
         public string FirstDeck { get; }
         public string SecondDeck { get; }
-        public string MissingPath => Path.Combine(Path.GetTempPath(),
-            $"missing-dino-cli-{Guid.NewGuid():N}.json");
+        public string MissingPath => Path.Combine(Path.GetTempPath(), $"missing-dino-cli-{Guid.NewGuid():N}.json");
 
         public CliFiles()
         {
@@ -765,7 +706,6 @@ public sealed class DeckAndMatchCliTests
             FirstDeck = WriteDeck("First");
             SecondDeck = WriteDeck("Second");
         }
-
         public string WriteDeck(string name, int quantity = 4)
         {
             return WriteText(JsonSerializer.Serialize(new
@@ -779,16 +719,13 @@ public sealed class DeckAndMatchCliTests
                 }).ToArray()
             }));
         }
-
         public string WriteText(string text)
         {
-            string path = Path.Combine(Path.GetTempPath(),
-                $"dino-cli-file-{Guid.NewGuid():N}.json");
+            string path = Path.Combine(Path.GetTempPath(), $"dino-cli-file-{Guid.NewGuid():N}.json");
             File.WriteAllText(path, text);
             _paths.Add(path);
             return path;
         }
-
         public void Dispose()
         {
             foreach (string path in _paths)
@@ -808,7 +745,6 @@ public sealed class DeckAndMatchCliTests
         {
             _commands = new Queue<string?>(commands);
         }
-
         public Task<CommandSourceResult> GetCommandAsync(string observation, string prompt, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -819,7 +755,6 @@ public sealed class DeckAndMatchCliTests
             }
             return Task.FromResult(CommandSourceResult.EndOfInput());
         }
-
         public void ReceiveFeedback(string message) => Feedback.Add(message);
     }
 
@@ -833,8 +768,7 @@ public sealed class DeckAndMatchCliTests
     {
         public int RequestCount { get; private set; }
 
-        public Task<CommandSourceResult> GetCommandAsync(
-            string observation, string prompt, CancellationToken cancellationToken)
+        public Task<CommandSourceResult> GetCommandAsync(string observation, string prompt, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
             RequestCount++;
@@ -872,11 +806,9 @@ public sealed class DeckAndMatchCliTests
             }
             return Task.FromResult(CommandSourceResult.FromCommand(command));
         }
-
         public void ReceiveFeedback(string message)
         {
-            if (!message.StartsWith("Phase advance was rejected.",
-                StringComparison.Ordinal))
+            if (!message.StartsWith("Phase advance was rejected.", StringComparison.Ordinal))
             {
                 Assert.Fail($"Unexpected automatic-match feedback: {message}");
             }

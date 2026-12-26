@@ -159,7 +159,36 @@ public class BoardState
         }
         return true;
     }
-
+    public bool ExpireStartOfTurnTemporaryStatModifiers(int currentTurn)
+    {
+        if (currentTurn < 0)
+        {
+            return false;
+        }
+        foreach (CardInstance card in CardsInPlay)
+        {
+            if (!card.ExpireStartOfTurnTemporaryStatModifiers(currentTurn))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+    public bool ExpireStartOfTurnTemporaryKeywordModifiers(int currentTurn)
+    {
+        if (currentTurn < 0)
+        {
+            return false;
+        }
+        foreach (CardInstance card in CardsInPlay)
+        {
+            if (!card.ExpireStartOfTurnTemporaryKeywordModifiers(currentTurn))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
     public bool ExpireCombatPhaseTemporaryStatModifiers()
     {
         foreach (CardInstance card in CardsInPlay)
@@ -199,7 +228,17 @@ public class BoardState
         }
         return true;
     }
-
+    public bool ClearGrappleState()
+    {
+        foreach (CardInstance card in _cardsInPlay)
+        {
+            if (!card.ClearGrappleState())
+            {
+                return false;
+            }
+        }
+        return true;
+    }
     public bool ResolveUntap(PlayerState player)
     {
         return _lifecycleResolver.ResolveUntap(player);
@@ -300,6 +339,10 @@ public class BoardState
     {
         return _abilityResolver.ResolveNesting(player, idGenerator);
     }
+    public bool CannotBeSwallowedWhole(CardInstance target)
+    {
+        return _abilityResolver.CannotBeSwallowedWhole(target);
+    }
     public bool ResolveSwallowWhole(CardInstance source, CardInstance target)
     {
         return _abilityResolver.ResolveSwallowWhole(source, target);
@@ -309,7 +352,14 @@ public class BoardState
     {
         return _abilityResolver.ResolveIntimidate(source, target, currentTurn);
     }
-
+    public bool CannotBeGrappled(CardInstance target)
+    {
+        return _abilityResolver.CannotBeGrappled(target);
+    }
+    public bool CanGrapple(CardInstance source, CardInstance target)
+    {
+        return _abilityResolver.CanGrapple(source, target);
+    }
     public bool ResolveGrappler(CardInstance source, CardInstance target, int currentTurn)
     {
         return _abilityResolver.ResolveGrappler(source, target, currentTurn);

@@ -12,7 +12,6 @@ public sealed class GameEngineCliStartupTests
         Assert.Contains("Usage:", output);
         Assert.DoesNotContain("Game started.", output);
     }
-
     [Fact]
     public void RunWithMissingOrMalformedCatalogPrintsLoadingError()
     {
@@ -34,7 +33,6 @@ public sealed class GameEngineCliStartupTests
             File.Delete(malformed);
         }
     }
-
     [Fact]
     public void NoninteractiveRunStartsWithValidCatalogWithoutReadingInput()
     {
@@ -53,7 +51,6 @@ public sealed class GameEngineCliStartupTests
             File.Delete(catalog);
         }
     }
-
     [Fact]
     public void ValidMappingsAllowStartupAndBadMappingsReportLoadingError()
     {
@@ -84,15 +81,13 @@ public sealed class GameEngineCliStartupTests
             File.Delete(malformed);
         }
     }
-
     [Fact]
     public async Task InteractiveRunPromptsPlayerOneThenPlayerTwoBeforeMatchLoop()
     {
         string catalog = GameEngineCliHarness.WriteSampleCatalog();
         try
         {
-            string output = await GameEngineCliHarness.CaptureAsync(
-                new StringReader("keep\nkeep\nquit\n"), () =>
+            string output = await GameEngineCliHarness.CaptureAsync(new StringReader("keep\nkeep\nquit\n"), () =>
                     new GameEngine().RunInteractiveAsync(new[] { catalog }));
 
             int firstPrompt = output.IndexOf("Player 1: type keep or redraw.", StringComparison.Ordinal);
@@ -107,7 +102,6 @@ public sealed class GameEngineCliStartupTests
             File.Delete(catalog);
         }
     }
-
     [Theory]
     [InlineData("", "Input ended during the opening mulligan.")]
     [InlineData("keep\n", "Input ended during the opening mulligan.")]
@@ -130,7 +124,6 @@ public sealed class GameEngineCliStartupTests
             File.Delete(catalog);
         }
     }
-
     [Fact]
     public async Task KeepingOpeningHandsPreservesBothHandsAndStartsActiveMatch()
     {
@@ -138,8 +131,7 @@ public sealed class GameEngineCliStartupTests
         CardInstance[] firstHand = fixture.First.Hand.GetCards().ToArray();
         CardInstance[] secondHand = fixture.Second.Hand.GetCards().ToArray();
 
-        (string output, bool completed) = await GameEngineCliHarness.RunMulligansAsync(
-            fixture, new StringReader("keep\nkeep\n"));
+        (string output, bool completed) = await GameEngineCliHarness.RunMulligansAsync(fixture, new StringReader("keep\nkeep\n"));
 
         Assert.True(completed);
         Assert.Equal(GameInstance.GameStatus.active, fixture.Game.GetCurrentGameStatus);
@@ -148,35 +140,29 @@ public sealed class GameEngineCliStartupTests
         Assert.Contains("Player 1's opening hand:", output);
         Assert.Contains("Player 2's opening hand:", output);
     }
-
     [Fact]
     public async Task InvalidOpeningResponsePromptsAgainWithoutMovingCards()
     {
         CliGame fixture = GameEngineCliHarness.CreateMulliganGame();
         CardInstance[] original = fixture.First.Hand.GetCards().ToArray();
 
-        (string output, bool completed) = await GameEngineCliHarness.RunMulligansAsync(
-            fixture, new StringReader("unsure\nkeep\nkeep\n"));
+        (string output, bool completed) = await GameEngineCliHarness.RunMulligansAsync(fixture, new StringReader("unsure\nkeep\nkeep\n"));
 
         Assert.True(completed);
         Assert.Contains("Enter keep or redraw.", output);
         Assert.Equal(original, fixture.First.Hand.GetCards());
         Assert.Equal(53, fixture.First.Deck.Size());
     }
-
     [Fact]
     public async Task RedrawSelectsExactHandCardForDeckBottom()
     {
         CliGame fixture = GameEngineCliHarness.CreateMulliganGame();
         CardInstance? selected = null;
-        ScriptedCliInput input = new ScriptedCliInput(
-            () => "redraw",
-            () =>
-            {
-                selected = fixture.First.Hand.GetCards()[2];
-                return selected.GetInstanceID().ToString();
-            },
-            () => "keep");
+        ScriptedCliInput input = new ScriptedCliInput(() => "redraw", () =>
+        {
+            selected = fixture.First.Hand.GetCards()[2];
+            return selected.GetInstanceID().ToString();
+        }, () => "keep");
 
         (string output, bool completed) = await GameEngineCliHarness.RunMulligansAsync(fixture, input);
 
@@ -189,30 +175,24 @@ public sealed class GameEngineCliStartupTests
         Assert.Equal(GameInstance.GameStatus.active, fixture.Game.GetCurrentGameStatus);
         Assert.Contains("enter the instance ID of the card to put on the bottom", output);
     }
-
     [Fact]
     public async Task InvalidBottomCardIdLeavesMulliganHandUntouchedUntilValidChoice()
     {
         CliGame fixture = GameEngineCliHarness.CreateMulliganGame();
         CardInstance[]? redrawnHand = null;
-        ScriptedCliInput input = new ScriptedCliInput(
-            () => "redraw",
-            () =>
-            {
-                redrawnHand = fixture.First.Hand.GetCards().ToArray();
-                return "not-an-id";
-            },
-            () =>
-            {
-                Assert.Equal(redrawnHand, fixture.First.Hand.GetCards());
-                return "999999999";
-            },
-            () =>
-            {
-                Assert.Equal(redrawnHand, fixture.First.Hand.GetCards());
-                return fixture.First.Hand.GetCards()[0].GetInstanceID().ToString();
-            },
-            () => "keep");
+        ScriptedCliInput input = new ScriptedCliInput(() => "redraw", () =>
+        {
+            redrawnHand = fixture.First.Hand.GetCards().ToArray();
+            return "not-an-id";
+        }, () =>
+        {
+            Assert.Equal(redrawnHand, fixture.First.Hand.GetCards());
+            return "999999999";
+        }, () =>
+        {
+            Assert.Equal(redrawnHand, fixture.First.Hand.GetCards());
+            return fixture.First.Hand.GetCards()[0].GetInstanceID().ToString();
+        }, () => "keep");
 
         (string output, bool completed) = await GameEngineCliHarness.RunMulligansAsync(fixture, input);
 
@@ -227,12 +207,10 @@ public sealed class GameEngineCliStartupTests
         public ThrowOnRead() : base(string.Empty)
         {
         }
-
         public override string? ReadLine()
         {
             throw new InvalidOperationException("Noninteractive Run read from input.");
         }
-
         public override ValueTask<string?> ReadLineAsync(CancellationToken cancellationToken)
         {
             throw new InvalidOperationException("Noninteractive Run read from input.");

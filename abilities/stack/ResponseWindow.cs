@@ -100,4 +100,30 @@ public class ResponseWindow
         ConsecutivePasses = 0;
         return true;
     }
+    public bool AddEffects(IReadOnlyList<PendingEffect> effects, PlayerState firstPriorityPlayer)
+    {
+        if (effects == null || effects.Count == 0 || firstPriorityPlayer == null)
+        {
+            return false;
+        }
+        foreach (PendingEffect effect in effects)
+        {
+            if (effect == null)
+            {
+                return false;
+            }
+        }
+        if (!IsOpen && Effects.HasPendingEffects())
+        {
+            return false;
+        }
+        foreach (PendingEffect effect in effects)
+        {
+            Effects.Push(effect);
+        }
+        IsOpen = true;
+        PriorityPlayer = firstPriorityPlayer;
+        ConsecutivePasses = 0;
+        return true;
+    }
 }

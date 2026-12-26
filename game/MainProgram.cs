@@ -22,13 +22,11 @@ public class MainProgram
         try
         {
             ConsolePlayerCommandSource consoleSource = new ConsolePlayerCommandSource();
-            DelegatePlayerCommandSource cancellableConsoleSource = new DelegatePlayerCommandSource(
-                (observation, prompt, token) =>
-                {
-                    Task<CommandSourceResult> read = Task.Run(() => consoleSource.GetCommandAsync(observation, prompt, token), token);
-                    return read.WaitAsync(token);
-                },
-                consoleSource.ReceiveFeedback);
+            DelegatePlayerCommandSource cancellableConsoleSource = new DelegatePlayerCommandSource((observation, prompt, token) =>
+            {
+                Task<CommandSourceResult> read = Task.Run(() => consoleSource.GetCommandAsync(observation, prompt, token), token);
+                return read.WaitAsync(token);
+            }, consoleSource.ReceiveFeedback);
             if (args.Length > 0 && args[0].Equals("match", StringComparison.OrdinalIgnoreCase))
             {
                 MatchCli matchCli = new MatchCli(cancellableConsoleSource, cancellableConsoleSource);

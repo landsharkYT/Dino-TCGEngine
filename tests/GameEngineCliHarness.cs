@@ -13,10 +13,8 @@ internal static class GameEngineCliHarness
         {
             Assert.True(game.AdvancePhase());
         }
-        return new CliGame(game, first, second, game.GetActivePlayer()!,
-            game.GetActivePlayer() == first ? second : first);
+        return new CliGame(game, first, second, game.GetActivePlayer()!, game.GetActivePlayer() == first ? second : first);
     }
-
     public static CliGame CreateMulliganGame()
     {
         PlayerState first = new PlayerState(CreateDeck());
@@ -24,16 +22,13 @@ internal static class GameEngineCliHarness
         GameInstance game = new GameInstance(first, second, new CardInstanceIDGenerator());
         Assert.True(game.StartGame());
         Assert.Equal(GameInstance.GameStatus.mulligan, game.GetCurrentGameStatus);
-        return new CliGame(game, first, second, game.GetActivePlayer()!,
-            game.GetActivePlayer() == first ? second : first);
+        return new CliGame(game, first, second, game.GetActivePlayer()!, game.GetActivePlayer() == first ? second : first);
     }
-
     public static string RunMatch(CliGame fixture, params string[] commands)
     {
         return Capture(new StringReader(string.Join('\n', commands)), () =>
             RunMatchWithInput(fixture));
     }
-
     public static CommandSourceResult ToCommandSourceResult(string? command)
     {
         if (command == null)
@@ -46,15 +41,12 @@ internal static class GameEngineCliHarness
         }
         return CommandSourceResult.FromCommand(command);
     }
-
     public static void RunMatchWithInput(CliGame fixture)
     {
         MatchRunResult result = new GameEngine().RunInteractiveMatchAsync(fixture.Game, fixture.First, fixture.Second).GetAwaiter().GetResult();
         MatchResultPrinter.Print(result, Console.Out);
     }
-
-    public static async Task<(string Output, bool Completed)> RunMulligansAsync(
-        CliGame fixture, TextReader input)
+    public static async Task<(string Output, bool Completed)> RunMulligansAsync(CliGame fixture, TextReader input)
     {
         using StringWriter output = new StringWriter();
         ConsolePlayerCommandSource source = new ConsolePlayerCommandSource(input, output);
@@ -63,7 +55,6 @@ internal static class GameEngineCliHarness
         bool completed = result == new MatchRunResult(MatchRunOutcome.Interrupted, "Input ended during the turn.");
         return (output.ToString(), completed);
     }
-
     public static string Capture(TextReader input, Action action)
     {
         return CaptureAsync(input, () =>
@@ -72,7 +63,6 @@ internal static class GameEngineCliHarness
             return Task.CompletedTask;
         }).GetAwaiter().GetResult();
     }
-
     public static async Task<string> CaptureAsync(TextReader input, Func<Task> action)
     {
         TextReader previousInput = Console.In;
@@ -91,7 +81,6 @@ internal static class GameEngineCliHarness
             Console.SetOut(previousOutput);
         }
     }
-
     public static string WriteSampleCatalog()
     {
         string path = Path.Combine(Path.GetTempPath(), $"dino-cli-{Guid.NewGuid():N}.json");
@@ -123,37 +112,22 @@ internal static class GameEngineCliHarness
         File.WriteAllText(path, json);
         return path;
     }
-
-    public static CardInstance Dinosaur(
-        IEnumerable<string>? traits = null,
-        IEnumerable<KeywordType>? keywords = null)
+    public static CardInstance Dinosaur(IEnumerable<string>? traits = null, IEnumerable<KeywordType>? keywords = null)
     {
-        return BeachedTestFixtures.Dinosaur(
-            BeachedTestFixtures.NextInstanceId(),
-            traits: traits,
-            keywords: keywords);
+        return BeachedTestFixtures.Dinosaur(BeachedTestFixtures.NextInstanceId(), traits: traits, keywords: keywords);
     }
-
     public static CardInstance Effect(CardType type, int cost = 0)
     {
         long id = BeachedTestFixtures.NextInstanceId();
-        return new CardInstance(new EffectCardData(
-            $"CLI {type}", TestCardIDs.FromInt((int)id),
-            cost, -1, type), id);
+        return new CardInstance(new EffectCardData($"CLI {type}", TestCardIDs.FromInt((int)id), cost, -1, type), id);
     }
-
     public static CardInstance InHand(PlayerState player, CardInstance card)
     {
         Assert.True(card.SendToHand());
         Assert.True(player.Hand.Push(card));
         return card;
     }
-
-    public static CardInstance InPlay(
-        CliGame fixture, PlayerState controller, BiomeType biome,
-        IEnumerable<string>? traits = null,
-        IEnumerable<KeywordType>? keywords = null,
-        bool ready = true)
+    public static CardInstance InPlay(CliGame fixture, PlayerState controller, BiomeType biome, IEnumerable<string>? traits = null, IEnumerable<KeywordType>? keywords = null, bool ready = true)
     {
         CardInstance card = Dinosaur(traits, keywords);
         Assert.True(fixture.Game.Board.AddCardToBoard(controller, card, biome));
@@ -163,7 +137,6 @@ internal static class GameEngineCliHarness
         }
         return card;
     }
-
     private static Deck CreateDeck()
     {
         Deck deck = new Deck();
@@ -176,12 +149,7 @@ internal static class GameEngineCliHarness
 
 }
 
-internal sealed record CliGame(
-    GameInstance Game,
-    PlayerState First,
-    PlayerState Second,
-    PlayerState Active,
-    PlayerState Opponent);
+internal sealed record CliGame(GameInstance Game, PlayerState First, PlayerState Second, PlayerState Active, PlayerState Opponent);
 
 internal sealed class ScriptedCliInput : TextReader
 {
@@ -191,12 +159,10 @@ internal sealed class ScriptedCliInput : TextReader
     {
         _steps = new Queue<Func<string?>>(steps);
     }
-
     public override string? ReadLine()
     {
         return _steps.Count == 0 ? null : _steps.Dequeue()();
     }
-
     public override ValueTask<string?> ReadLineAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

@@ -53,8 +53,7 @@ public sealed class ConcurrencyHardeningTests
     public async Task PhaseStormSerializesValidPhaseTransitions()
     {
         GameFixture fixture = CreateGame();
-        Assert.True(GameTestSetup.StartAndKeepOpeningHands(
-            fixture.Game, fixture.First, fixture.Second));
+        Assert.True(GameTestSetup.StartAndKeepOpeningHands(fixture.Game, fixture.First, fixture.Second));
 
         StormResult result = await RunStorm(
             StormSize,
@@ -71,8 +70,7 @@ public sealed class ConcurrencyHardeningTests
     public async Task ConcurrentPlayOfOneCardIsAtomic()
     {
         GameFixture fixture = CreateGame();
-        Assert.True(GameTestSetup.StartAndKeepOpeningHands(
-            fixture.Game, fixture.First, fixture.Second));
+        Assert.True(GameTestSetup.StartAndKeepOpeningHands(fixture.Game, fixture.First, fixture.Second));
         AdvanceToMain(fixture.Game);
 
         PlayerState player = fixture.Game.GetActivePlayer()!;
@@ -94,8 +92,7 @@ public sealed class ConcurrencyHardeningTests
     public async Task ConcurrentBiomassPlacementOfOneCardIsAtomic()
     {
         GameFixture fixture = CreateGame();
-        Assert.True(GameTestSetup.StartAndKeepOpeningHands(
-            fixture.Game, fixture.First, fixture.Second));
+        Assert.True(GameTestSetup.StartAndKeepOpeningHands(fixture.Game, fixture.First, fixture.Second));
         AdvanceToMain(fixture.Game);
 
         PlayerState player = fixture.Game.GetActivePlayer()!;
@@ -115,8 +112,7 @@ public sealed class ConcurrencyHardeningTests
     public async Task ConcurrentDrawsDoNotDuplicateOrLoseCards()
     {
         GameFixture fixture = CreateGame();
-        Assert.True(GameTestSetup.StartAndKeepOpeningHands(
-            fixture.Game, fixture.First, fixture.Second));
+        Assert.True(GameTestSetup.StartAndKeepOpeningHands(fixture.Game, fixture.First, fixture.Second));
         PlayerState player = fixture.First;
 
         StormResult result = await RunStorm(
@@ -136,8 +132,7 @@ public sealed class ConcurrencyHardeningTests
     public async Task ConcurrentPriorityPassesResolveAnEffectAtMostOnce()
     {
         GameFixture fixture = CreateGame();
-        Assert.True(GameTestSetup.StartAndKeepOpeningHands(
-            fixture.Game, fixture.First, fixture.Second));
+        Assert.True(GameTestSetup.StartAndKeepOpeningHands(fixture.Game, fixture.First, fixture.Second));
         PlayerState active = fixture.Game.GetActivePlayer()!;
         PlayerState opponent = active == fixture.First ? fixture.Second : fixture.First;
         var effect = new CountingEffect(active);

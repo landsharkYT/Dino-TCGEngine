@@ -1,9 +1,6 @@
 internal static class GameTestSetup
 {
-    public static bool StartAndKeepOpeningHands(
-        GameInstance game,
-        PlayerState first,
-        PlayerState second)
+    public static bool StartAndKeepOpeningHands(GameInstance game, PlayerState first, PlayerState second)
     {
         if (!game.StartGame())
         {

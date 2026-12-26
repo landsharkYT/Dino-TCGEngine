@@ -169,7 +169,7 @@ public sealed class GameCliRunner
             IPlayerCommandSource commandSource = GetCommandSource(activePlayer, playerOne, playerTwo);
             string observation = _statePrinter.RenderPlayerView(game, activePlayer, playerOne, playerTwo);
             bool mustDiscard = game.GetCurrentPhase == GameInstance.GamePhases.Cleanup && activePlayer.Hand.Size() > 9;
-            string commandPrompt = $"Type advance, biomass <instanceID>, tap <instanceID>, phenomenon <instanceID>, adapt <adaptationID> <hostID>, play <instanceID> <biome> [targetID], play-biomass <instanceID> <biome> [targetID], unearthed <instanceID> <biome> [targetID], migrate <instanceID> <biome>, use repair <sourceID> <targetID>, use runner <sourceID> <biome>, use scavenge <sourceID> <tarpitsCardID>, {AttackCommandSyntax}, resolve, or quit.";
+            string commandPrompt = $"Type advance, biomass <instanceID>, tap <instanceID>, phenomenon <instanceID>, adapt <adaptationID> <hostID>, play <instanceID> <biome> [targetID], play-biomass <instanceID> <biome> [targetID], unearthed <instanceID> <biome> [targetID], migrate <instanceID> <biome>, use archelon <sourceID>, use dilophosaurus <sourceID> <targetID>, use corythosaurus <sourceID> <herbivoreID> <biome>, use maiasaura <sourceID> <keen-eyes|defense>, use majungasaurus <sourceID> <tarpitsDinosaurID>, use repair <sourceID> <targetID>, use runner <sourceID> <biome>, use scavenge <sourceID> <tarpitsCardID>, {AttackCommandSyntax}, resolve, or quit.";
             if (mustDiscard)
             {
                 commandPrompt = "Use discard <instanceID> until you have nine cards, then advance to end the turn. Type quit to exit.";
@@ -503,7 +503,139 @@ public sealed class GameCliRunner
     {
         if (commandParts.Length < 2)
         {
-            commandSource.ReceiveFeedback("Usage: use repair <sourceID> <targetID>, use runner <sourceID> <biome>, or use scavenge <sourceID> <tarpitsCardID>");
+            commandSource.ReceiveFeedback("Usage: use archelon <sourceID>, use dilophosaurus <sourceID> <targetID>, use corythosaurus <sourceID> <herbivoreID> <biome>, use maiasaura <sourceID> <keen-eyes|defense>, use majungasaurus <sourceID> <tarpitsDinosaurID>, use repair <sourceID> <targetID>, use runner <sourceID> <biome>, or use scavenge <sourceID> <tarpitsCardID>");
+            return;
+        }
+        if (commandParts[1].Equals("archelon", StringComparison.OrdinalIgnoreCase))
+        {
+            if (commandParts.Length != 3 || !long.TryParse(commandParts[2], out long archelonSourceID))
+            {
+                commandSource.ReceiveFeedback("Usage: use archelon <sourceID>");
+                return;
+            }
+            CardInstance? archelonSource = FindCardControlledBy(game, player, archelonSourceID);
+            if (archelonSource == null || archelonSource.GetCardType() != CardType.Dino)
+            {
+                commandSource.ReceiveFeedback("Archelon requires one of your Dinosaurs in play.");
+                return;
+            }
+            if (!game.UseArchelon(player, archelonSource))
+            {
+                commandSource.ReceiveFeedback("Archelon was rejected.");
+            }
+            return;
+        }
+        if (commandParts[1].Equals("dilophosaurus", StringComparison.OrdinalIgnoreCase))
+        {
+            if (commandParts.Length != 4 || !long.TryParse(commandParts[2], out long dilophosaurusSourceID) || !long.TryParse(commandParts[3], out long dilophosaurusTargetID))
+            {
+                commandSource.ReceiveFeedback("Usage: use dilophosaurus <sourceID> <targetID>");
+                return;
+            }
+            CardInstance? dilophosaurusSource = FindCardControlledBy(game, player, dilophosaurusSourceID);
+            CardInstance? dilophosaurusTarget = FindCardInPlayByID(game, dilophosaurusTargetID);
+            if (dilophosaurusSource == null || dilophosaurusSource.GetCardType() != CardType.Dino)
+            {
+                commandSource.ReceiveFeedback("Dilophosaurus requires one of your Dinosaurs in play.");
+                return;
+            }
+            if (dilophosaurusTarget == null || dilophosaurusTarget.GetCardType() != CardType.Dino)
+            {
+                commandSource.ReceiveFeedback("The target ID must be a Dinosaur in play.");
+                return;
+            }
+            if (!game.UseDilophosaurus(player, dilophosaurusSource, dilophosaurusTarget))
+            {
+                commandSource.ReceiveFeedback("Dilophosaurus was rejected.");
+            }
+            return;
+        }
+        if (commandParts[1].Equals("corythosaurus", StringComparison.OrdinalIgnoreCase))
+        {
+            if (commandParts.Length != 5 || !long.TryParse(commandParts[2], out long sourceID) || !long.TryParse(commandParts[3], out long targetID))
+            {
+                commandSource.ReceiveFeedback("Usage: use corythosaurus <sourceID> <herbivoreID> <biome>");
+                return;
+            }
+            if (!TryParsePlayableBiome(commandParts[4], out BiomeType destination))
+            {
+                commandSource.ReceiveFeedback("Biome must be Tundra, Wetlands, Plains, or Scorched_Earth.");
+                return;
+            }
+            CardInstance? source = FindCardControlledBy(game, player, sourceID);
+            CardInstance? target = FindCardInPlayByID(game, targetID);
+            if (source == null || target == null)
+            {
+                commandSource.ReceiveFeedback("Corythosaurus needs your Dinosaur source and an in-play Dinosaur target.");
+                return;
+            }
+            if (!game.UseCorythosaurus(player, source, target, destination))
+            {
+                commandSource.ReceiveFeedback("Corythosaurus was rejected.");
+            }
+            return;
+        }
+        if (commandParts[1].Equals("maiasaura", StringComparison.OrdinalIgnoreCase))
+        {
+            if (commandParts.Length != 4 || !long.TryParse(commandParts[2], out long sourceID))
+            {
+                commandSource.ReceiveFeedback("Usage: use maiasaura <sourceID> <keen-eyes|defense>");
+                return;
+            }
+            MaiasauraBenefit benefit;
+            if (commandParts[3].Equals("keen-eyes", StringComparison.OrdinalIgnoreCase))
+            {
+                benefit = MaiasauraBenefit.KeenEyes;
+            }
+            else if (commandParts[3].Equals("defense", StringComparison.OrdinalIgnoreCase))
+            {
+                benefit = MaiasauraBenefit.Defense;
+            }
+            else
+            {
+                commandSource.ReceiveFeedback("Choose either keen-eyes or defense.");
+                return;
+            }
+            CardInstance? source = FindCardControlledBy(game, player, sourceID);
+            if (source == null || source.GetCardType() != CardType.Dino)
+            {
+                commandSource.ReceiveFeedback("Maiasaura requires one of your Dinosaurs in play.");
+                return;
+            }
+            if (!game.UseMaiasaura(player, source, benefit))
+            {
+                commandSource.ReceiveFeedback("Maiasaura was rejected.");
+            }
+            return;
+        }
+        if (commandParts[1].Equals("majungasaurus", StringComparison.OrdinalIgnoreCase))
+        {
+            if (commandParts.Length != 4 || !long.TryParse(commandParts[2], out long sourceID) || !long.TryParse(commandParts[3], out long tarpitsCardID))
+            {
+                commandSource.ReceiveFeedback("Usage: use majungasaurus <sourceID> <tarpitsDinosaurID>");
+                return;
+            }
+            CardInstance? source = FindCardControlledBy(game, player, sourceID);
+            if (source == null || source.GetCardType() != CardType.Dino)
+            {
+                commandSource.ReceiveFeedback("Majungasaurus requires one of your Dinosaurs in play.");
+                return;
+            }
+            CardInstance? selectedCard = player.Tarpits.SearchCard(card => card.GetInstanceID() == tarpitsCardID);
+            PlayerState? opponent = game.GetNonActivePlayer();
+            if (selectedCard == null && opponent != null)
+            {
+                selectedCard = opponent.Tarpits.SearchCard(card => card.GetInstanceID() == tarpitsCardID);
+            }
+            if (selectedCard == null)
+            {
+                commandSource.ReceiveFeedback("That ID is not in either player's Tarpits.");
+                return;
+            }
+            if (!game.UseMajungasaurus(player, source, selectedCard))
+            {
+                commandSource.ReceiveFeedback("Majungasaurus was rejected.");
+            }
             return;
         }
         if (commandParts[1].Equals("repair", StringComparison.OrdinalIgnoreCase))
@@ -575,7 +707,7 @@ public sealed class GameCliRunner
             }
             return;
         }
-        commandSource.ReceiveFeedback("Use repair, runner, or scavenge.");
+        commandSource.ReceiveFeedback("Use archelon, dilophosaurus, corythosaurus, maiasaura, majungasaurus, repair, runner, or scavenge.");
     }
     private void HandleAttackCommand(GameInstance game, PlayerState player, string[] commandParts, IPlayerCommandSource commandSource)
     {
@@ -640,7 +772,7 @@ public sealed class GameCliRunner
                 }
                 else if (isGrappler)
                 {
-                    if (!source.HasKeyword(Keywords.Grappler.Name) || !IsValidGrapplerTarget(game, source, target) || !grapplerTargets.TryAdd(source, target))
+                    if (!IsValidGrapplerTarget(game, source, target) || !grapplerTargets.TryAdd(source, target))
                     {
                         invalidCommand = true;
                         break;
@@ -689,8 +821,7 @@ public sealed class GameCliRunner
     }
     private bool IsValidGrapplerTarget(GameInstance game, CardInstance source, CardInstance target)
     {
-        return source.GetCardType() == CardType.Dino && target.GetCardType() == CardType.Dino &&
-            game.Board.AreOpposingCardsInSameBiome(source, target) && source.GetCurrentSize() - target.GetCurrentSize() >= 2;
+        return game.Board.CanGrapple(source, target);
     }
     private void HandleInstantCommand(GameInstance game, PlayerState player, string[] commandParts, IPlayerCommandSource commandSource)
     {
@@ -966,7 +1097,7 @@ public sealed class GameCliRunner
             grapplerTarget = FindCardControlledBy(game, attackerPlayer, grapplerTargetID);
             if (grapplerTarget == null || !IsValidGrapplerTarget(game, blocker, grapplerTarget))
             {
-                commandSource.ReceiveFeedback("Grappler requires an opposing Dinosaur in the same biome at least two sizes smaller.");
+                commandSource.ReceiveFeedback("Grappler requires an opposing Dinosaur in the same biome within the source's Size limit. The target must be vulnerable to Grappler.");
                 return null;
             }
         }
@@ -985,7 +1116,6 @@ public sealed class GameCliRunner
         }
         return await ResolveOpeningMulliganForPlayerAsync(game, playerTwo, playerOne, playerTwo, cancellationToken);
     }
-
     private async Task<MatchRunResult?> ResolveOpeningMulliganForPlayerAsync(GameInstance game, PlayerState player, PlayerState playerOne, PlayerState playerTwo, CancellationToken cancellationToken)
     {
         IPlayerCommandSource commandSource = GetCommandSource(player, playerOne, playerTwo);
@@ -1052,7 +1182,6 @@ public sealed class GameCliRunner
             return null;
         }
     }
-
     private bool TryParsePlayableBiome(string text, out BiomeType biome)
     {
         if (!Enum.TryParse<BiomeType>(text, true, out biome))

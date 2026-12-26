@@ -152,7 +152,66 @@ public sealed class RulesGapTests
         Assert.Same(active, game.GetWinningPlayer());
         Assert.False(game.OpenResponseWindow(active));
     }
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TriggerBatchGivesActivePlayerPriorityAndResolvesInReverseOrder(bool withPendingEffect)
+    {
+        GameInstance game = Started(out PlayerState active, out PlayerState defender);
+        List<int> order = new List<int>();
+        if (withPendingEffect)
+        {
+            Assert.True(game.AddPendingEffect(new RecordingPendingEffect(defender, 0, order), defender));
+            Assert.True(game.PassPriority(active));
+            Assert.Same(defender, game.GetPriorityPlayer());
+        }
+        PendingEffect[] batch = new PendingEffect[]
+        {
+            new RecordingPendingEffect(active, 1, order),
+            new RecordingPendingEffect(active, 2, order),
+            new RecordingPendingEffect(defender, 3, order),
+            new RecordingPendingEffect(defender, 4, order)
+        };
 
+        Assert.True(game.AddTriggeredEffects(batch));
+        Assert.True(game.IsResponseWindowOpen());
+        for (int id = batch.Length; id > 0; id--)
+        {
+            Assert.Same(active, game.GetPriorityPlayer());
+            Assert.True(game.PassPriority(active));
+            Assert.Equal(batch.Length - id, order.Count);
+            Assert.True(game.PassPriority(defender));
+            Assert.Equal(id, order[^1]);
+        }
+        if (withPendingEffect)
+        {
+            Assert.True(game.PassPriority(active));
+            Assert.True(game.PassPriority(defender));
+            Assert.Equal(0, order[^1]);
+        }
+        Assert.False(game.HasPendingEffects());
+        Assert.False(game.IsResponseWindowOpen());
+    }
+    [Fact]
+    public void TriggerBatchWithAnInvalidEntryLeavesTheResponseWindowUntouched()
+    {
+        GameInstance game = Started(out PlayerState active, out PlayerState defender);
+        List<int> order = new List<int>();
+        PendingEffect valid = new RecordingPendingEffect(active, 1, order);
+        PendingEffect foreign = new RecordingPendingEffect(new PlayerState(new Deck()), 2, order);
+        Assert.True(game.AddTriggeredEffects(Array.Empty<PendingEffect>()));
+        Assert.False(game.IsResponseWindowOpen());
+        Assert.True(game.AddPendingEffect(valid, active));
+        Assert.True(game.PassPriority(defender));
+
+        Assert.False(game.AddTriggeredEffects(new[] { valid, foreign }));
+        Assert.False(game.AddTriggeredEffects(new[] { valid, null! }));
+        Assert.Same(active, game.GetPriorityPlayer());
+        Assert.True(game.PassPriority(active));
+        Assert.Equal(1, Assert.Single(order));
+        Assert.False(game.HasPendingEffects());
+        Assert.False(game.IsResponseWindowOpen());
+    }
     [Fact]
     public void PendingEffectsPreventPhaseAdvancement()
     {
@@ -231,7 +290,49 @@ public sealed class RulesGapTests
         Assert.False(game.ResolveCombat());
         Assert.Equal(GameInstance.CombatStep.Damage, GetCombatStep(game));
     }
+    [Fact]
+    public void PendingEffectsPauseCombatDeclarationsUntilTheStackClears()
+    {
+        GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState defender);
+        CardInstance attacker = Card(61018, keywords: new[] { Keywords.Haste });
+        CardInstance blocker = Card(61019, keywords: new[] { Keywords.Haste });
+        Assert.True(game.Board.AddCardToBoard(active, attacker, BiomeType.Tundra));
+        Assert.True(game.Board.AddCardToBoard(defender, blocker, BiomeType.Tundra));
+        List<CardInstance> attackers = new List<CardInstance> { attacker };
+        List<int> resolutionOrder = new List<int>();
 
+        Assert.True(game.AddPendingEffect(new RecordingPendingEffect(active, 1, resolutionOrder), active));
+        Assert.False(game.DeclareAttackers(active, attackers));
+        Assert.Equal(GameInstance.CombatStep.DeclareAttackers, GetCombatStep(game));
+        Assert.Empty(game.CombatState.Attackers);
+        BeachedTestFixtures.ResolveTopEffect(game);
+        Assert.True(game.DeclareAttackers(active, attackers));
+
+        Assert.True(game.AddPendingEffect(new RecordingPendingEffect(defender, 2, resolutionOrder), defender));
+        Assert.False(game.DeclareBlocker(defender, attacker, blocker));
+        Assert.False(game.FinishBlockerDeclaration());
+        Assert.Equal(GameInstance.CombatStep.DeclareBlockers, GetCombatStep(game));
+        Assert.Empty(game.CombatState.Blockers[attacker]);
+        BeachedTestFixtures.ResolveTopEffect(game);
+        Assert.True(game.DeclareBlocker(defender, attacker, blocker));
+        Assert.True(game.FinishBlockerDeclaration());
+        Assert.Equal(GameInstance.CombatStep.Damage, GetCombatStep(game));
+    }
+    [Fact]
+    public void BeginningAndEndingCombatClearHeldBlockTriggers()
+    {
+        CombatState state = new CombatState();
+        PlayerState defender = new PlayerState(new Deck());
+        PendingEffect trigger = new RecordingPendingEffect(defender, 1, new List<int>());
+
+        state.PendingBlockDeclarationEffects.Add(trigger);
+        state.BeginCombat();
+        Assert.Empty(state.PendingBlockDeclarationEffects);
+
+        state.PendingBlockDeclarationEffects.Add(trigger);
+        state.EndCombat();
+        Assert.Empty(state.PendingBlockDeclarationEffects);
+    }
     [Fact]
     public void PoisonDeathCleansUpEveryAdaptationOnce()
     {

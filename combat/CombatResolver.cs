@@ -2,13 +2,16 @@ public class CombatResolver
 {
     private readonly BoardState _board;
     private readonly CombatTriggeredAbilityResolver _combatTriggeredAbilities;
+    private readonly DinosaurCombatDamageCalculator _dinosaurCombatDamageCalculator;
+    private readonly DinosaurCombatRules _dinosaurCombatRules;
     public CombatResolver(BoardState board)
     {
         ArgumentNullException.ThrowIfNull(board);
         this._board = board;
+        _dinosaurCombatRules = new DinosaurCombatRules(_board);
+        _dinosaurCombatDamageCalculator = new DinosaurCombatDamageCalculator(_board);
         this._combatTriggeredAbilities = new CombatTriggeredAbilityResolver(_board);
     }
-
     public bool CanAttack(CardInstance attacker, int currentTurn)
     {
         if (attacker == null)
@@ -166,16 +169,18 @@ public class CombatResolver
         }
         return false;
     }
-
     private bool CanPassApexRestriction(CardInstance blocker, CardInstance attacker)
     {
         if (!attacker.HasKeyword(Keywords.Apex.Name))
         {
             return true;
         }
+        if (_dinosaurCombatRules.IgnoresApexWhileBlocking(blocker))
+        {
+            return true;
+        }
         return blocker.GetCurrentSize() >= attacker.GetCurrentSize();
     }
-
     private bool IsInPlay(CardInstance card)
     {
         return _board.IsCardInPlay(card);
@@ -233,7 +238,68 @@ public class CombatResolver
             }
         }
     }
-
+    private bool IsAlreadyChosenByAnotherHunter(CardInstance candidate, CardInstance hunter, Dictionary<CardInstance, CardInstance>? hunterTargets)
+    {
+        if (hunterTargets == null)
+        {
+            return false;
+        }
+        foreach (KeyValuePair<CardInstance, CardInstance> choice in hunterTargets)
+        {
+            if (choice.Key != hunter && choice.Value == candidate)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+    private bool HasAvailableRequiredHunterTarget(CardInstance hunter, PlayerState activePlayer, int currentTurn, Dictionary<CardInstance, CardInstance>? hunterTargets)
+    {
+        foreach (CardInstance candidate in _board.CardsInPlay)
+        {
+            if (!_dinosaurCombatRules.RequiresHunterChoice(candidate))
+            {
+                continue;
+            }
+            if (!CanBlock(candidate, hunter, activePlayer, currentTurn))
+            {
+                continue;
+            }
+            if (_dinosaurCombatRules.IsProtectedFromHasteOrProwler(hunter, candidate))
+            {
+                continue;
+            }
+            if (IsAlreadyChosenByAnotherHunter(candidate, hunter, hunterTargets))
+            {
+                continue;
+            }
+            return true;
+        }
+        return false;
+    }
+    private bool AllRequiredHunterChoicesAreMade(List<CardInstance> selectedAttackers, PlayerState activePlayer, int currentTurn, Dictionary<CardInstance, CardInstance>? hunterTargets)
+    {
+        foreach (CardInstance attacker in selectedAttackers)
+        {
+            if (attacker == null || !attacker.HasKeyword(Keywords.Hunter.Name))
+            {
+                continue;
+            }
+            if (!HasAvailableRequiredHunterTarget(attacker, activePlayer, currentTurn, hunterTargets))
+            {
+                continue;
+            }
+            if (hunterTargets == null || !hunterTargets.TryGetValue(attacker, out CardInstance? selectedTarget))
+            {
+                return false;
+            }
+            if (!_dinosaurCombatRules.RequiresHunterChoice(selectedTarget))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
     public bool DeclareAttackers(PlayerState player, List<CardInstance> selectedAttackers, PlayerState? activePlayer, CombatState combatState, int currentTurn, Dictionary<CardInstance, CardInstance>? devestateTargets = null, Dictionary<CardInstance, CardInstance>? grapplerTargets = null, Dictionary<CardInstance, CardInstance>? hunterTargets = null)
     {
         if(player == null || selectedAttackers == null || activePlayer == null)
@@ -270,7 +336,33 @@ public class CombatResolver
                 {
                     return false;
                 }
+                if (_dinosaurCombatRules.IsProtectedFromHasteOrProwler(hunter, target))
+                {
+                    return false;
+                }
                 if(hunterTargets.Values.Count(existingTarget => existingTarget == target) > 1)
+                {
+                    return false;
+                }
+            }
+        }
+        if (!AllRequiredHunterChoicesAreMade(selectedAttackers, activePlayer, currentTurn, hunterTargets))
+        {
+            return false;
+        }
+        if (grapplerTargets != null)
+        {
+            foreach (KeyValuePair<CardInstance, CardInstance> choice in grapplerTargets)
+            {
+                if (choice.Key == null || choice.Value == null)
+                {
+                    return false;
+                }
+                if (!selectedAttackers.Contains(choice.Key))
+                {
+                    return false;
+                }
+                if (!_board.CanGrapple(choice.Key, choice.Value))
                 {
                     return false;
                 }
@@ -363,6 +455,10 @@ public class CombatResolver
         {
             return false;
         }
+        if (grapplerTarget != null && !_board.CanGrapple(blocker, grapplerTarget))
+        {
+            return false;
+        }
         if(!ResolveCorrosiveSpit(attacker, blocker))
         {
             return false;
@@ -374,19 +470,8 @@ public class CombatResolver
         {
             _board.ResolveGrappler(blocker, grapplerTarget, currentTurn);
         }
-        ResolveSpikedDamage(attacker, blocker);
         return true;
     }
-
-    private void ResolveSpikedDamage(CardInstance attacker, CardInstance blocker)
-    {
-        if (!blocker.HasKeyword(Keywords.Spiked.Name))
-        {
-            return;
-        }
-        ApplyDamageAndResolveLethal(attacker, 2);
-    }
-
     private bool HunterRequirementIsSatisfied(CardInstance attacker, List<CardInstance> blockers, CombatState combatState, PlayerState activePlayer, int currentTurn)
     {
         if(!combatState.HunterTargets.TryGetValue(attacker, out CardInstance? hunterTarget))
@@ -395,7 +480,7 @@ public class CombatResolver
         }
 
         // if target no longer legal blocker, hunter doesnt force
-        if(!CanBlock(hunterTarget, attacker, activePlayer, currentTurn))
+        if (!CanBlock(hunterTarget, attacker, activePlayer, currentTurn) || _dinosaurCombatRules.IsProtectedFromHasteOrProwler(attacker, hunterTarget))
         {
             return true;
         }
@@ -406,8 +491,16 @@ public class CombatResolver
         }
         return blockers.Contains(hunterTarget);
     }
-
     public bool FinishBlockerDeclaration(CombatState combatState, PlayerState? activePlayer, int currentTurn)
+    {
+        if(!CanFinishBlockerDeclaration(combatState, activePlayer, currentTurn))
+        {
+            return false;
+        }
+        combatState.BeginDamageStep();
+        return true;
+    }
+    internal bool CanFinishBlockerDeclaration(CombatState combatState, PlayerState? activePlayer, int currentTurn)
     {
         if(combatState == null || activePlayer == null || currentTurn < 0)
         {
@@ -419,7 +512,7 @@ public class CombatResolver
             {
                 return false;
             }
-            if(attacker.HasKeyword(Keywords.Fearsome.Name) && blockers.Count < 2)
+            if (!HasEnoughBlockersForFearsome(attacker, blockers))
             {
                 return false;
             }
@@ -428,24 +521,41 @@ public class CombatResolver
                 return false;
             }
         }
-        combatState.BeginDamageStep();
         return true;
     }
-
+    private bool HasEnoughBlockersForFearsome(CardInstance attacker, List<CardInstance> blockers)
+    {
+        if (!attacker.HasKeyword(Keywords.Fearsome.Name))
+        {
+            return true;
+        }
+        if (blockers.Count >= 2)
+        {
+            return true;
+        }
+        if (blockers.Count != 1)
+        {
+            return false;
+        }
+        return _dinosaurCombatRules.CanBlockFearsomeAlone(blockers[0]);
+    }
     public void ResolveUnblockedAttack(PlayerState defender, CardInstance attacker)
     {
         ResolveCombatPuncture(attacker);
         defender.TakeDamage(_board.GetEffectiveAttack(attacker));
     }
-
-    public void ResolveStampedeDamage(PlayerState defender, CardInstance attacker, int remainingAttack)
+    public void ResolveStampedeDamage(PlayerState defender, CardInstance attacker, int remainingAttack, List<CardInstance> blockers, CombatState combatState)
     {
-        if(attacker.HasKeyword(Keywords.Stampede.Name) && remainingAttack > 0)
+        if (!attacker.HasKeyword(Keywords.Stampede.Name) || remainingAttack <= 0)
         {
-            defender.TakeDamage(remainingAttack);
+            return;
         }
+        if (_dinosaurCombatRules.PreventsStampedeDamage(attacker, blockers, combatState))
+        {
+            return;
+        }
+        defender.TakeDamage(remainingAttack);
     }
-
     private void ApplyCrushToBlockers(CardInstance attacker, List<CardInstance> assignedBlockers)
     {
         int crushLevel = attacker.GetKeywordLevel(Keywords.Crush.Name);
@@ -469,54 +579,62 @@ public class CombatResolver
         assignments.Add(new CombatDamageAssignment(attacker, blocker, damageToBlocker));
         assignments.Add(new CombatDamageAssignment(blocker, attacker, damageToAttacker));
     }
-
-    public void ResolveDamageAgainstBlocker(CardInstance attacker, CardInstance blocker, bool hasPuncture, ref int remainingAttack, List<(CardInstance source, CardInstance target, int damage)> pendingDamage, CombatState combatState)
+    private int AssignAttackDamageToBlocker(CardInstance attacker, CardInstance blocker, bool hasPuncture, ref int remainingAttack, CombatState combatState)
     {
+        int damageBonus = _dinosaurCombatDamageCalculator.GetCombatDamageBonus(attacker, blocker, true, combatState);
+        int blockerDefense = _dinosaurCombatDamageCalculator.GetDefenseForCombatDamage(attacker, blocker, true);
         int requiredAttack = blocker.GetCurrentHealth();
-        int blockerDefense = _board.GetEffectiveDefense(blocker);
-        int attackerDefense = _board.GetEffectiveDefense(attacker);
         if (!hasPuncture)
         {
             requiredAttack += blockerDefense;
         }
+        requiredAttack = Math.Max(0, requiredAttack - damageBonus);
         int assignedAttack = Math.Min(remainingAttack, requiredAttack);
-        int damageToBlocker = assignedAttack;
+        int damageToBlocker = assignedAttack + damageBonus;
         if (!hasPuncture)
         {
             damageToBlocker -= blockerDefense;
         }
-        damageToBlocker = Math.Max(0,damageToBlocker);
-        int damageToAttacker = _board.GetEffectiveAttack(blocker) - attackerDefense;
-        damageToAttacker = Math.Max(0, damageToAttacker);
+        remainingAttack -= assignedAttack;
+        return Math.Max(0, damageToBlocker);
+    }
+    private int GetBlockerDamage(CardInstance blocker, CardInstance attacker, CombatState combatState)
+    {
+        int damageBonus = _dinosaurCombatDamageCalculator.GetCombatDamageBonus(blocker, attacker, false, combatState);
+        int attackerDefense = _dinosaurCombatDamageCalculator.GetDefenseForCombatDamage(blocker, attacker, false);
+        int blockerAttack = _dinosaurCombatDamageCalculator.GetCombatAttackAgainst(blocker, attacker);
+        return Math.Max(0, blockerAttack + damageBonus - attackerDefense);
+    }
+    public void ResolveDamageAgainstBlocker(CardInstance attacker, CardInstance blocker, bool hasPuncture, ref int remainingAttack, List<(CardInstance source, CardInstance target, int damage)> pendingDamage, CombatState combatState)
+    {
+        int damageToBlocker = AssignAttackDamageToBlocker(attacker, blocker, hasPuncture, ref remainingAttack, combatState);
+        int damageToAttacker = GetBlockerDamage(blocker, attacker, combatState);
         LockDamageAssignments(attacker, blocker, damageToBlocker, damageToAttacker, combatState);
         pendingDamage.Add((attacker, blocker, GetDoubleStrikeHitDamage(damageToBlocker, HasDoubleStrike(attacker), false)));
-        pendingDamage.Add((blocker, attacker, GetDoubleStrikeHitDamage(damageToAttacker,HasDoubleStrike(blocker), false)));
-        remainingAttack -= assignedAttack;
+        pendingDamage.Add((blocker, attacker, GetDoubleStrikeHitDamage(damageToAttacker, HasDoubleStrike(blocker), false)));
     }
-
     public void ResolveBlockedAttack(PlayerState defender, CardInstance attacker, List<CardInstance> assignedBlockers, List<(CardInstance source, CardInstance target, int damage)> pendingDamage, CombatState combatState)
     {
         if(attacker.IsInTarpits())
         {
             return;
         }
-        int remainingAttack = _board.GetEffectiveAttack(attacker);
+        int remainingAttack = _dinosaurCombatDamageCalculator.GetCombatAttackAgainstBlockers(attacker, assignedBlockers);
         bool hasPuncture = ResolveCombatPuncture(attacker);
         ApplyCrushToBlockers(attacker, assignedBlockers);
         foreach(CardInstance blocker in assignedBlockers)
         {
             ResolveDamageAgainstBlocker(attacker, blocker, hasPuncture, ref remainingAttack, pendingDamage, combatState);
         }
-        ResolveStampedeDamage(defender, attacker, remainingAttack);
+        ResolveStampedeDamage(defender, attacker, remainingAttack, assignedBlockers, combatState);
     }
-
     private void ResolveDoubleStrikeStampedeHit(PlayerState defender, CardInstance attacker, List<CardInstance> assignedBlockers, bool secondHit, List<(CardInstance source, CardInstance target, int damage)> pendingDamage, CombatState combatState)
     {
         if (!IsInPlay(attacker))
         {
             return;
         }
-        int attack = _board.GetEffectiveAttack(attacker);
+        int attack = _dinosaurCombatDamageCalculator.GetCombatAttackAgainstBlockers(attacker, assignedBlockers);
         int hitAttack;
         if (secondHit)
         {
@@ -546,45 +664,26 @@ public class CombatResolver
             {
                 continue;
             }
-            int blockerDefense = _board.GetEffectiveDefense(blocker);
-            int requiredAttack = blocker.GetCurrentHealth();
-            if (!hasPuncture)
-            {
-                requiredAttack += blockerDefense;
-            }
-            int assignedAttack = Math.Min(remainingAttack, requiredAttack);
-            int damageToBlocker = assignedAttack;
-            if (!hasPuncture)
-            {
-                damageToBlocker -= blockerDefense;
-            }
-            damageToBlocker = Math.Max(0, damageToBlocker);
+            int damageToBlocker = AssignAttackDamageToBlocker(attacker, blocker, hasPuncture, ref remainingAttack, combatState);
             if (damageToBlocker > 0)
             {
                 pendingDamage.Add((attacker, blocker, damageToBlocker));
             }
             if (!secondHit || HasDoubleStrike(blocker))
             {
-                int damageToAttacker = _board.GetEffectiveAttack(blocker) - _board.GetEffectiveDefense(attacker);
-                damageToAttacker = Math.Max(0, damageToAttacker);
+                int damageToAttacker = GetBlockerDamage(blocker, attacker, combatState);
                 if (damageToAttacker > 0)
                 {
-                    pendingDamage.Add(
-                        (blocker, attacker, damageToAttacker));
+                    pendingDamage.Add((blocker, attacker, damageToAttacker));
                 }
             }
-            remainingAttack -= assignedAttack;
             if (remainingAttack <= 0)
             {
                 break;
             }
         }
-        if (remainingAttack > 0)
-        {
-            defender.TakeDamage(remainingAttack);
-        }
+        ResolveStampedeDamage(defender, attacker, remainingAttack, assignedBlockers, combatState);
     }
-
     public bool ApplyCombatDamageEvent(CardInstance source, CardInstance target, int damage)
     {
         if(source == null || target == null || damage <= 0)
@@ -620,8 +719,10 @@ public class CombatResolver
 
     public void ApplyPendingCombatDamage(List<(CardInstance source, CardInstance target, int damage)> pendingDamage, CombatState combatState)
     {
+        // Check prevention while both sides of each simultaneous hit are still in play.
+        List<(CardInstance source, CardInstance target, int damage)> unpreventedDamage = pendingDamage.Where(hit => !_dinosaurCombatDamageCalculator.PreventsCombatDamage(hit.source, hit.target, combatState.Attackers.Contains(hit.source))).ToList();
         List<(CardInstance source, CardInstance target)> gorgeEvents = new List<(CardInstance source, CardInstance target)>();
-        foreach ((CardInstance source, CardInstance target, int damage) in pendingDamage)
+        foreach ((CardInstance source, CardInstance target, int damage) in unpreventedDamage)
         {
             bool reducedHealth = ApplyCombatDamageEvent(source, target, damage);
             if (!reducedHealth)
@@ -777,23 +878,6 @@ public class CombatResolver
         return pendingDamage;
     }
 
-
-    private bool ApplyDamageAndResolveLethal(CardInstance target, int damage) //resolve regen
-    {
-        if(target == null || damage <= 0)
-        {
-            return false;
-        }
-        if(!target.ModifyCurrentHealthWithoutDeathResolution(-damage, false))
-        {
-            return false;
-        }
-        if(target.GetCurrentHealth() <= 0)
-        {
-            _board.ResolveLethalCard(target);
-        }
-        return true;
-    }
 
     private bool ResolveCorrosiveSpit(CardInstance attacker, CardInstance blocker)
     {

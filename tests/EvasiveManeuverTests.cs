@@ -195,34 +195,25 @@ public sealed class EvasiveManeuverTests
             thirdTarget,
             BiomeType.None));
     }
-
     [Fact]
     public void EvasiveManeuverSpendsOnceMovesTargetAndResolvesBeforeUnderlyingInstant()
     {
         Scenario scenario = ReadyScenario(191000);
-        CardInstance target = CreateAndPlaceDinosaur(
-            scenario,
-            1000,
-            scenario.Active);
+        CardInstance target = CreateDinosaur(scenario, 1000, abilityKeys: new[] { "metriacanthosaurus-effect" });
+        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, target, BiomeType.Tundra));
         Assert.True(target.ApplyArmorDamage(1));
         CardInstance reinforce = CreateReinforceInstant(scenario, 1001);
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            reinforce,
-            target));
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, reinforce, target));
         Assert.Equal(CardZones.Stack, reinforce.GetCurrentZoneName());
 
         Assert.True(scenario.Game.PassPriority(scenario.Opponent));
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            target,
-            selectedBiome: BiomeType.Wetlands));
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, target, selectedBiome: BiomeType.Wetlands));
 
         Assert.Equal(6, scenario.Active.GetCurrentBiomass());
         Assert.Equal(CardZones.Stack, scenario.Instant.GetCurrentZoneName());
         Assert.Equal(BiomeType.Tundra, target.GetCurrentBiome());
+        Assert.Equal(3, target.GetCurrentAttack());
 
         Assert.True(scenario.Game.PassPriority(scenario.Opponent));
         Assert.True(scenario.Game.PassPriority(scenario.Active));
@@ -230,6 +221,7 @@ public sealed class EvasiveManeuverTests
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
         Assert.Equal(CardZones.Stack, reinforce.GetCurrentZoneName());
         Assert.Equal(BiomeType.Wetlands, target.GetCurrentBiome());
+        Assert.Equal(5, target.GetCurrentAttack());
         Assert.Equal(1, target.GetCurrentDefense());
         Assert.True(scenario.Game.HasPendingEffects());
         Assert.True(scenario.Game.IsResponseWindowOpen());
@@ -243,7 +235,6 @@ public sealed class EvasiveManeuverTests
         Assert.False(scenario.Game.IsResponseWindowOpen());
         Assert.Equal(6, scenario.Active.GetCurrentBiomass());
     }
-
     [Fact]
     public void EvasiveManeuverLeavesStackCleanlyIfTargetLeavesPlayWhilePending()
     {
@@ -404,29 +395,15 @@ public sealed class EvasiveManeuverTests
             BiomeType.Tundra));
         return dinosaur;
     }
-
-    private static CardInstance CreateDinosaur(
-        Scenario scenario,
-        int offset,
-        params KeywordType[] keywords)
+    private static CardInstance CreateDinosaur(Scenario scenario, int offset, KeywordType[]? keywords = null, string[]? abilityKeys = null)
     {
         long instanceID = scenario.Seed + offset;
-        DinoCardData data = new DinoCardData(
-            "Evasive Maneuver Dinosaur",
-            TestCardIDs.FromInt((int)instanceID),
-            0,
-            5,
-            3,
-            2,
-            2,
-            -1,
-            "evasive-maneuver-dinosaur",
-            (int)TribeType.Tyrannosaurs,
-            new List<string>(),
-            keywords.ToList());
+        DinoCardData data = new DinoCardData("Evasive Maneuver Dinosaur", TestCardIDs.FromInt((int)instanceID), 0, 5, 3, 2, 2, -1, "evasive-maneuver-dinosaur", (int)TribeType.Tyrannosaurs, new List<string>(), keywords?.ToList() ?? new List<KeywordType>())
+        {
+            AbilityKeys = abilityKeys ?? Array.Empty<string>()
+        };
         return new CardInstance(data, instanceID);
     }
-
     private static CardInstance CreateNonDinosaur(Scenario scenario, int offset)
     {
         long instanceID = scenario.Seed + offset;

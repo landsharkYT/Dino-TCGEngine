@@ -18,6 +18,7 @@ public class GameInstance
     private readonly CombatCoordinator _combatCoordinator;
     private readonly CardEffectResolver _cardEffectResolver;
     private readonly TriggeredAbilityResolver _triggeredAbilityResolver;
+    private readonly DinosaurMigrationAbilityResolver _dinosaurMigrationAbilityResolver;
     private readonly CardAbilityEffectFactory _cardAbilityEffectFactory;
     private int _toxicSporesEffectsPending;
     private readonly object _stateLock = new object();
@@ -47,6 +48,7 @@ public class GameInstance
         this._player2 = p2;
         _turnCount = 0;
         _board = new BoardState();
+        _dinosaurMigrationAbilityResolver = new DinosaurMigrationAbilityResolver(_board);
         _combatResolver = new CombatResolver(_board);
         _currentPhase = GamePhases.Untap;
         _status = GameStatus.setup;
@@ -91,6 +93,14 @@ public class GameInstance
     internal TriggeredAbilityResolver TriggeredAbilities => _triggeredAbilityResolver;
     internal CardAbilityEffectFactory CardAbilityEffects => _cardAbilityEffectFactory;
 
+    internal bool HasFreePelagornisMigration(CardInstance card, BiomeType destination)
+    {
+        return _dinosaurMigrationAbilityResolver.HasFreeWetlandsMigration(card, destination);
+    }
+    internal void ResolveSuccessfulDinosaurMigration(CardInstance card, BiomeType previousBiome, BiomeType destinationBiome)
+    {
+        _dinosaurMigrationAbilityResolver.ResolveSuccessfulMigration(card, previousBiome, destinationBiome, _turnCount);
+    }
     private bool DrawToHandHelper(PlayerState player, int num)
     {
         if(player == null || num < 0)
@@ -559,6 +569,19 @@ public class GameInstance
         {
             return false;
         }
+        if (!_board.ClearGrappleState())
+        {
+            return false;
+        }
+        int nextTurnCount = _turnCount + 1;
+        if (!_board.ExpireStartOfTurnTemporaryStatModifiers(nextTurnCount))
+        {
+            return false;
+        }
+        if (!_board.ExpireStartOfTurnTemporaryKeywordModifiers(nextTurnCount))
+        {
+            return false;
+        }
         _activePlayer.ResetTurnState();
         if (_activePlayer == _player1)
         {
@@ -568,7 +591,7 @@ public class GameInstance
         {
             _activePlayer = _player1;
         }
-        _turnCount++;
+        _turnCount = nextTurnCount;
         _currentPhase = GamePhases.Untap;
         return true;    
     }
@@ -587,7 +610,6 @@ public class GameInstance
             return _cardActionResolver.PlayAdaptation(player, adaptation, host);
         }
     }
-
     public bool PlayUnearthed(PlayerState player, CardInstance card, BiomeType biome, CardInstance? target = null)
     {
         lock (_stateLock)
@@ -693,32 +715,74 @@ public class GameInstance
 
     public bool DeclareAttackers(PlayerState player, List<CardInstance> selectedAttackers, Dictionary<CardInstance, CardInstance>? devastateTarget = null, Dictionary<CardInstance, CardInstance>? grapplerTargets = null, Dictionary<CardInstance, CardInstance>? hunterTargets = null)
     {
-        return _combatCoordinator.DeclareAttackers(player, selectedAttackers, devastateTarget, grapplerTargets, hunterTargets);
+        lock (_stateLock)
+        {
+            return _combatCoordinator.DeclareAttackers(player, selectedAttackers, devastateTarget, grapplerTargets, hunterTargets);
+        }
     }
-
     public bool DeclareBlocker(PlayerState defender, CardInstance attacker, CardInstance blocker, CardInstance? grapplerTarget = null)
     {
-        return _combatCoordinator.DeclareBlocker(defender, attacker, blocker, grapplerTarget);
+        lock (_stateLock)
+        {
+            return _combatCoordinator.DeclareBlocker(defender, attacker, blocker, grapplerTarget);
+        }
     }
-
     public bool FinishBlockerDeclaration()
     {
-        return _combatCoordinator.FinishBlockerDeclaration();
+        lock (_stateLock)
+        {
+            return _combatCoordinator.FinishBlockerDeclaration();
+        }
     }
-    
     public bool UseRepair(PlayerState player, CardInstance source, CardInstance target)
     {
         return _activatedAbilityResolver.UseRepair(player, source, target);
     }
-
     public bool UseRunner(PlayerState player, CardInstance card, BiomeType destination)
     {
-        return _activatedAbilityResolver.UseRunner(player, card, destination);
+        lock (_stateLock)
+        {
+            return _activatedAbilityResolver.UseRunner(player, card, destination);
+        }
     }
-
     public bool UseScavenge(PlayerState player, CardInstance source, CardInstance target)
     {
         return _activatedAbilityResolver.UseScavenge(player, source, target);
+    }
+    public bool UseArchelon(PlayerState player, CardInstance source)
+    {
+        lock (_stateLock)
+        {
+            return _activatedAbilityResolver.UseArchelon(player, source);
+        }
+    }
+    public bool UseDilophosaurus(PlayerState player, CardInstance source, CardInstance target)
+    {
+        lock (_stateLock)
+        {
+            return _activatedAbilityResolver.UseDilophosaurus(player, source, target);
+        }
+    }
+    public bool UseCorythosaurus(PlayerState player, CardInstance source, CardInstance target, BiomeType destination)
+    {
+        lock (_stateLock)
+        {
+            return _activatedAbilityResolver.UseCorythosaurus(player, source, target, destination);
+        }
+    }
+    public bool UseMaiasaura(PlayerState player, CardInstance source, MaiasauraBenefit benefit)
+    {
+        lock (_stateLock)
+        {
+            return _activatedAbilityResolver.UseMaiasaura(player, source, benefit);
+        }
+    }
+    public bool UseMajungasaurus(PlayerState player, CardInstance source, CardInstance selectedTarpitsCard)
+    {
+        lock (_stateLock)
+        {
+            return _activatedAbilityResolver.UseMajungasaurus(player, source, selectedTarpitsCard);
+        }
     }
     public bool ResolveCombat()
     {
@@ -789,6 +853,45 @@ public class GameInstance
                 return _responseWindow.AddEffect(effect, opponent);
             }
             return _responseWindow.BeginWithEffect(effect, opponent);
+        }
+    }
+    // Supply the active player's triggers first, then the defending player's triggers.
+    public bool AddTriggeredEffects(IReadOnlyList<PendingEffect> triggeredEffects)
+    {
+        lock (_stateLock)
+        {
+            if (_status != GameStatus.active)
+            {
+                return false;
+            }
+            if (triggeredEffects == null)
+            {
+                return false;
+            }
+            if (triggeredEffects.Count == 0)
+            {
+                return true;
+            }
+            foreach (PendingEffect effect in triggeredEffects)
+            {
+                if (effect == null)
+                {
+                    return false;
+                }
+                if (GetOpponent(effect.Controller) == null)
+                {
+                    return false;
+                }
+            }
+            if (_activePlayer == null)
+            {
+                return false;
+            }
+            if (HasPendingCardChoiceInternal())
+            {
+                return false;
+            }
+            return _responseWindow.AddEffects(triggeredEffects, _activePlayer);
         }
     }
     public bool PassPriority(PlayerState player)

@@ -8,7 +8,6 @@ public sealed class DesperateMigrationInstantEffect : InstantEffect
         ArgumentNullException.ThrowIfNull(migrationChoices);
         _migrationChoices = migrationChoices.ToList().AsReadOnly();
     }
-
     public override bool CanPlay(GameInstance game)
     {
         ArgumentNullException.ThrowIfNull(game);
@@ -34,7 +33,6 @@ public sealed class DesperateMigrationInstantEffect : InstantEffect
         }
         return true;
     }
-
     protected override bool ResolveInstant(GameInstance game)
     {
         foreach (DinosaurMigrationChoice choice in _migrationChoices)
@@ -44,13 +42,11 @@ public sealed class DesperateMigrationInstantEffect : InstantEffect
             {
                 continue;
             }
-            // MigrateCard applies the existing adjacency and once-per-turn rules.
             // If a response made this move unavailable, this choice has no effect.
-            game.Board.MigrateCardByEffect(choice.Dinosaur, choice.DestinationBiome);
+            game.CardEffects.MigrateCard(choice.Dinosaur, choice.DestinationBiome);
         }
         return true;
     }
-
     private bool IsChoiceLegal(GameInstance game, DinosaurMigrationChoice choice)
     {
         if (choice == null)

@@ -9,15 +9,11 @@ public sealed class GameEngineCommandSourceTests
         CliGame fixture = GameEngineCliHarness.CreateMulliganGame();
         CardInstance secondCard = fixture.Second.Hand.GetCards()[0];
         CardInstance? bottomCard = null;
-        RecordingCommandSource first = new RecordingCommandSource(
-            () => "unsure",
-            () => "redraw",
-            () => "not-an-id",
-            () =>
-            {
-                bottomCard = fixture.First.Hand.GetCards()[0];
-                return bottomCard.GetInstanceID().ToString();
-            });
+        RecordingCommandSource first = new RecordingCommandSource(() => "unsure", () => "redraw", () => "not-an-id", () =>
+        {
+            bottomCard = fixture.First.Hand.GetCards()[0];
+            return bottomCard.GetInstanceID().ToString();
+        });
         RecordingCommandSource second = new RecordingCommandSource(() => "keep");
 
         await new GameEngine(first, second).RunInteractiveMatchAsync(fixture.Game, fixture.First, fixture.Second);
@@ -34,7 +30,6 @@ public sealed class GameEngineCommandSourceTests
         Assert.Contains("Player 2: type keep or redraw.", second.Requests[0].Prompt);
         Assert.Contains($"ID {secondCard.GetInstanceID()} |", second.Requests[0].Observation);
     }
-
     [Fact]
     public async Task PriorityMainAndBlockerCommandsReturnFeedbackToTheirDecisionMakers()
     {
@@ -42,10 +37,8 @@ public sealed class GameEngineCommandSourceTests
         Assert.True(fixture.Game.OpenResponseWindow(fixture.Opponent));
         CardInstance activeCard = fixture.Active.Hand.GetCards()[0];
         CardInstance opponentCard = fixture.Opponent.Hand.GetCards()[0];
-        RecordingCommandSource active = new RecordingCommandSource(
-            () => "pass", () => "resolve", () => "attack none", () => "resolve", () => "quit");
-        RecordingCommandSource opponent = new RecordingCommandSource(
-            () => "instant invalid", () => "pass", () => "block invalid", () => "block-done");
+        RecordingCommandSource active = new RecordingCommandSource(() => "pass", () => "resolve", () => "attack none", () => "resolve", () => "quit");
+        RecordingCommandSource opponent = new RecordingCommandSource(() => "instant invalid", () => "pass", () => "block invalid", () => "block-done");
 
         await CreateEngine(fixture, active, opponent).RunInteractiveMatchAsync(fixture.Game, fixture.First, fixture.Second);
 
@@ -62,7 +55,6 @@ public sealed class GameEngineCommandSourceTests
         Assert.DoesNotContain($"ID {activeCard.GetInstanceID()} |", opponent.Requests[2].Observation);
         Assert.Equal(GameInstance.CombatStep.None, fixture.Game.CombatState.Step);
     }
-
     [Fact]
     public async Task PendingChoicePromptAndFeedbackGoOnlyToTheChoiceController()
     {
@@ -72,8 +64,7 @@ public sealed class GameEngineCommandSourceTests
         Assert.True(fixture.Opponent.Deck.Push(selectable));
         Assert.True(fixture.Opponent.Deck.Push(visible));
         long id = BeachedTestFixtures.NextInstanceId();
-        CardInstance instant = new CardInstance(new EffectCardData(
-            "Scent on the Wind", TestCardIDs.FromInt((int)id), 0, -1, CardType.Instant)
+        CardInstance instant = new CardInstance(new EffectCardData("Scent on the Wind", TestCardIDs.FromInt((int)id), 0, -1, CardType.Instant)
         {
             AbilityKeys = new[] { "scent-on-the-wind-effect" }
         }, id);
@@ -84,8 +75,7 @@ public sealed class GameEngineCommandSourceTests
         Assert.True(fixture.Game.PassPriority(fixture.Opponent));
         PendingCardChoice choice = Assert.IsType<PendingCardChoice>(fixture.Game.GetPendingCardChoice(fixture.Opponent));
         RecordingCommandSource active = new RecordingCommandSource();
-        RecordingCommandSource opponent = new RecordingCommandSource(
-            () => $"choose {visible.GetInstanceID()}", () => "quit");
+        RecordingCommandSource opponent = new RecordingCommandSource(() => $"choose {visible.GetInstanceID()}", () => "quit");
 
         MatchRunResult result = await CreateEngine(fixture, active, opponent).RunInteractiveMatchAsync(fixture.Game, fixture.First, fixture.Second);
 
@@ -99,7 +89,6 @@ public sealed class GameEngineCommandSourceTests
         Assert.Contains($"ID {visible.GetInstanceID()} | {visible.GetCardName()} | visible only", prompt);
         Assert.Same(choice, fixture.Game.GetPendingCardChoice(fixture.Opponent));
     }
-
     private static GameEngine CreateEngine(CliGame fixture, IPlayerCommandSource active, IPlayerCommandSource opponent)
     {
         if (fixture.Active == fixture.First)

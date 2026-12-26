@@ -9,73 +9,54 @@ public sealed class GameEngineCliBoundaryTests
         CliGame fixture = GameEngineCliHarness.CreateGame();
         CardInstance replay = PrepareOldDoubleBiomass(fixture, Keywords.DoubleBiomass);
 
-        string output = GameEngineCliHarness.RunMatch(fixture,
-            "play-biomass 999999999 Plains",
-            $"play-biomass {replay.GetInstanceID()} Plains", "quit");
+        string output = GameEngineCliHarness.RunMatch(fixture, "play-biomass 999999999 Plains", $"play-biomass {replay.GetInstanceID()} Plains", "quit");
 
         Assert.Contains("That ID is not in your Biomass row.", output);
         Assert.False(fixture.Active.Biomass.Contains(replay));
         Assert.True(fixture.Game.Board.IsCardInPlay(replay));
         Assert.Equal(BiomeType.Plains, replay.GetCurrentBiome());
     }
-
     [Fact]
     public void PlayBiomassTargetIsForwardedAndInvalidTargetKeepsCardInRow()
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
-        CardInstance replay = PrepareOldDoubleBiomass(
-            fixture, Keywords.DoubleBiomass, Keywords.SwallowWhole);
-        CardInstance victim = GameEngineCliHarness.InPlay(
-            fixture, fixture.Opponent, BiomeType.Plains);
+        CardInstance replay = PrepareOldDoubleBiomass(fixture, Keywords.DoubleBiomass, Keywords.SwallowWhole);
+        CardInstance victim = GameEngineCliHarness.InPlay(fixture, fixture.Opponent, BiomeType.Plains);
         Assert.True(fixture.Active.AddBiomass(2));
 
-        string output = GameEngineCliHarness.RunMatch(fixture,
-            $"play-biomass {replay.GetInstanceID()} Plains 999999999",
-            $"play-biomass {replay.GetInstanceID()} Plains {victim.GetInstanceID()}",
-            "quit");
+        string output = GameEngineCliHarness.RunMatch(fixture, $"play-biomass {replay.GetInstanceID()} Plains 999999999", $"play-biomass {replay.GetInstanceID()} Plains {victim.GetInstanceID()}", "quit");
 
         Assert.Contains("That target ID is not a card in play.", output);
         Assert.True(fixture.Game.Board.IsCardInPlay(replay));
         Assert.Equal(CardZones.Tarpits, victim.GetCurrentZoneName());
         Assert.Equal(2, fixture.Active.GetCurrentBiomass());
     }
-
     [Fact]
     public void FreshlyPlacedDoubleBiomassCannotReplayAndKeepsItsZoneAndResource()
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
-        CardInstance card = GameEngineCliHarness.InHand(
-            fixture.Active, GameEngineCliHarness.Dinosaur(
-                keywords: new[] { Keywords.DoubleBiomass }));
+        CardInstance card = GameEngineCliHarness.InHand(fixture.Active, GameEngineCliHarness.Dinosaur(keywords: new[] { Keywords.DoubleBiomass }));
         Assert.True(fixture.Active.AddCardToBiomass(card));
         Assert.True(fixture.Active.AddBiomass(2));
 
-        string output = GameEngineCliHarness.RunMatch(fixture,
-            $"play-biomass {card.GetInstanceID()} Plains", "quit");
+        string output = GameEngineCliHarness.RunMatch(fixture, $"play-biomass {card.GetInstanceID()} Plains", "quit");
 
         Assert.Contains("Playing that Biomass card was rejected.", output);
         Assert.True(fixture.Active.Biomass.Contains(card));
         Assert.Equal(CardZones.Biomass, card.GetCurrentZoneName());
         Assert.Equal(2, fixture.Active.GetCurrentBiomass());
     }
-
     [Fact]
     public void UnearthedCommandRequiresOwnedTarpitsCardWithKeyword()
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
-        CardInstance source = GameEngineCliHarness.InPlay(
-            fixture, fixture.Active, BiomeType.Plains,
-            keywords: new[] { Keywords.Unearthed });
-        CardInstance ordinary = GameEngineCliHarness.InPlay(
-            fixture, fixture.Active, BiomeType.Plains);
+        CardInstance source = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains, keywords: new[] { Keywords.Unearthed });
+        CardInstance ordinary = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
         Assert.True(fixture.Game.Board.SendCardToTarpits(source));
         Assert.True(fixture.Game.Board.SendCardToTarpits(ordinary));
         Assert.True(fixture.Active.AddBiomass(4));
 
-        string output = GameEngineCliHarness.RunMatch(fixture,
-            "unearthed 999999999 Plains",
-            $"unearthed {ordinary.GetInstanceID()} Plains",
-            $"unearthed {source.GetInstanceID()} Plains", "quit");
+        string output = GameEngineCliHarness.RunMatch(fixture, "unearthed 999999999 Plains", $"unearthed {ordinary.GetInstanceID()} Plains", $"unearthed {source.GetInstanceID()} Plains", "quit");
 
         Assert.Contains("That ID is not in your Tarpits.", output);
         Assert.Contains("Unearthed play was rejected.", output);
@@ -84,88 +65,61 @@ public sealed class GameEngineCliBoundaryTests
         Assert.False(fixture.Active.Tarpits.Contains(source));
         Assert.Equal(2, fixture.Active.GetCurrentBiomass());
     }
-
     [Fact]
     public void UnearthedCommandForwardsTargetAndRejectsMalformedTargetWithoutCost()
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
-        CardInstance source = GameEngineCliHarness.InPlay(
-            fixture, fixture.Active, BiomeType.Plains,
-            keywords: new[] { Keywords.Unearthed, Keywords.SwallowWhole });
-        CardInstance victim = GameEngineCliHarness.InPlay(
-            fixture, fixture.Opponent, BiomeType.Plains);
+        CardInstance source = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains, keywords: new[] { Keywords.Unearthed, Keywords.SwallowWhole });
+        CardInstance victim = GameEngineCliHarness.InPlay(fixture, fixture.Opponent, BiomeType.Plains);
         Assert.True(fixture.Game.Board.SendCardToTarpits(source));
         Assert.True(fixture.Active.AddBiomass(2));
 
-        string output = GameEngineCliHarness.RunMatch(fixture,
-            $"unearthed {source.GetInstanceID()} Plains not-a-card",
-            $"unearthed {source.GetInstanceID()} Plains {victim.GetInstanceID()}", "quit");
+        string output = GameEngineCliHarness.RunMatch(fixture, $"unearthed {source.GetInstanceID()} Plains not-a-card", $"unearthed {source.GetInstanceID()} Plains {victim.GetInstanceID()}", "quit");
 
         Assert.Contains("The target ID must be a valid instance ID.", output);
         Assert.True(fixture.Game.Board.IsCardInPlay(source));
         Assert.Equal(CardZones.Tarpits, victim.GetCurrentZoneName());
         Assert.Equal(0, fixture.Active.GetCurrentBiomass());
     }
-
     [Fact]
     public void WrongAttackerOrWrongControllerBlockIsRejectedWithoutClosingDeclaration()
     {
         CliGame fixture = GameEngineCliHarness.CreateGame(GameInstance.GamePhases.Combat);
-        CardInstance attacker = GameEngineCliHarness.InPlay(
-            fixture, fixture.Active, BiomeType.Plains);
-        CardInstance friendly = GameEngineCliHarness.InPlay(
-            fixture, fixture.Active, BiomeType.Plains);
-        CardInstance blocker = GameEngineCliHarness.InPlay(
-            fixture, fixture.Opponent, BiomeType.Plains);
+        CardInstance attacker = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
+        CardInstance friendly = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
+        CardInstance blocker = GameEngineCliHarness.InPlay(fixture, fixture.Opponent, BiomeType.Plains);
 
-        string output = GameEngineCliHarness.RunMatch(fixture,
-            $"attack {attacker.GetInstanceID()}",
-            $"block {friendly.GetInstanceID()} {blocker.GetInstanceID()}",
-            $"block {attacker.GetInstanceID()} {friendly.GetInstanceID()}",
-            "quit");
+        string output = GameEngineCliHarness.RunMatch(fixture, $"attack {attacker.GetInstanceID()}", $"block {friendly.GetInstanceID()} {blocker.GetInstanceID()}", $"block {attacker.GetInstanceID()} {friendly.GetInstanceID()}", "quit");
 
         Assert.Contains("That block was rejected.", output);
         Assert.Contains("That blocker ID is not one of your dinosaurs in play.", output);
         Assert.Empty(fixture.Game.CombatState.Blockers[attacker]);
         Assert.Equal(GameInstance.CombatStep.DeclareBlockers, fixture.Game.CombatState.Step);
     }
-
     [Fact]
     public void FearsomeCannotFinishWithOnlyOneBlockerAndPromptRemainsOpen()
     {
         CliGame fixture = GameEngineCliHarness.CreateGame(GameInstance.GamePhases.Combat);
-        CardInstance attacker = GameEngineCliHarness.InPlay(
-            fixture, fixture.Active, BiomeType.Plains,
-            keywords: new[] { Keywords.Fearsome });
-        CardInstance blocker = GameEngineCliHarness.InPlay(
-            fixture, fixture.Opponent, BiomeType.Plains);
+        CardInstance attacker = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains, keywords: new[] { Keywords.Fearsome });
+        CardInstance blocker = GameEngineCliHarness.InPlay(fixture, fixture.Opponent, BiomeType.Plains);
 
-        string output = GameEngineCliHarness.RunMatch(fixture,
-            $"attack {attacker.GetInstanceID()}",
-            $"block {attacker.GetInstanceID()} {blocker.GetInstanceID()}",
-            "block-done", "quit");
+        string output = GameEngineCliHarness.RunMatch(fixture, $"attack {attacker.GetInstanceID()}", $"block {attacker.GetInstanceID()} {blocker.GetInstanceID()}", "block-done", "quit");
 
         Assert.Contains("Blocker declaration cannot finish yet.", output);
         Assert.Equal(GameInstance.CombatStep.DeclareBlockers, fixture.Game.CombatState.Step);
         Assert.Single(fixture.Game.CombatState.Blockers[attacker]);
     }
-
     [Fact]
     public void CleanupRequiresDiscardThenAdvancesAfterHandHasNineCards()
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
         EnterCleanup(fixture);
-        CardInstance first = GameEngineCliHarness.InHand(
-            fixture.Active, GameEngineCliHarness.Dinosaur());
-        CardInstance second = GameEngineCliHarness.InHand(
-            fixture.Active, GameEngineCliHarness.Dinosaur());
-        CardInstance third = GameEngineCliHarness.InHand(
-            fixture.Active, GameEngineCliHarness.Dinosaur());
+        CardInstance first = GameEngineCliHarness.InHand(fixture.Active, GameEngineCliHarness.Dinosaur());
+        CardInstance second = GameEngineCliHarness.InHand(fixture.Active, GameEngineCliHarness.Dinosaur());
+        CardInstance third = GameEngineCliHarness.InHand(fixture.Active, GameEngineCliHarness.Dinosaur());
         Assert.Equal(10, fixture.Active.Hand.Size());
 
-        string output = GameEngineCliHarness.RunMatch(fixture,
-            "advance", "discard 999999999",
-            $"discard {third.GetInstanceID()}", "advance", "quit");
+        string output = GameEngineCliHarness.RunMatch(fixture, "advance", "discard 999999999", $"discard {third.GetInstanceID()}", "advance", "quit");
 
         Assert.Contains("Use discard <instanceID> until you have nine cards", output);
         Assert.Contains("Discard down to nine cards before advancing.", output);
@@ -178,25 +132,21 @@ public sealed class GameEngineCliBoundaryTests
         Assert.Equal(GameInstance.GamePhases.Untap, fixture.Game.GetCurrentPhase);
         Assert.Same(fixture.Opponent, fixture.Game.GetActivePlayer());
     }
-
     [Fact]
     public void DiscardCommandRejectsOutsideCleanupOrWhenHandIsNotOverNine()
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
         CardInstance card = fixture.Active.Hand.GetCards()[0];
 
-        string mainOutput = GameEngineCliHarness.RunMatch(fixture,
-            $"discard {card.GetInstanceID()}", "quit");
+        string mainOutput = GameEngineCliHarness.RunMatch(fixture, $"discard {card.GetInstanceID()}", "quit");
         Assert.Contains("You can discard only during Cleanup", mainOutput);
         Assert.True(fixture.Active.Hand.Contains(card));
 
         EnterCleanup(fixture);
-        string cleanupOutput = GameEngineCliHarness.RunMatch(fixture,
-            $"discard {card.GetInstanceID()}", "quit");
+        string cleanupOutput = GameEngineCliHarness.RunMatch(fixture, $"discard {card.GetInstanceID()}", "quit");
         Assert.Contains("You can discard only during Cleanup", cleanupOutput);
         Assert.True(fixture.Active.Hand.Contains(card));
     }
-
     [Fact]
     public void MultiplePendingEffectsKeepResponseWindowOpenAndResolveInStackOrder()
     {
@@ -207,15 +157,13 @@ public sealed class GameEngineCliBoundaryTests
         Assert.True(fixture.Game.AddPendingEffect(lower, fixture.Active));
         Assert.True(fixture.Game.AddPendingEffect(upper, fixture.Opponent));
 
-        string output = GameEngineCliHarness.RunMatch(fixture,
-            "pass", "pass", "pass", "pass", "quit");
+        string output = GameEngineCliHarness.RunMatch(fixture, "pass", "pass", "pass", "pass", "quit");
 
         Assert.Contains("response priority:", output);
         Assert.Equal(new[] { "upper", "lower" }, resolutionOrder);
         Assert.False(fixture.Game.HasPendingEffects());
         Assert.False(fixture.Game.IsResponseWindowOpen());
     }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -230,29 +178,23 @@ public sealed class GameEngineCliBoundaryTests
 
         string output = GameEngineCliHarness.RunMatch(fixture, "advance");
 
-        Assert.Equal(draw ? GameInstance.GameStatus.draw : GameInstance.GameStatus.won,
-            fixture.Game.GetCurrentGameStatus);
+        Assert.Equal(draw ? GameInstance.GameStatus.draw : GameInstance.GameStatus.won, fixture.Game.GetCurrentGameStatus);
         Assert.Contains(draw ? "The game ended in a draw." :
             (fixture.Active == fixture.First ? "Player 1 wins." : "Player 2 wins."), output);
     }
-
     [Fact]
     public void SurroundingWhitespaceOnSimpleCommandsIsHandledConsistently()
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
 
-        string output = GameEngineCliHarness.RunMatch(fixture,
-            " advance ", "quit");
+        string output = GameEngineCliHarness.RunMatch(fixture, " advance ", "quit");
 
         Assert.Contains("Unknown command.", output);
         Assert.Equal(GameInstance.GamePhases.Main, fixture.Game.GetCurrentPhase);
     }
-
-    private static CardInstance PrepareOldDoubleBiomass(
-        CliGame fixture, params KeywordType[] keywords)
+    private static CardInstance PrepareOldDoubleBiomass(CliGame fixture, params KeywordType[] keywords)
     {
-        CardInstance card = GameEngineCliHarness.InHand(
-            fixture.Active, GameEngineCliHarness.Dinosaur(keywords: keywords));
+        CardInstance card = GameEngineCliHarness.InHand(fixture.Active, GameEngineCliHarness.Dinosaur(keywords: keywords));
         Assert.True(fixture.Active.AddCardToBiomass(card));
         EndTurn(fixture.Game, fixture.Active);
         AdvanceToMain(fixture.Game);
@@ -262,19 +204,16 @@ public sealed class GameEngineCliBoundaryTests
         Assert.True(fixture.Active.CanPlayFromBiomass(card));
         return card;
     }
-
     private static void EnterCleanup(CliGame fixture)
     {
         Assert.True(fixture.Game.AdvancePhase());
-        Assert.True(fixture.Game.DeclareAttackers(
-            fixture.Active, new List<CardInstance>()));
+        Assert.True(fixture.Game.DeclareAttackers(fixture.Active, new List<CardInstance>()));
         Assert.True(fixture.Game.FinishBlockerDeclaration());
         Assert.True(fixture.Game.ResolveCombat());
         Assert.True(fixture.Game.AdvancePhase());
         Assert.True(fixture.Game.AdvancePhase());
         Assert.Equal(GameInstance.GamePhases.Cleanup, fixture.Game.GetCurrentPhase);
     }
-
     private static void AdvanceToMain(GameInstance game)
     {
         Assert.True(game.AdvancePhase());
@@ -282,7 +221,6 @@ public sealed class GameEngineCliBoundaryTests
         Assert.True(game.AdvancePhase());
         Assert.Equal(GameInstance.GamePhases.Main, game.GetCurrentPhase);
     }
-
     private static void EndTurn(GameInstance game, PlayerState active)
     {
         Assert.Same(active, game.GetActivePlayer());
@@ -306,7 +244,6 @@ public sealed class GameEngineCliBoundaryTests
             _name = name;
             _order = order;
         }
-
         public override bool Resolve(GameInstance game)
         {
             _order.Add(_name);

@@ -6,10 +6,8 @@ internal static partial class SmokeTests
         Check(!tooShort.StartGame(), "Games should reject decks that are not exactly 60 cards.");
         var p1 = new PlayerState(DeckWithCards(60, 100)); var p2 = new PlayerState(DeckWithCards(60, 200)); var game = new GameInstance(p1, p2, new CardInstanceIDGenerator());
         Check(game.GetCurrentGameStatus == GameInstance.GameStatus.setup && game.StartGame(), "A valid game should start from setup.");
-        Check(game.GetCurrentGameStatus == GameInstance.GameStatus.mulligan,
-            "The opening-hand decisions should precede the active game.");
-        Check(game.KeepOpeningHand(p1) && game.KeepOpeningHand(p2),
-            "Both players should keep their opening hands.");
+        Check(game.GetCurrentGameStatus == GameInstance.GameStatus.mulligan, "The opening-hand decisions should precede the active game.");
+        Check(game.KeepOpeningHand(p1) && game.KeepOpeningHand(p2), "Both players should keep their opening hands.");
         Check(game.GetCurrentGameStatus == GameInstance.GameStatus.active && game.GetCurrentPhase == GameInstance.GamePhases.Untap, "Started state should be active at Untap.");
         Check(game.GetTurnCount == 1 && game.GetPlayerState != null && game.GetWinningPlayer() == null, "Started game state should be initialized.");
         Check(p1.Hand.Size() == 7 && p2.Hand.Size() == 7 && p1.Deck.Size() == 53 && p2.Deck.Size() == 53, "Starting draw should be seven cards each.");

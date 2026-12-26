@@ -49,8 +49,7 @@ public class BoardStatCalculator
         {
             return false;
         }
-        foreach (CardInstance otherCard in
-            _board.GetCardsInBiome(card.GetCurrentBiome()))
+        foreach (CardInstance otherCard in _board.GetCardsInBiome(card.GetCurrentBiome()))
         {
             if (otherCard == card)
             {
@@ -80,7 +79,6 @@ public class BoardStatCalculator
         }
         return _board.CardsInPlay.Count(otherCard => IsValidHerdCompanion(card, otherCard, controller));
     }
-
     private bool IsValidHerdCompanion(CardInstance card, CardInstance otherCard, PlayerState controller)
     {
         if (otherCard == card)
@@ -101,7 +99,6 @@ public class BoardStatCalculator
         }
         return otherCard.HasKeyword(Keywords.Herd.Name);
     }
-
     public int GetPackAnimalBonus(CardInstance card)
     {
         if (!_board.IsCardInPlay(card))
@@ -124,7 +121,6 @@ public class BoardStatCalculator
         string? speciesKey = card.GetSpeciesKey();
         return _board.CardsInPlay.Count(otherCard => IsValidPackAnimalCompanion(card, otherCard, controller, speciesKey));
     }
-
     private bool IsValidPackAnimalCompanion(CardInstance card, CardInstance otherCard, PlayerState controller, string? speciesKey)
     {
         if (otherCard == card)
@@ -157,7 +153,6 @@ public class BoardStatCalculator
         }
         return otherCard.GetSpeciesKey() == speciesKey;
     }
-
     public int GetEffectiveAttack(CardInstance card)
     {
         if (card == null)
@@ -177,7 +172,6 @@ public class BoardStatCalculator
         attack += _dinosaurPassiveStatCalculator.GetAttackBonus(card);
         return attack;
     }
-
     public int GetEffectiveDefense(CardInstance card)
     {
         if (card == null)

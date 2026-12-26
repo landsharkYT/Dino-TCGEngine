@@ -30,12 +30,10 @@ public sealed class DeckListFileReaderTests
         Assert.Equal(2, list.GetQuantity(SecondCard));
         Assert.Equal(6, list.GetTotalCards());
     }
-
     [Fact]
     public void ReaderLoadsValidFileAndRejectsMissingFile()
     {
-        string path = Path.Combine(Path.GetTempPath(),
-            $"dino-deck-reader-{Guid.NewGuid():N}.json");
+        string path = Path.Combine(Path.GetTempPath(), $"dino-deck-reader-{Guid.NewGuid():N}.json");
         string missing = path + ".missing";
         File.WriteAllText(path, ValidJson());
         try
@@ -49,7 +47,6 @@ public sealed class DeckListFileReaderTests
             File.Delete(path);
         }
     }
-
     [Theory]
     [InlineData("{not-json")]
     [InlineData("null")]
@@ -63,7 +60,6 @@ public sealed class DeckListFileReaderTests
         Assert.Throws<InvalidDataException>(() =>
             new DeckListFileReader().LoadFromJson(json));
     }
-
     [Fact]
     public void MissingCardsPropertyIsRejected()
     {
@@ -72,7 +68,6 @@ public sealed class DeckListFileReaderTests
         Assert.Throws<InvalidDataException>(() =>
             new DeckListFileReader().LoadFromJson(json));
     }
-
     [Theory]
     [InlineData("00000000-0000-0000-0000-000000000000", 1)]
     [InlineData("00000000-0000-0000-0000-000000501001", 0)]
@@ -84,7 +79,6 @@ public sealed class DeckListFileReaderTests
         Assert.Throws<InvalidDataException>(() =>
             new DeckListFileReader().LoadFromJson(json));
     }
-
     [Fact]
     public void DuplicateGuidEntriesAreRejectedBeforeDeckListCombinesThem()
     {
@@ -102,7 +96,6 @@ public sealed class DeckListFileReaderTests
         Assert.Throws<InvalidDataException>(() =>
             new DeckListFileReader().LoadFromJson(json));
     }
-
     [Fact]
     public void MalformedGuidIsRejectedDuringDeserialization()
     {
@@ -111,7 +104,6 @@ public sealed class DeckListFileReaderTests
         Assert.Throws<InvalidDataException>(() =>
             new DeckListFileReader().LoadFromJson(json));
     }
-
     private static string ValidJson() => JsonSerializer.Serialize(new
     {
         formatVersion = 1,

@@ -1,13 +1,14 @@
 public class CombatCoordinator
 {
     private readonly GameInstance _game;
+    private readonly DinosaurCombatDeclarationAbilityResolver _dinosaurCombatDeclarationAbilityResolver;
 
     public CombatCoordinator(GameInstance game)
     {
         ArgumentNullException.ThrowIfNull(game);
         _game = game;
+        _dinosaurCombatDeclarationAbilityResolver = new DinosaurCombatDeclarationAbilityResolver(_game.Board);
     }
-
     private bool IsCombatReady()
     {
         if (_game.GetCurrentGameStatus != GameInstance.GameStatus.active)
@@ -26,7 +27,6 @@ public class CombatCoordinator
 
         return _game.CombatState.Step == GameInstance.CombatStep.Damage;
     }
-
     public bool ResolveCombat()
     {
         if (!IsCombatReady())
@@ -49,7 +49,6 @@ public class CombatCoordinator
         _game.CheckWinCondition();
         return true;
     }
-
     public bool DeclareAttackers(PlayerState player, List<CardInstance> selectedAttackers, Dictionary<CardInstance, CardInstance>? devastateTarget = null, Dictionary<CardInstance, CardInstance>? grapplerTargets = null, Dictionary<CardInstance, CardInstance>? hunterTargets = null)
     {
         if (_game.GetCurrentGameStatus != GameInstance.GameStatus.active)
@@ -60,23 +59,50 @@ public class CombatCoordinator
         {
             return false;
         }
-        return _game.CombatResolver.DeclareAttackers(player, selectedAttackers, _game.GetActivePlayer(), _game.CombatState, _game.GetTurnCount, devastateTarget, grapplerTargets, hunterTargets);
+        if (_game.HasPendingEffects())
+        {
+            return false;
+        }
+        bool attackersDeclared = _game.CombatResolver.DeclareAttackers(player, selectedAttackers, _game.GetActivePlayer(), _game.CombatState, _game.GetTurnCount, devastateTarget, grapplerTargets, hunterTargets);
+        if (!attackersDeclared)
+        {
+            return false;
+        }
+        List<PendingEffect> attackTriggers = _dinosaurCombatDeclarationAbilityResolver.CreateAttackDeclarationEffects(selectedAttackers);
+        return _game.AddTriggeredEffects(attackTriggers);
     }
-
     public bool DeclareBlocker(PlayerState defender, CardInstance attacker, CardInstance blocker, CardInstance? grapplerTarget = null)
     {
         if (_game.GetCurrentGameStatus != GameInstance.GameStatus.active)
         {
             return false;
         }
-
         if (_game.GetCurrentPhase != GameInstance.GamePhases.Combat || _game.CombatState.Step != GameInstance.CombatStep.DeclareBlockers)
         {
             return false;
         }
-        return _game.CombatResolver.DeclareBlocker(defender, _game.GetNonActivePlayer(), _game.GetActivePlayer(), attacker, blocker, _game.CombatState, _game.GetTurnCount, grapplerTarget);
+        if (_game.HasPendingEffects())
+        {
+            return false;
+        }
+        if (attacker == null || blocker == null)
+        {
+            return false;
+        }
+        if (!_game.CombatState.Blockers.TryGetValue(attacker, out List<CardInstance>? assignedBlockers))
+        {
+            return false;
+        }
+        bool isFirstBlocker = assignedBlockers.Count == 0;
+        bool blockerDeclared = _game.CombatResolver.DeclareBlocker(defender, _game.GetNonActivePlayer(), _game.GetActivePlayer(), attacker, blocker, _game.CombatState, _game.GetTurnCount, grapplerTarget);
+        if (!blockerDeclared)
+        {
+            return false;
+        }
+        List<PendingEffect> blockTriggers = _dinosaurCombatDeclarationAbilityResolver.CreateBlockDeclarationEffects(attacker, blocker, isFirstBlocker, _game.CombatState, _game.GetTurnCount);
+        _game.CombatState.PendingBlockDeclarationEffects.AddRange(blockTriggers);
+        return true;
     }
-
     public bool FinishBlockerDeclaration()
     {
         if (_game.GetCurrentGameStatus != GameInstance.GameStatus.active)
@@ -87,6 +113,23 @@ public class CombatCoordinator
         {
             return false;
         }
-        return _game.CombatResolver.FinishBlockerDeclaration(_game.CombatState, _game.GetActivePlayer(), _game.GetTurnCount);
+        if (_game.HasPendingEffects())
+        {
+            return false;
+        }
+        PlayerState? activePlayer = _game.GetActivePlayer();
+        CombatState combatState = _game.CombatState;
+        if (!_game.CombatResolver.CanFinishBlockerDeclaration(combatState, activePlayer, _game.GetTurnCount))
+        {
+            return false;
+        }
+        List<PendingEffect> blockTriggers = combatState.PendingBlockDeclarationEffects.OrderByDescending(effect => effect?.Controller == activePlayer).ToList();
+        if (!_game.AddTriggeredEffects(blockTriggers))
+        {
+            return false;
+        }
+        combatState.PendingBlockDeclarationEffects.Clear();
+        combatState.BeginDamageStep();
+        return true;
     }
 }

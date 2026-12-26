@@ -6,7 +6,6 @@ public sealed class EvasiveManeuverInstantEffect : TargetedInstantEffect
     {
         DestinationBiome = destinationBiome;
     }
-
     protected override bool IsTargetLegal(GameInstance game, CardInstance target)
     {
         if (!TryGetLegalLivingDinosaurController(game, target, out _))
@@ -23,11 +22,10 @@ public sealed class EvasiveManeuverInstantEffect : TargetedInstantEffect
         }
         return Biome.AreAdjacent(target.GetCurrentBiome(), DestinationBiome);
     }
-
     protected override bool ResolveAgainstTarget(GameInstance game, CardInstance target)
     {
         // The Instant should resolve even if a migration restriction prevents the move.
-        game.Board.MigrateCardByEffect(target, DestinationBiome);
+        game.CardEffects.MigrateCard(target, DestinationBiome);
         return true;
     }
 }

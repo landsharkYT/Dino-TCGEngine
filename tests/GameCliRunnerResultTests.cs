@@ -16,7 +16,6 @@ public sealed class GameCliRunnerResultTests
 
         Assert.Equal(new MatchRunResult(expected), await runner.RunAsync(fixture.Game, fixture.First, fixture.Second));
     }
-
     [Fact]
     public async Task OpeningMulliganEndOfInputReturnsInterruptionWithDetail()
     {
@@ -27,7 +26,6 @@ public sealed class GameCliRunnerResultTests
 
         Assert.Equal(new MatchRunResult(MatchRunOutcome.Interrupted, "Input ended during the opening mulligan."), result);
     }
-
     [Theory]
     [InlineData("keep", "Keeping your opening hand was rejected.")]
     [InlineData("redraw", "Redrawing your opening hand was rejected.")]
@@ -45,7 +43,6 @@ public sealed class GameCliRunnerResultTests
         Assert.Equal(new MatchRunResult(MatchRunOutcome.Failed, expected), result);
         Assert.Equal(expected, Assert.Single(feedback));
     }
-
     [Fact]
     public async Task ResponsePriorityEndOfInputReturnsInterruptionWithDetail()
     {
@@ -55,7 +52,6 @@ public sealed class GameCliRunnerResultTests
 
         Assert.Equal(new MatchRunResult(MatchRunOutcome.Interrupted, "Input ended during response priority."), await runner.RunAsync(fixture.Game, fixture.First, fixture.Second));
     }
-
     [Theory]
     [InlineData(CommandSourceStatus.Disconnected, MatchRunOutcome.Disconnected, "Connection closed by the remote player.")]
     [InlineData(CommandSourceStatus.Failed, MatchRunOutcome.Failed, "The transport failed to read the command.")]
@@ -77,7 +73,6 @@ public sealed class GameCliRunnerResultTests
         Assert.Equal(new MatchRunResult(outcome, detail), result);
         Assert.Equal(detail + Environment.NewLine, output.ToString());
     }
-
     [Fact]
     public async Task BlockerQuitReturnsInterruptionWithDetail()
     {
@@ -87,7 +82,6 @@ public sealed class GameCliRunnerResultTests
 
         Assert.Equal(new MatchRunResult(MatchRunOutcome.Interrupted, "Player quit during blocker declaration."), await runner.RunAsync(fixture.Game, fixture.First, fixture.Second));
     }
-
     [Fact]
     public async Task ConsoleSourceRetriesBlankInputAndReturnsExplicitQuitAndEndOfInput()
     {
@@ -100,7 +94,6 @@ public sealed class GameCliRunnerResultTests
         Assert.Equal(CommandSourceResult.EndOfInput(), await source.GetCommandAsync("", "", CancellationToken.None));
         Assert.Contains("Enter a command.", output.ToString());
     }
-
     [Fact]
     public async Task GameThatHasNotStartedReturnsFailureWithDetail()
     {
@@ -111,7 +104,6 @@ public sealed class GameCliRunnerResultTests
 
         Assert.Equal(new MatchRunResult(MatchRunOutcome.Failed, "Match runner stopped with game status setup."), await runner.RunAsync(game, first, second));
     }
-
     [Fact]
     public async Task WinnerOutsideTheSuppliedSeatsReturnsFailureWithDetail()
     {
@@ -125,7 +117,6 @@ public sealed class GameCliRunnerResultTests
 
         Assert.Equal(new MatchRunResult(MatchRunOutcome.Failed, "Game status is won, but the winner is not either match player."), result);
     }
-
     private static GameCliRunner CreateRunner(Func<string, string, CommandSourceResult> getCommand)
     {
         DelegatePlayerCommandSource source = new DelegatePlayerCommandSource(getCommand, message => Assert.Fail($"Unexpected feedback: {message}"));

@@ -17,32 +17,26 @@ public sealed class GameEngineAgentObservationTests
 
         string observation = Assert.Single(active.Requests).Observation;
         Assert.Contains("Opponent's Tarpits:", observation);
-        Assert.Contains($"ID {publicCard.GetInstanceID()} | {publicCard.GetCardName()}",
-            observation);
+        Assert.Contains($"ID {publicCard.GetInstanceID()} | {publicCard.GetCardName()}", observation);
         Assert.Empty(opponent.Requests);
     }
-
     [Fact]
     public async Task DinosaurObservationIncludesCurrentSizeTraitsKeywordsCountersAndAttachment()
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
-        CardInstance dinosaur = GameEngineCliHarness.InPlay(
-            fixture, fixture.Active, BiomeType.Plains);
+        CardInstance dinosaur = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
         Assert.True(dinosaur.ModifyCurrentSize(2));
         Assert.True(dinosaur.AddTrait(Traits.Endotherm));
         Assert.True(dinosaur.AddKeyword(Keywords.Venomous.Name, 2));
         Assert.True(dinosaur.AddCounter(Counters.Poison.Name, 1));
-        CardInstance adaptation = GameEngineCliHarness.InHand(
-            fixture.Active, GameEngineCliHarness.Effect(CardType.Adaptation));
-        Assert.True(fixture.Game.Board.AttachAdaptation(
-            fixture.Active, dinosaur, adaptation));
+        CardInstance adaptation = GameEngineCliHarness.InHand(fixture.Active, GameEngineCliHarness.Effect(CardType.Adaptation));
+        Assert.True(fixture.Game.Board.AttachAdaptation(fixture.Active, dinosaur, adaptation));
         RecordingSource active = new RecordingSource(() => "quit");
 
         await RunAsync(fixture, active, new RecordingSource());
 
         string observation = Assert.Single(active.Requests).Observation;
-        Assert.Contains($"ID {dinosaur.GetInstanceID()} | {dinosaur.GetCardName()}",
-            observation);
+        Assert.Contains($"ID {dinosaur.GetInstanceID()} | {dinosaur.GetCardName()}", observation);
         Assert.Contains($"Size: {dinosaur.GetCurrentSize()}", observation);
         Assert.Contains("Active traits:", observation);
         Assert.Contains($"      {Traits.Endotherm}", observation);
@@ -51,28 +45,19 @@ public sealed class GameEngineAgentObservationTests
         Assert.Contains("Counters:", observation);
         Assert.Contains($"      {Counters.Poison.Name}: 1", observation);
         Assert.Contains("Attached cards:", observation);
-        Assert.Contains($"ID {adaptation.GetInstanceID()} | {adaptation.GetCardName()}",
-            observation);
+        Assert.Contains($"ID {adaptation.GetInstanceID()} | {adaptation.GetCardName()}", observation);
     }
-
     [Fact]
     public async Task BlockerObservationShowsAttackersAssignmentsAndCombatMarkers()
     {
-        CliGame fixture = GameEngineCliHarness.CreateGame(
-            GameInstance.GamePhases.Combat);
-        CardInstance attacker = GameEngineCliHarness.InPlay(
-            fixture, fixture.Active, BiomeType.Plains,
-            keywords: new[] { Keywords.Hunter, Keywords.Puncture });
-        CardInstance blocker = GameEngineCliHarness.InPlay(
-            fixture, fixture.Opponent, BiomeType.Plains);
-        Assert.True(fixture.Game.DeclareAttackers(
-            fixture.Active, new List<CardInstance> { attacker },
-            hunterTargets: new Dictionary<CardInstance, CardInstance>
-            {
-                [attacker] = blocker
-            }));
-        Assert.True(fixture.Game.DeclareBlocker(
-            fixture.Opponent, attacker, blocker));
+        CliGame fixture = GameEngineCliHarness.CreateGame(GameInstance.GamePhases.Combat);
+        CardInstance attacker = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains, keywords: new[] { Keywords.Hunter, Keywords.Puncture });
+        CardInstance blocker = GameEngineCliHarness.InPlay(fixture, fixture.Opponent, BiomeType.Plains);
+        Assert.True(fixture.Game.DeclareAttackers(fixture.Active, new List<CardInstance> { attacker }, hunterTargets: new Dictionary<CardInstance, CardInstance>
+        {
+            [attacker] = blocker
+        }));
+        Assert.True(fixture.Game.DeclareBlocker(fixture.Opponent, attacker, blocker));
         Assert.True(fixture.Game.CombatState.PunctureAttackers.Add(attacker));
         Assert.True(fixture.Game.CombatState.MarkRemovedFromCombat(attacker));
         Assert.True(fixture.Game.CombatState.MarkRemovedFromCombat(blocker));
@@ -89,54 +74,40 @@ public sealed class GameEngineAgentObservationTests
         Assert.Contains("Puncture is active", observation);
         Assert.Contains($"Hunter target: ID {blocker.GetInstanceID()} |", observation);
         Assert.Contains("Assigned blockers:", observation);
-        Assert.Contains($"ID {blocker.GetInstanceID()} | {blocker.GetCardName()} | removed from combat",
-            observation);
+        Assert.Contains($"ID {blocker.GetInstanceID()} | {blocker.GetCardName()} | removed from combat", observation);
         Assert.Contains("Removed from combat", observation);
     }
-
     [Fact]
     public async Task ObservationRefreshesAfterSuccessfulBiomassPlacement()
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
         CardInstance card = fixture.Active.Hand.GetCards()[0];
-        RecordingSource active = new RecordingSource(
-            () => $"biomass {card.GetInstanceID()}", () => "quit");
+        RecordingSource active = new RecordingSource(() => $"biomass {card.GetInstanceID()}", () => "quit");
 
         await RunAsync(fixture, active, new RecordingSource());
 
         Assert.Equal(2, active.Requests.Count);
         Assert.Contains("Biomass row cards: 0", active.Requests[0].Observation);
-        Assert.Contains($"ID {card.GetInstanceID()} | {card.GetCardName()}",
-            active.Requests[0].Observation);
+        Assert.Contains($"ID {card.GetInstanceID()} | {card.GetCardName()}", active.Requests[0].Observation);
         Assert.Contains("Biomass row cards: 1", active.Requests[1].Observation);
-        Assert.Contains($"ID {card.GetInstanceID()} | production 1 | untapped | face-down",
-            active.Requests[1].Observation);
-        Assert.DoesNotContain($"ID {card.GetInstanceID()} | {card.GetCardName()}",
-            active.Requests[1].Observation);
+        Assert.Contains($"ID {card.GetInstanceID()} | production 1 | untapped | face-down", active.Requests[1].Observation);
+        Assert.DoesNotContain($"ID {card.GetInstanceID()} | {card.GetCardName()}", active.Requests[1].Observation);
         Assert.True(fixture.Active.Biomass.Contains(card));
     }
-
     [Fact]
     public async Task RejectedPlayAndMigrationFeedbackReachOnlyActingSource()
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
-        CardInstance aquatic = GameEngineCliHarness.InHand(
-            fixture.Active, GameEngineCliHarness.Dinosaur(
-                new[] { Traits.Aquatic }));
-        CardInstance migrant = GameEngineCliHarness.InPlay(
-            fixture, fixture.Active, BiomeType.Wetlands);
+        CardInstance aquatic = GameEngineCliHarness.InHand(fixture.Active, GameEngineCliHarness.Dinosaur(new[] { Traits.Aquatic }));
+        CardInstance migrant = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Wetlands);
         Assert.True(fixture.Active.AddBiomass(10));
         int biomassBefore = fixture.Active.GetCurrentBiomass();
-        RecordingSource active = new RecordingSource(
-            () => $"play {aquatic.GetInstanceID()} Plains",
-            () => $"migrate {migrant.GetInstanceID()} Scorched_Earth",
-            () => "quit");
+        RecordingSource active = new RecordingSource(() => $"play {aquatic.GetInstanceID()} Plains", () => $"migrate {migrant.GetInstanceID()} Scorched_Earth", () => "quit");
         RecordingSource opponent = new RecordingSource();
 
         await RunAsync(fixture, active, opponent);
 
-        Assert.Equal(new[] { "Dinosaur play was rejected.", "Migration was rejected." },
-            active.Feedback);
+        Assert.Equal(new[] { "Dinosaur play was rejected.", "Migration was rejected." }, active.Feedback);
         Assert.Empty(opponent.Feedback);
         Assert.Empty(opponent.Requests);
         Assert.True(fixture.Active.Hand.Contains(aquatic));
@@ -144,41 +115,31 @@ public sealed class GameEngineAgentObservationTests
         Assert.Equal(BiomeType.Wetlands, migrant.GetCurrentBiome());
         Assert.Equal(biomassBefore, fixture.Active.GetCurrentBiomass());
     }
-
     [Fact]
     public async Task RejectedAttackFeedbackReachOnlyActingSource()
     {
-        CliGame fixture = GameEngineCliHarness.CreateGame(
-            GameInstance.GamePhases.Combat);
-        CardInstance attacker = GameEngineCliHarness.InPlay(
-            fixture, fixture.Active, BiomeType.Plains);
+        CliGame fixture = GameEngineCliHarness.CreateGame(GameInstance.GamePhases.Combat);
+        CardInstance attacker = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
         Assert.True(attacker.TapCard());
-        RecordingSource active = new RecordingSource(
-            () => $"attack {attacker.GetInstanceID()}", () => "quit");
+        RecordingSource active = new RecordingSource(() => $"attack {attacker.GetInstanceID()}", () => "quit");
         RecordingSource opponent = new RecordingSource();
 
         await RunAsync(fixture, active, opponent);
 
-        Assert.Equal(new[] { "Attacker declaration or an ability target was rejected." },
-            active.Feedback);
+        Assert.Equal(new[] { "Attacker declaration or an ability target was rejected." }, active.Feedback);
         Assert.Empty(opponent.Feedback);
         Assert.Empty(opponent.Requests);
         Assert.Empty(fixture.Game.CombatState.Attackers);
-        Assert.Equal(GameInstance.CombatStep.DeclareAttackers,
-            fixture.Game.CombatState.Step);
+        Assert.Equal(GameInstance.CombatStep.DeclareAttackers, fixture.Game.CombatState.Step);
         Assert.True(attacker.IsTapped());
     }
-
     [Fact]
     public async Task RejectedActivatedAbilityFeedbackReachOnlyActingSource()
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
-        CardInstance dinosaur = GameEngineCliHarness.InPlay(
-            fixture, fixture.Active, BiomeType.Plains);
+        CardInstance dinosaur = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
         Assert.True(dinosaur.ApplyArmorDamage(1));
-        RecordingSource active = new RecordingSource(
-            () => $"use repair {dinosaur.GetInstanceID()} {dinosaur.GetInstanceID()}",
-            () => "quit");
+        RecordingSource active = new RecordingSource(() => $"use repair {dinosaur.GetInstanceID()} {dinosaur.GetInstanceID()}", () => "quit");
         RecordingSource opponent = new RecordingSource();
         int defenseBefore = dinosaur.GetCurrentDefense();
 
@@ -190,7 +151,6 @@ public sealed class GameEngineAgentObservationTests
         Assert.Equal(defenseBefore, dinosaur.GetCurrentDefense());
         Assert.False(dinosaur.IsTapped());
     }
-
     [Theory]
     [InlineData(null)]
     [InlineData("quit")]
@@ -215,33 +175,23 @@ public sealed class GameEngineAgentObservationTests
         Assert.Empty(opponent.Feedback);
         Assert.Equal(handBefore, fixture.Active.Hand.GetCards());
         Assert.Equal(GameInstance.GamePhases.Main, fixture.Game.GetCurrentPhase);
-        Assert.Equal(GameInstance.GameStatus.active,
-            fixture.Game.GetCurrentGameStatus);
+        Assert.Equal(GameInstance.GameStatus.active, fixture.Game.GetCurrentGameStatus);
     }
-
     [Fact]
     public async Task TerminalResultStopsInjectedSourcesAndIsReturnedByGameEngine()
     {
-        CliGame fixture = GameEngineCliHarness.CreateGame(
-            GameInstance.GamePhases.Combat);
-        CardInstance attacker = GameEngineCliHarness.InPlay(
-            fixture, fixture.Active, BiomeType.Plains);
+        CliGame fixture = GameEngineCliHarness.CreateGame(GameInstance.GamePhases.Combat);
+        CardInstance attacker = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
         Assert.True(fixture.Opponent.SetHealth(attacker.GetCurrentAttack()));
-        RecordingSource active = new RecordingSource(
-            () => $"attack {attacker.GetInstanceID()}",
-            () => "resolve",
-            () => throw new Xunit.Sdk.XunitException("Requested a command after game end."));
-        RecordingSource opponent = new RecordingSource(
-            () => "block-done",
-            () => throw new Xunit.Sdk.XunitException("Requested a command after game end."));
+        RecordingSource active = new RecordingSource(() => $"attack {attacker.GetInstanceID()}", () => "resolve", () => throw new Xunit.Sdk.XunitException("Requested a command after game end."));
+        RecordingSource opponent = new RecordingSource(() => "block-done", () => throw new Xunit.Sdk.XunitException("Requested a command after game end."));
         MatchRunResult? result = null;
         string output = await GameEngineCliHarness.CaptureAsync(new StringReader(""), async () =>
         {
             result = await RunAsync(fixture, active, opponent);
         });
 
-        Assert.Equal(GameInstance.GameStatus.won,
-            fixture.Game.GetCurrentGameStatus);
+        Assert.Equal(GameInstance.GameStatus.won, fixture.Game.GetCurrentGameStatus);
         Assert.Same(fixture.Active, fixture.Game.GetWinningPlayer());
         Assert.Equal(2, active.Requests.Count);
         Assert.Single(opponent.Requests);
@@ -255,9 +205,7 @@ public sealed class GameEngineAgentObservationTests
         Assert.Equal(new MatchRunResult(expected), result);
         Assert.Empty(output);
     }
-
-    private static Task<MatchRunResult> RunAsync(
-        CliGame fixture, RecordingSource active, RecordingSource opponent)
+    private static Task<MatchRunResult> RunAsync(CliGame fixture, RecordingSource active, RecordingSource opponent)
     {
         GameEngine engine = fixture.Active == fixture.First
             ? new GameEngine(active, opponent)
@@ -275,7 +223,6 @@ public sealed class GameEngineAgentObservationTests
         {
             _commands = new Queue<Func<string?>>(commands);
         }
-
         public Task<CommandSourceResult> GetCommandAsync(string observation, string prompt, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -286,7 +233,6 @@ public sealed class GameEngineAgentObservationTests
             }
             return Task.FromResult(CommandSourceResult.EndOfInput());
         }
-
         public void ReceiveFeedback(string message)
         {
             Feedback.Add(message);

@@ -7,7 +7,6 @@ public class CardActionResolver
         ArgumentNullException.ThrowIfNull(game);
         _game = game;
     }
-
     public void ResolveCardEntryEffects(PlayerState player, CardInstance card, CardInstance? target, int currentTurn)
     {
         if(player == null || card == null)
@@ -17,7 +16,6 @@ public class CardActionResolver
         CardEnteredPlayEvent entryEvent = new CardEnteredPlayEvent{Source = card, Controller = player, Biome = card.GetCurrentBiome(), Target = target}; // object initializer shorthand.
         _game.TriggeredAbilities.ResolveCardEnteredPlay(entryEvent);
     }
-
     public bool PlayCard(PlayerState player, CardInstance card, BiomeType biome, CardInstance? target = null)
     {
         if (_game.GetCurrentGameStatus != GameInstance.GameStatus.active)
@@ -68,7 +66,6 @@ public class CardActionResolver
         ResolveCardEntryEffects(player, card, target, _game.GetTurnCount);
         return true;
     }
-
     public bool PlayBiomassCard(PlayerState player, CardInstance card, BiomeType biome, CardInstance? target = null)
     {
         if (_game.GetCurrentGameStatus != GameInstance.GameStatus.active)
@@ -124,8 +121,6 @@ public class CardActionResolver
         ResolveCardEntryEffects(player, card, target,  _game.GetTurnCount);
         return true;
     }
-
-
     public bool PlayUnearthed(PlayerState player, CardInstance card, BiomeType biome, CardInstance? target = null)
     {
         if (_game.GetCurrentGameStatus != GameInstance.GameStatus.active)
@@ -193,7 +188,6 @@ public class CardActionResolver
         _game.CheckWinCondition();
         return true;
     }
-
     public bool MigrateCard(PlayerState player, CardInstance card, BiomeType destination)
     {
         if (_game.GetCurrentGameStatus != GameInstance.GameStatus.active)
@@ -225,10 +219,15 @@ public class CardActionResolver
             return false;
         }
         bool freeMigration = AdaptationPassiveEffects.HasFreeMigrationOncePerTurn(card);
+        if (!freeMigration)
+        {
+            freeMigration = _game.HasFreePelagornisMigration(card, destination);
+        }
         if (!freeMigration && !player.SpendBiomass(1))
         {
             return false;
         }
+        BiomeType previousBiome = card.GetCurrentBiome();
         if (!_game.Board.MigrateCard(card, destination))
         {
             if (!freeMigration)
@@ -237,10 +236,10 @@ public class CardActionResolver
             }
             return false;
         }
+        _game.ResolveSuccessfulDinosaurMigration(card, previousBiome, destination);
         _game.CheckWinCondition();
         return true;
     }
-
     public bool BiomassCard(PlayerState player, CardInstance card)
     {
         if (_game.GetCurrentGameStatus != GameInstance.GameStatus.active)
@@ -373,7 +372,7 @@ public class CardActionResolver
         {
             return false;
         }
-        if (hasSwallowWhole && target.GetCurrentSize() > 2)
+        if (hasSwallowWhole && (target.GetCurrentSize() > 2 || _game.Board.CannotBeSwallowedWhole(target)))
         {
             return false;
         }
@@ -393,7 +392,6 @@ public class CardActionResolver
         bool canPlayProwlerAtInstantSpeed = card.GetCardType() == CardType.Dino && card.HasKeyword(Keywords.Prowler.Name) && _game.IsResponseWindowOpen() && _game.GetPriorityPlayer() == player;
         return canPlayDuringMain || canPlayProwlerAtInstantSpeed;
     }
-
     public bool PlayAdaptation(PlayerState player, CardInstance adaptation, CardInstance host)
     {
         if (_game.GetCurrentGameStatus != GameInstance.GameStatus.active)

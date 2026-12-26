@@ -23,8 +23,7 @@ public sealed class GameEngineCliInstantChoiceTests
         Assert.Contains($"| {chooserName} |", choicePrompt);
         Assert.DoesNotContain($"| {otherName} |", choicePrompt);
 
-        string output = GameEngineCliHarness.RunMatch(fixture,
-            $"choose {selected.GetInstanceID()}", "quit");
+        string output = GameEngineCliHarness.RunMatch(fixture, $"choose {selected.GetInstanceID()}", "quit");
 
         Assert.Contains($"ID {selected.GetInstanceID()} |", output);
         Assert.Contains("selectable", output);
@@ -33,7 +32,6 @@ public sealed class GameEngineCliInstantChoiceTests
         Assert.Null(fixture.Game.GetPendingCardChoice(fixture.Opponent));
         Assert.Equal(CardZones.Tarpits, instant.GetCurrentZoneName());
     }
-
     [Fact]
     public void ChooseNoneResolvesOptionalChoice()
     {
@@ -48,7 +46,6 @@ public sealed class GameEngineCliInstantChoiceTests
         Assert.Equal(CardZones.Tarpits, instant.GetCurrentZoneName());
         Assert.False(fixture.Game.HasPendingEffects());
     }
-
     [Theory]
     [InlineData("choose none")]
     [InlineData("choose 999999999")]
@@ -66,8 +63,7 @@ public sealed class GameEngineCliInstantChoiceTests
         Assert.True(fixture.Game.PlayMappedInstant(fixture.Active, instant));
         Assert.True(fixture.Game.PassPriority(fixture.Opponent));
         Assert.True(fixture.Game.PassPriority(fixture.Active));
-        PendingCardChoice choice = Assert.IsType<PendingCardChoice>(
-            fixture.Game.GetPendingCardChoice(fixture.Active));
+        PendingCardChoice choice = Assert.IsType<PendingCardChoice>(fixture.Game.GetPendingCardChoice(fixture.Active));
         int biomass = fixture.Active.GetCurrentBiomass();
 
         GameEngineCliHarness.RunMatch(fixture, command, "quit");
@@ -78,7 +74,6 @@ public sealed class GameEngineCliInstantChoiceTests
         Assert.True(fixture.Active.Deck.Contains(second));
         Assert.Equal(biomass, fixture.Active.GetCurrentBiomass());
     }
-
     [Fact]
     public void VisibleButNonselectableChoiceDoesNotMoveCards()
     {
@@ -86,11 +81,9 @@ public sealed class GameEngineCliInstantChoiceTests
         CardInstance selectable = TopCard(fixture.Active, carnivore: true);
         CardInstance visibleOnly = TopCard(fixture.Active);
         CardInstance instant = QueueScentChoice(fixture);
-        PendingCardChoice choice = Assert.IsType<PendingCardChoice>(
-            fixture.Game.GetPendingCardChoice(fixture.Active));
+        PendingCardChoice choice = Assert.IsType<PendingCardChoice>(fixture.Game.GetPendingCardChoice(fixture.Active));
 
-        string output = GameEngineCliHarness.RunMatch(fixture,
-            $"choose {visibleOnly.GetInstanceID()}", "quit");
+        string output = GameEngineCliHarness.RunMatch(fixture, $"choose {visibleOnly.GetInstanceID()}", "quit");
 
         Assert.Contains("not selectable", output);
         Assert.Same(choice, fixture.Game.GetPendingCardChoice(fixture.Active));
@@ -98,7 +91,6 @@ public sealed class GameEngineCliInstantChoiceTests
         Assert.True(fixture.Active.Deck.Contains(visibleOnly));
         Assert.Equal(CardZones.Stack, instant.GetCurrentZoneName());
     }
-
     [Fact]
     public void NoTargetInstantPaysOncePassesPriorityAndResolvesOnce()
     {
@@ -106,22 +98,18 @@ public sealed class GameEngineCliInstantChoiceTests
         CardInstance instant = ReadyInstant(fixture.Active, "overpopulation-effect", 2);
         Assert.True(fixture.Game.OpenResponseWindow(fixture.Active));
         int before = fixture.Active.GetCurrentBiomass();
-        ScriptedCliInput input = new ScriptedCliInput(
-            () => $"instant {instant.GetInstanceID()}",
-            () =>
-            {
-                Assert.False(fixture.Active.Hand.Contains(instant));
-                Assert.Equal(CardZones.Stack, instant.GetCurrentZoneName());
-                Assert.Equal(before - 2, fixture.Active.GetCurrentBiomass());
-                Assert.Same(fixture.Opponent, fixture.Game.GetPriorityPlayer());
-                return "pass";
-            },
-            () =>
-            {
-                Assert.Equal(CardZones.Stack, instant.GetCurrentZoneName());
-                return "pass";
-            },
-            () => "quit");
+        ScriptedCliInput input = new ScriptedCliInput(() => $"instant {instant.GetInstanceID()}", () =>
+        {
+            Assert.False(fixture.Active.Hand.Contains(instant));
+            Assert.Equal(CardZones.Stack, instant.GetCurrentZoneName());
+            Assert.Equal(before - 2, fixture.Active.GetCurrentBiomass());
+            Assert.Same(fixture.Opponent, fixture.Game.GetPriorityPlayer());
+            return "pass";
+        }, () =>
+        {
+            Assert.Equal(CardZones.Stack, instant.GetCurrentZoneName());
+            return "pass";
+        }, () => "quit");
 
         GameEngineCliHarness.Capture(input, () =>
             GameEngineCliHarness.RunMatchWithInput(fixture));
@@ -131,26 +119,21 @@ public sealed class GameEngineCliInstantChoiceTests
         Assert.Equal(before - 2, fixture.Active.GetCurrentBiomass());
         Assert.False(fixture.Game.HasPendingEffects());
     }
-
     [Fact]
     public void TargetOptionPlaysAndResolvesReinforce()
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
-        CardInstance target = GameEngineCliHarness.InPlay(
-            fixture, fixture.Active, BiomeType.Plains);
+        CardInstance target = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
         Assert.True(target.ApplyArmorDamage(1));
         CardInstance instant = ReadyInstant(fixture.Active, "reinforce-effect", 2);
         Assert.True(fixture.Game.OpenResponseWindow(fixture.Active));
 
-        GameEngineCliHarness.RunMatch(fixture,
-            $"instant {instant.GetInstanceID()} target {target.GetInstanceID()}",
-            "pass", "pass", "quit");
+        GameEngineCliHarness.RunMatch(fixture, $"instant {instant.GetInstanceID()} target {target.GetInstanceID()}", "pass", "pass", "quit");
 
         Assert.Equal(CardZones.Tarpits, instant.GetCurrentZoneName());
         Assert.Equal(2, target.GetCurrentDefense());
         Assert.Equal(8, fixture.Active.GetCurrentBiomass());
     }
-
     [Theory]
     [InlineData("instant 999999999")]
     [InlineData("instant nope")]
@@ -176,7 +159,6 @@ public sealed class GameEngineCliInstantChoiceTests
         Assert.True(fixture.Game.IsResponseWindowOpen());
         Assert.Same(fixture.Active, fixture.Game.GetPriorityPlayer());
     }
-
     [Fact]
     public void PriorityPlayerCannotPlayAnInstantFromTheOtherPlayersHand()
     {
@@ -184,15 +166,13 @@ public sealed class GameEngineCliInstantChoiceTests
         CardInstance instant = ReadyInstant(fixture.Active, "overpopulation-effect", 2);
         Assert.True(fixture.Game.OpenResponseWindow(fixture.Opponent));
 
-        GameEngineCliHarness.RunMatch(fixture,
-            $"instant {instant.GetInstanceID()}", "quit");
+        GameEngineCliHarness.RunMatch(fixture, $"instant {instant.GetInstanceID()}", "quit");
 
         Assert.True(fixture.Active.Hand.Contains(instant));
         Assert.Equal(10, fixture.Active.GetCurrentBiomass());
         Assert.False(fixture.Game.HasPendingEffects());
         Assert.Same(fixture.Opponent, fixture.Game.GetPriorityPlayer());
     }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -212,24 +192,20 @@ public sealed class GameEngineCliInstantChoiceTests
         CardInstance instant = ReadyInstant(fixture.Active, "emergency-composting-effect", 1);
         Assert.True(fixture.Game.OpenResponseWindow(fixture.Active));
 
-        GameEngineCliHarness.RunMatch(fixture,
-            $"instant {instant.GetInstanceID()} selected {selected.GetInstanceID()}",
-            "pass", "pass", "quit");
+        GameEngineCliHarness.RunMatch(fixture, $"instant {instant.GetInstanceID()} selected {selected.GetInstanceID()}", "pass", "pass", "quit");
 
         Assert.True(fixture.Active.Exile.Contains(selected));
         Assert.Equal("exile", selected.GetCurrentZoneName());
         Assert.Equal(CardZones.Tarpits, instant.GetCurrentZoneName());
         Assert.Equal(11, fixture.Active.GetCurrentBiomass());
     }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void TargetAndSelectedOptionsWorkInEitherOrder(bool selectedFirst)
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
-        CardInstance target = GameEngineCliHarness.InPlay(
-            fixture, fixture.Active, BiomeType.Plains);
+        CardInstance target = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
         Assert.True(target.ModifyCurrentHealth(-2, false));
         CardInstance selected = GameEngineCliHarness.Dinosaur();
         Assert.True(selected.SendToTarpits());
@@ -240,51 +216,38 @@ public sealed class GameEngineCliInstantChoiceTests
             ? $"selected {selected.GetInstanceID()} target {target.GetInstanceID()}"
             : $"target {target.GetInstanceID()} selected {selected.GetInstanceID()}";
 
-        GameEngineCliHarness.RunMatch(fixture,
-            $"instant {instant.GetInstanceID()} {options}",
-            "pass", "pass", "quit");
+        GameEngineCliHarness.RunMatch(fixture, $"instant {instant.GetInstanceID()} {options}", "pass", "pass", "quit");
 
         Assert.Equal(target.GetMaxHealth(), target.GetCurrentHealth());
         Assert.True(fixture.Active.Exile.Contains(selected));
         Assert.Equal(8, fixture.Active.GetCurrentBiomass());
         Assert.Equal(CardZones.Tarpits, instant.GetCurrentZoneName());
     }
-
     [Fact]
     public void SelectedInPlayDinosaurCanResolveTerritorialDispute()
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
-        CardInstance first = GameEngineCliHarness.InPlay(
-            fixture, fixture.Active, BiomeType.Plains);
-        CardInstance second = GameEngineCliHarness.InPlay(
-            fixture, fixture.Opponent, BiomeType.Plains);
+        CardInstance first = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
+        CardInstance second = GameEngineCliHarness.InPlay(fixture, fixture.Opponent, BiomeType.Plains);
         CardInstance instant = ReadyInstant(fixture.Active, "territorial-dispute-effect", 2);
         Assert.True(fixture.Game.OpenResponseWindow(fixture.Active));
 
-        GameEngineCliHarness.RunMatch(fixture,
-            $"instant {instant.GetInstanceID()} target {first.GetInstanceID()} selected {second.GetInstanceID()}",
-            "pass", "pass", "quit");
+        GameEngineCliHarness.RunMatch(fixture, $"instant {instant.GetInstanceID()} target {first.GetInstanceID()} selected {second.GetInstanceID()}", "pass", "pass", "quit");
 
         Assert.Equal(4, first.GetCurrentHealth());
         Assert.Equal(4, second.GetCurrentHealth());
         Assert.Equal(CardZones.Tarpits, instant.GetCurrentZoneName());
     }
-
     [Fact]
     public void LegalSelectedIdWithIllegalMarrowSelectionDoesNotSpendBiomass()
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
-        CardInstance target = GameEngineCliHarness.InPlay(
-            fixture, fixture.Active, BiomeType.Plains);
-        CardInstance selected = GameEngineCliHarness.InHand(
-            fixture.Active, GameEngineCliHarness.Dinosaur());
-        CardInstance instant = ReadyInstant(fixture.Active,
-            "marrow-extraction-effect", 2);
+        CardInstance target = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
+        CardInstance selected = GameEngineCliHarness.InHand(fixture.Active, GameEngineCliHarness.Dinosaur());
+        CardInstance instant = ReadyInstant(fixture.Active, "marrow-extraction-effect", 2);
         Assert.True(fixture.Game.OpenResponseWindow(fixture.Active));
 
-        GameEngineCliHarness.RunMatch(fixture,
-            $"instant {instant.GetInstanceID()} target {target.GetInstanceID()} selected {selected.GetInstanceID()}",
-            "quit");
+        GameEngineCliHarness.RunMatch(fixture, $"instant {instant.GetInstanceID()} target {target.GetInstanceID()} selected {selected.GetInstanceID()}", "quit");
 
         Assert.True(fixture.Active.Hand.Contains(instant));
         Assert.True(fixture.Active.Hand.Contains(selected));
@@ -293,22 +256,16 @@ public sealed class GameEngineCliInstantChoiceTests
         Assert.False(fixture.Game.HasPendingEffects());
         Assert.True(fixture.Game.IsResponseWindowOpen());
     }
-
     [Fact]
     public void LegalTargetAndSelectedIdsInDifferentBiomesRejectDispute()
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
-        CardInstance first = GameEngineCliHarness.InPlay(
-            fixture, fixture.Active, BiomeType.Plains);
-        CardInstance second = GameEngineCliHarness.InPlay(
-            fixture, fixture.Opponent, BiomeType.Tundra);
-        CardInstance instant = ReadyInstant(fixture.Active,
-            "territorial-dispute-effect", 2);
+        CardInstance first = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
+        CardInstance second = GameEngineCliHarness.InPlay(fixture, fixture.Opponent, BiomeType.Tundra);
+        CardInstance instant = ReadyInstant(fixture.Active, "territorial-dispute-effect", 2);
         Assert.True(fixture.Game.OpenResponseWindow(fixture.Active));
 
-        GameEngineCliHarness.RunMatch(fixture,
-            $"instant {instant.GetInstanceID()} target {first.GetInstanceID()} selected {second.GetInstanceID()}",
-            "quit");
+        GameEngineCliHarness.RunMatch(fixture, $"instant {instant.GetInstanceID()} target {first.GetInstanceID()} selected {second.GetInstanceID()}", "quit");
 
         Assert.True(fixture.Active.Hand.Contains(instant));
         Assert.Equal(10, fixture.Active.GetCurrentBiomass());
@@ -316,7 +273,6 @@ public sealed class GameEngineCliInstantChoiceTests
         Assert.Equal(second.GetMaxHealth(), second.GetCurrentHealth());
         Assert.False(fixture.Game.HasPendingEffects());
     }
-
     [Theory]
     [InlineData("Wetlands")]
     [InlineData("Tundra")]
@@ -325,20 +281,16 @@ public sealed class GameEngineCliInstantChoiceTests
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
         BiomeType destination = Enum.Parse<BiomeType>(biome);
-        CardInstance target = GameEngineCliHarness.InPlay(
-            fixture, fixture.Opponent, destination);
+        CardInstance target = GameEngineCliHarness.InPlay(fixture, fixture.Opponent, destination);
         CardInstance instant = ReadyInstant(fixture.Active, "flash-flood-effect", 1);
         Assert.True(fixture.Game.OpenResponseWindow(fixture.Active));
 
-        GameEngineCliHarness.RunMatch(fixture,
-            $"instant {instant.GetInstanceID()} biome {biome}",
-            "pass", "pass", "quit");
+        GameEngineCliHarness.RunMatch(fixture, $"instant {instant.GetInstanceID()} biome {biome}", "pass", "pass", "quit");
 
         Assert.True(target.IsTapped());
         Assert.Equal(CardZones.Tarpits, instant.GetCurrentZoneName());
         Assert.Equal(9, fixture.Active.GetCurrentBiomass());
     }
-
     [Theory]
     [InlineData("Unknown")]
     [InlineData("None")]
@@ -350,22 +302,19 @@ public sealed class GameEngineCliInstantChoiceTests
         CardInstance instant = ReadyInstant(fixture.Active, "flash-flood-effect", 1);
         Assert.True(fixture.Game.OpenResponseWindow(fixture.Active));
 
-        GameEngineCliHarness.RunMatch(fixture,
-            $"instant {instant.GetInstanceID()} biome {biome}", "quit");
+        GameEngineCliHarness.RunMatch(fixture, $"instant {instant.GetInstanceID()} biome {biome}", "quit");
 
         Assert.True(fixture.Active.Hand.Contains(instant));
         Assert.Equal(10, fixture.Active.GetCurrentBiomass());
         Assert.False(fixture.Game.HasPendingEffects());
     }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void EvasiveTargetAndBiomeOptionsWorkInEitherOrder(bool biomeFirst)
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
-        CardInstance target = GameEngineCliHarness.InPlay(
-            fixture, fixture.Active, BiomeType.Wetlands);
+        CardInstance target = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Wetlands);
         Assert.True(target.ApplyArmorDamage(1));
         CardInstance lower = ReadyInstant(fixture.Opponent, "reinforce-effect", 2);
         CardInstance evasive = ReadyInstant(fixture.Active, "evasive-maneuver-effect", 1);
@@ -375,15 +324,12 @@ public sealed class GameEngineCliInstantChoiceTests
             ? $"biome Tundra target {target.GetInstanceID()}"
             : $"target {target.GetInstanceID()} biome Tundra";
 
-        GameEngineCliHarness.RunMatch(fixture,
-            $"instant {evasive.GetInstanceID()} {options}",
-            "pass", "pass", "pass", "pass", "quit");
+        GameEngineCliHarness.RunMatch(fixture, $"instant {evasive.GetInstanceID()} {options}", "pass", "pass", "pass", "pass", "quit");
 
         Assert.Equal(BiomeType.Tundra, target.GetCurrentBiome());
         Assert.Equal(CardZones.Tarpits, evasive.GetCurrentZoneName());
         Assert.Equal(CardZones.Tarpits, lower.GetCurrentZoneName());
     }
-
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
@@ -391,28 +337,21 @@ public sealed class GameEngineCliInstantChoiceTests
     public void DesperateMigrationAcceptsZeroOneOrTwoChoices(int count)
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
-        CardInstance first = GameEngineCliHarness.InPlay(
-            fixture, fixture.Active, BiomeType.Wetlands);
-        CardInstance second = GameEngineCliHarness.InPlay(
-            fixture, fixture.Active, BiomeType.Plains);
+        CardInstance first = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Wetlands);
+        CardInstance second = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
         CardInstance instant = ReadyInstant(fixture.Active, "desperate-migration-effect", 2);
         Assert.True(fixture.Game.OpenResponseWindow(fixture.Active));
         string options = count == 0 ? "moves none" :
             $"move {first.GetInstanceID()}:Tundra" +
             (count == 2 ? $" move {second.GetInstanceID()}:Scorched_Earth" : "");
 
-        GameEngineCliHarness.RunMatch(fixture,
-            $"instant {instant.GetInstanceID()} {options}",
-            "pass", "pass", "quit");
+        GameEngineCliHarness.RunMatch(fixture, $"instant {instant.GetInstanceID()} {options}", "pass", "pass", "quit");
 
-        Assert.Equal(count > 0 ? BiomeType.Tundra : BiomeType.Wetlands,
-            first.GetCurrentBiome());
-        Assert.Equal(count > 1 ? BiomeType.Scorched_Earth : BiomeType.Plains,
-            second.GetCurrentBiome());
+        Assert.Equal(count > 0 ? BiomeType.Tundra : BiomeType.Wetlands, first.GetCurrentBiome());
+        Assert.Equal(count > 1 ? BiomeType.Scorched_Earth : BiomeType.Plains, second.GetCurrentBiome());
         Assert.Equal(8, fixture.Active.GetCurrentBiomass());
         Assert.Equal(CardZones.Tarpits, instant.GetCurrentZoneName());
     }
-
     [Theory]
     [InlineData("move bogus")]
     [InlineData("move 999999999:Tundra")]
@@ -426,14 +365,10 @@ public sealed class GameEngineCliInstantChoiceTests
     public void InvalidMigrationChoicesKeepInstantInHandAndPreserveBiomass(string template)
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
-        CardInstance first = GameEngineCliHarness.InPlay(
-            fixture, fixture.Active, BiomeType.Wetlands);
-        CardInstance second = GameEngineCliHarness.InPlay(
-            fixture, fixture.Active, BiomeType.Plains);
-        CardInstance third = GameEngineCliHarness.InPlay(
-            fixture, fixture.Active, BiomeType.Wetlands);
-        CardInstance enemy = GameEngineCliHarness.InPlay(
-            fixture, fixture.Opponent, BiomeType.Wetlands);
+        CardInstance first = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Wetlands);
+        CardInstance second = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
+        CardInstance third = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Wetlands);
+        CardInstance enemy = GameEngineCliHarness.InPlay(fixture, fixture.Opponent, BiomeType.Wetlands);
         CardInstance instant = ReadyInstant(fixture.Active, "desperate-migration-effect", 2);
         Assert.True(fixture.Game.OpenResponseWindow(fixture.Active));
         string options = template.Replace("{first}", first.GetInstanceID().ToString())
@@ -441,8 +376,7 @@ public sealed class GameEngineCliInstantChoiceTests
             .Replace("{third}", third.GetInstanceID().ToString())
             .Replace("{enemy}", enemy.GetInstanceID().ToString());
 
-        GameEngineCliHarness.RunMatch(fixture,
-            $"instant {instant.GetInstanceID()} {options}", "quit");
+        GameEngineCliHarness.RunMatch(fixture, $"instant {instant.GetInstanceID()} {options}", "quit");
 
         Assert.True(fixture.Active.Hand.Contains(instant));
         Assert.Equal(CardZones.Hand, instant.GetCurrentZoneName());
@@ -452,12 +386,10 @@ public sealed class GameEngineCliInstantChoiceTests
         Assert.Equal(BiomeType.Wetlands, first.GetCurrentBiome());
         Assert.Equal(BiomeType.Plains, second.GetCurrentBiome());
     }
-
     private static CardInstance ReadyInstant(PlayerState controller, string key, int cost)
     {
         long id = BeachedTestFixtures.NextInstanceId();
-        CardInstance instant = new CardInstance(new EffectCardData(
-            key, TestCardIDs.FromInt((int)id), cost, -1, CardType.Instant)
+        CardInstance instant = new CardInstance(new EffectCardData(key, TestCardIDs.FromInt((int)id), cost, -1, CardType.Instant)
         {
             AbilityKeys = new[] { key }
         }, id);
@@ -465,19 +397,15 @@ public sealed class GameEngineCliInstantChoiceTests
         Assert.True(controller.AddBiomass(10));
         return instant;
     }
-
     private static CardInstance TopCard(PlayerState player, bool carnivore = false)
     {
-        CardInstance card = GameEngineCliHarness.Dinosaur(
-            carnivore ? new[] { Traits.Carnivore } : null);
+        CardInstance card = GameEngineCliHarness.Dinosaur(carnivore ? new[] { Traits.Carnivore } : null);
         Assert.True(player.Deck.Push(card));
         return card;
     }
-
     private static CardInstance QueueScentChoice(CliGame fixture)
     {
-        CardInstance instant = ReadyInstant(fixture.Active,
-            "scent-on-the-wind-effect", 1);
+        CardInstance instant = ReadyInstant(fixture.Active, "scent-on-the-wind-effect", 1);
         Assert.True(fixture.Game.OpenResponseWindow(fixture.Active));
         Assert.True(fixture.Game.PlayMappedInstant(fixture.Active, instant));
         Assert.True(fixture.Game.PassPriority(fixture.Opponent));

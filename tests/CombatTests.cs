@@ -352,9 +352,11 @@ internal static partial class SmokeTests
         Check(blocker.AddKeyword(Keywords.Spiked.Name, 1), "The blocker should gain Spiked.");
         Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }), "The attacker should be declared.");
         Check(game.DeclareBlocker(defenderPlayer, attacker, blocker), "The Spiked blocker should be declared.");
-        Check(attacker.GetCurrentHealth() == 3, "Spiked should deal 2 damage on blocker declaration, ignoring the attacker's DEF.");
+        Check(attacker.GetCurrentHealth() == 5 && !game.IsResponseWindowOpen(), "Spiked should wait until blockers are finalized.");
+        Check(game.FinishBlockerDeclaration() && !game.ResolveCombat(), "Spiked should open a response window before combat damage.");
+        BeachedTestFixtures.ResolveTopEffect(game);
+        Check(attacker.GetCurrentHealth() == 3, "Spiked should deal 2 damage, ignoring the attacker's DEF.");
     }
-
     private static void CombatSpikedKillsBeforeCombatDamageSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -362,8 +364,10 @@ internal static partial class SmokeTests
         Check(blocker.AddKeyword(Keywords.Spiked.Name, 1), "The blocker should gain Spiked.");
         Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }), "The attacker should be declared.");
         Check(game.DeclareBlocker(defenderPlayer, attacker, blocker), "The Spiked blocker should be declared.");
+        Check(game.FinishBlockerDeclaration(), "Finishing blocker declaration should queue lethal Spiked damage.");
+        BeachedTestFixtures.ResolveTopEffect(game);
         Check(attacker.GetCurrentZoneName() == "tarpits", "Lethal Spiked damage should remove the attacker before combat damage.");
-        Check(game.FinishBlockerDeclaration() && game.ResolveCombat(), "Combat should resolve after the attacker dies to Spiked.");
+        Check(game.ResolveCombat(), "Combat should resolve after the attacker dies to Spiked.");
         Check(blocker.GetCurrentHealth() == 5, "An attacker killed by Spiked should deal no normal combat damage.");
     }
 
@@ -760,7 +764,9 @@ internal static partial class SmokeTests
         Check(attacker.AddKeyword(Keywords.DoubleStrike.Name, 1) && attacker.ModifyCurrentHealth(-3, false) && blocker.AddKeyword(Keywords.Spiked.Name, 1), "The attacker should be a 2-HP Double Strike dinosaur and the blocker should have Spiked.");
         Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }), "The Double Strike attacker should be declared.");
         Check(game.DeclareBlocker(defenderPlayer, attacker, blocker), "The Spiked blocker should be declared.");
-        Check(attacker.GetCurrentZoneName() == "tarpits" && game.FinishBlockerDeclaration() && game.ResolveCombat(), "Spiked should resolve before either Double Strike hit.");
+        Check(game.FinishBlockerDeclaration(), "Finishing blocker declaration should queue Spiked before either Double Strike hit.");
+        BeachedTestFixtures.ResolveTopEffect(game);
+        Check(attacker.GetCurrentZoneName() == "tarpits" && game.ResolveCombat(), "Spiked should resolve before either Double Strike hit.");
         Check(blocker.GetCurrentHealth() == 5, "A Double Strike attacker killed by Spiked should deal no combat damage.");
     }
 

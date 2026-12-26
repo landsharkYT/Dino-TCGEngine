@@ -70,7 +70,6 @@ public class CardEffectResolver
         }
         return target.RepairArmor(amount);
     }
-
     public bool MigrateCard(CardInstance target, BiomeType destination)
     {
         if (target == null)
@@ -81,7 +80,12 @@ public class CardEffectResolver
         {
             return false;
         }
-        return _game.Board.MigrateCardByEffect(target, destination);
+        BiomeType previousBiome = target.GetCurrentBiome();
+        if (!_game.Board.MigrateCardByEffect(target, destination))
+        {
+            return false;
+        }
+        _game.ResolveSuccessfulDinosaurMigration(target, previousBiome, destination);
+        return true;
     }
-
 }

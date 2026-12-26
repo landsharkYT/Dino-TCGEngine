@@ -155,6 +155,7 @@ public sealed class PendingCardChoiceTests
             instant,
             new NoOpInstantEffect(instant, scenario.Controller)));
         Assert.False(scenario.Game.AddPendingEffect(child, scenario.Controller));
+        Assert.False(scenario.Game.AddTriggeredEffects(new[] { child }));
 
         Assert.True(scenario.Controller.Hand.Contains(instant));
         Assert.Equal(CardZones.Hand, instant.GetCurrentZoneName());
