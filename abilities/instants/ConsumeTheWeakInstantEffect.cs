@@ -7,7 +7,6 @@ public sealed class ConsumeTheWeakInstantEffect : TargetedInstantEffect
         ArgumentNullException.ThrowIfNull(sacrifice);
         Sacrifice = sacrifice;
     }
-
     public override bool CanPlay(GameInstance game)
     {
         ArgumentNullException.ThrowIfNull(game);
@@ -17,12 +16,10 @@ public sealed class ConsumeTheWeakInstantEffect : TargetedInstantEffect
         }
         return IsLegalSacrifice(game);
     }
-
     protected override bool IsTargetLegal(GameInstance game, CardInstance target)
     {
         return TryGetLegalLivingDinosaurController(game, target, out _);
     }
-
     protected override bool ResolveAgainstTarget(GameInstance game, CardInstance target)
     {
         if (!IsLegalSacrifice(game))
@@ -41,7 +38,6 @@ public sealed class ConsumeTheWeakInstantEffect : TargetedInstantEffect
         }
         return game.CardEffects.HealCard(target, healingAmount);
     }
-
     private bool IsLegalSacrifice(GameInstance game)
     {
         if (Sacrifice == Target)

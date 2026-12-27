@@ -7,7 +7,6 @@ internal static partial class SmokeTests
         Check(attacker.IsTapped() && game.FinishBlockerDeclaration() && game.ResolveCombat(), "Unblocked combat should resolve.");
         Check(defenderPlayer.GetHealth() == 37 && game.AdvancePhase(), "Unblocked attack should damage the player and advance.");
     }
-
     private static void BlockedCombatSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -17,7 +16,6 @@ internal static partial class SmokeTests
         Check(attacker.GetCurrentHealth() == 4 && blocker.GetCurrentHealth() == 4, "Combat damage should apply ATK minus DEF.");
         Check(defenderPlayer.GetHealth() == 40, "A blocked attacker should not damage the player without Stampede.");
     }
-
     private static void CombatRejectionSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -29,7 +27,6 @@ internal static partial class SmokeTests
         Check(game.FinishBlockerDeclaration() && !game.AdvancePhase(), "Combat should wait for damage resolution.");
         Check(!game.FinishBlockerDeclaration() && game.ResolveCombat() && !game.ResolveCombat(), "Combat should resolve exactly once.");
     }
-
     private static void CombatDamageSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -39,7 +36,6 @@ internal static partial class SmokeTests
         Check(attacker.GetCurrentZoneName() == "tarpits" && blocker.GetCurrentZoneName() == "tarpits", "Lethal combat should send both dinosaurs to tarpits.");
         Check(attackerPlayer.Tarpits.Size() == 1 && defenderPlayer.Tarpits.Size() == 1, "Combat cleanup should collect dead cards.");
     }
-
     private static void CombatAttackLegalitySmoke()
     {
         var coldGame = CreateCombatGame(out var coldPlayer, out _, out var coldAttacker, out _);
@@ -48,82 +44,52 @@ internal static partial class SmokeTests
         Check(haste.AddKeyword("haste", 1) && hastePlayer.AddBiomass(10) && hasteGame.PlayCard(hastePlayer, haste, BiomeType.Tundra), "Haste should enter play.");
         Check(!haste.IsTapped() && AdvanceToCombatAndDeclare(hasteGame, hastePlayer, haste), "Haste should attack on entry turn.");
     }
-
     private static void CombatEctothermHotSmoke()
     {
         var hotBoard = new BoardState();
         var hotPlayer = new PlayerState(new Deck());
         var hotEctotherm = Instance(700, traits: new List<string> { Traits.Ectotherm });
-        Check(hotBoard.AddCardToBoard(hotPlayer, hotEctotherm, BiomeType.Scorched_Earth),
-            "An Ectotherm should enter Scorched Earth for temperature testing.");
-        Check(hotEctotherm.GetCurrentAttack() == 3,
-            "An Ectotherm should retain its raw printed ATK.");
-        Check(hotBoard.GetEffectiveAttack(hotEctotherm) == 5,
-            "An Ectotherm should gain +2 effective ATK in a hot biome.");
-        Check(hotBoard.GetBiomeTemperature(BiomeType.Scorched_Earth) == BiomeTemperature.Hot,
-            "Scorched Earth should currently be hot.");
+        Check(hotBoard.AddCardToBoard(hotPlayer, hotEctotherm, BiomeType.Scorched_Earth), "An Ectotherm should enter Scorched Earth for temperature testing.");
+        Check(hotEctotherm.GetCurrentAttack() == 3, "An Ectotherm should retain its raw printed ATK.");
+        Check(hotBoard.GetEffectiveAttack(hotEctotherm) == 5, "An Ectotherm should gain +2 effective ATK in a hot biome.");
+        Check(hotBoard.GetBiomeTemperature(BiomeType.Scorched_Earth) == BiomeTemperature.Hot, "Scorched Earth should currently be hot.");
     }
-
     private static void CombatEctothermMigrationTemperatureSmoke()
     {
         var board = new BoardState();
         var player = new PlayerState(new Deck());
         var ectotherm = Instance(704, traits: new List<string> { Traits.Ectotherm });
-        Check(board.AddCardToBoard(player, ectotherm, BiomeType.Scorched_Earth) &&
-            board.GetEffectiveAttack(ectotherm) == 5,
-            "An Ectotherm should have effective ATK 5 in Scorched Earth.");
-        Check(ectotherm.Migrate(BiomeType.Plains) &&
-            board.GetEffectiveAttack(ectotherm) == 3,
-            "An Ectotherm should lose its hot-biome bonus after migrating to Plains.");
+        Check(board.AddCardToBoard(player, ectotherm, BiomeType.Scorched_Earth) && board.GetEffectiveAttack(ectotherm) == 5, "An Ectotherm should have effective ATK 5 in Scorched Earth.");
+        Check(ectotherm.Migrate(BiomeType.Plains) && board.GetEffectiveAttack(ectotherm) == 3, "An Ectotherm should lose its hot-biome bonus after migrating to Plains.");
     }
-
     private static void CombatTemperatureEdgeCasesSmoke()
     {
         var board = new BoardState();
         var player = new PlayerState(new Deck());
         var ectotherm = Instance(706, traits: new List<string> { Traits.Ectotherm });
-        Check(board.AddCardToBoard(player, ectotherm, BiomeType.Scorched_Earth) &&
-            board.GetEffectiveAttack(ectotherm) == 5 &&
-            board.GetEffectiveAttack(ectotherm) == 5,
-            "Repeated effective-attack checks should not stack the hot-biome bonus.");
-        Check(ectotherm.ModifyCurrentAttack(3) &&
-            ectotherm.GetCurrentAttack() == 6 &&
-            board.GetEffectiveAttack(ectotherm) == 8,
-            "Explicit ATK modifiers should compose with the +2 hot-biome bonus.");
-        Check(!ectotherm.Migrate(BiomeType.Tundra) &&
-            ectotherm.GetCurrentBiome() == BiomeType.Scorched_Earth &&
-            board.GetEffectiveAttack(ectotherm) == 8,
-            "A failed migration should preserve the hot biome and effective ATK.");
+        Check(board.AddCardToBoard(player, ectotherm, BiomeType.Scorched_Earth) && board.GetEffectiveAttack(ectotherm) == 5 && board.GetEffectiveAttack(ectotherm) == 5, "Repeated effective-attack checks should not stack the hot-biome bonus.");
+        Check(ectotherm.ModifyCurrentAttack(3) && ectotherm.GetCurrentAttack() == 6 && board.GetEffectiveAttack(ectotherm) == 8, "Explicit ATK modifiers should compose with the +2 hot-biome bonus.");
+        Check(!ectotherm.Migrate(BiomeType.Tundra) && ectotherm.GetCurrentBiome() == BiomeType.Scorched_Earth && board.GetEffectiveAttack(ectotherm) == 8, "A failed migration should preserve the hot biome and effective ATK.");
 
         var ordinary = Instance(707);
-        Check(board.AddCardToBoard(player, ordinary, BiomeType.Scorched_Earth) &&
-            board.GetEffectiveAttack(ordinary) == 3,
-            "A non-Ectotherm should receive no hot-biome ATK bonus.");
+        Check(board.AddCardToBoard(player, ordinary, BiomeType.Scorched_Earth) && board.GetEffectiveAttack(ordinary) == 3, "A non-Ectotherm should receive no hot-biome ATK bonus.");
 
         var neutralBoard = new BoardState();
         var neutralPlayer = new PlayerState(new Deck());
         var neutralEctotherm = Instance(708, traits: new List<string> { Traits.Ectotherm });
-        Check(neutralBoard.AddCardToBoard(neutralPlayer, neutralEctotherm, BiomeType.Plains) &&
-            neutralBoard.GetEffectiveAttack(neutralEctotherm) == 3 &&
-            neutralEctotherm.Migrate(BiomeType.Scorched_Earth) &&
-            neutralBoard.GetEffectiveAttack(neutralEctotherm) == 5,
-            "An Ectotherm should gain its bonus when migrating from neutral to hot.");
+        Check(neutralBoard.AddCardToBoard(neutralPlayer, neutralEctotherm, BiomeType.Plains) && neutralBoard.GetEffectiveAttack(neutralEctotherm) == 3 && neutralEctotherm.Migrate(BiomeType.Scorched_Earth) && neutralBoard.GetEffectiveAttack(neutralEctotherm) == 5, "An Ectotherm should gain its bonus when migrating from neutral to hot.");
     }
-
     private static void CombatHotBiomeEffectiveDamageSmoke()
     {
         var board = new BoardState();
         var attackerPlayer = new PlayerState(new Deck());
         var defenderPlayer = new PlayerState(new Deck());
         var hotEctotherm = Instance(705, traits: new List<string> { Traits.Ectotherm });
-        Check(board.AddCardToBoard(attackerPlayer, hotEctotherm, BiomeType.Scorched_Earth),
-            "The hot-biome attacker should enter play.");
+        Check(board.AddCardToBoard(attackerPlayer, hotEctotherm, BiomeType.Scorched_Earth), "The hot-biome attacker should enter play.");
         var resolver = new CombatResolver(board);
         resolver.ResolveUnblockedAttack(defenderPlayer, hotEctotherm);
-        Check(defenderPlayer.GetHealth() == 35,
-            "Hot-biome combat damage should use effective ATK 5 instead of raw ATK 3.");
+        Check(defenderPlayer.GetHealth() == 35, "Hot-biome combat damage should use effective ATK 5 instead of raw ATK 3.");
     }
-
     private static void CombatHotBiomeDoubleStrikeSmoke()
     {
         var board = new BoardState();
@@ -131,21 +97,15 @@ internal static partial class SmokeTests
         var defender = new PlayerState(new Deck());
         var attacker = Instance(709, traits: new List<string> { Traits.Ectotherm }, keywords: new List<KeywordType> { Keywords.DoubleStrike });
         var combatState = new CombatState();
-        Check(board.AddCardToBoard(player, attacker, BiomeType.Scorched_Earth),
-            "The hot-biome Double Strike attacker should enter play.");
+        Check(board.AddCardToBoard(player, attacker, BiomeType.Scorched_Earth), "The hot-biome Double Strike attacker should enter play.");
         combatState.BeginCombat();
         combatState.Attackers.Add(attacker);
         combatState.Blockers[attacker] = new List<CardInstance>();
         combatState.BeginDamageStep();
         var resolver = new CombatResolver(board);
-        Check(resolver.ResolveFirstCombatHit(defender, combatState).Count == 0 &&
-            defender.GetHealth() == 35,
-            "The first unblocked Double Strike hit should use effective ATK 5.");
-        Check(resolver.ResolveSecondCombatHit(defender, combatState).Count == 0 &&
-            defender.GetHealth() == 30,
-            "The second unblocked Double Strike hit should use effective ATK 5.");
+        Check(resolver.ResolveFirstCombatHit(defender, combatState).Count == 0 && defender.GetHealth() == 35, "The first unblocked Double Strike hit should use effective ATK 5.");
+        Check(resolver.ResolveSecondCombatHit(defender, combatState).Count == 0 && defender.GetHealth() == 30, "The second unblocked Double Strike hit should use effective ATK 5.");
     }
-
     private static void CombatHotBiomeStampedeSmoke()
     {
         var board = new BoardState();
@@ -154,21 +114,15 @@ internal static partial class SmokeTests
         var attacker = Instance(710, traits: new List<string> { Traits.Ectotherm });
         var blocker = Instance(711);
         var combatState = new CombatState();
-        Check(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Scorched_Earth) &&
-            board.AddCardToBoard(defenderPlayer, blocker, BiomeType.Scorched_Earth) &&
-            attacker.AddKeyword(Keywords.Stampede.Name, 1) &&
-            attacker.ModifyCurrentAttack(5),
-            "The hot-biome Stampede combatants should enter play.");
+        Check(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Scorched_Earth) && board.AddCardToBoard(defenderPlayer, blocker, BiomeType.Scorched_Earth) && attacker.AddKeyword(Keywords.Stampede.Name, 1) && attacker.ModifyCurrentAttack(5), "The hot-biome Stampede combatants should enter play.");
         combatState.BeginCombat();
         combatState.Attackers.Add(attacker);
         combatState.Blockers[attacker] = new List<CardInstance> { blocker };
         combatState.BeginDamageStep();
         var resolver = new CombatResolver(board);
         resolver.ResolveBlockedAttack(defenderPlayer, attacker, new List<CardInstance> { blocker }, new List<(CardInstance source, CardInstance target, int damage)>(), combatState);
-        Check(defenderPlayer.GetHealth() == 37,
-            "Hot-biome Stampede should use effective ATK 10 and deal 3 excess damage.");
+        Check(defenderPlayer.GetHealth() == 37, "Hot-biome Stampede should use effective ATK 10 and deal 3 excess damage.");
     }
-
     private static void CombatHotBiomePunctureSmoke()
     {
         var board = new BoardState();
@@ -177,9 +131,7 @@ internal static partial class SmokeTests
         var attacker = Instance(712, traits: new List<string> { Traits.Ectotherm }, keywords: new List<KeywordType> { Keywords.Puncture });
         var blocker = Instance(713);
         var combatState = new CombatState();
-        Check(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Scorched_Earth) &&
-            board.AddCardToBoard(defenderPlayer, blocker, BiomeType.Scorched_Earth),
-            "The hot-biome Puncture combatants should enter play.");
+        Check(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Scorched_Earth) && board.AddCardToBoard(defenderPlayer, blocker, BiomeType.Scorched_Earth), "The hot-biome Puncture combatants should enter play.");
         combatState.BeginCombat();
         combatState.Attackers.Add(attacker);
         combatState.Blockers[attacker] = new List<CardInstance> { blocker };
@@ -187,36 +139,25 @@ internal static partial class SmokeTests
         var pendingDamage = new List<(CardInstance source, CardInstance target, int damage)>();
         var resolver = new CombatResolver(board);
         resolver.ResolveBlockedAttack(defenderPlayer, attacker, new List<CardInstance> { blocker }, pendingDamage, combatState);
-        Check(pendingDamage.Any(eventData => eventData.source == attacker && eventData.target == blocker && eventData.damage == 5),
-            "Hot-biome Puncture should assign effective ATK 5 before applying damage.");
+        Check(pendingDamage.Any(eventData => eventData.source == attacker && eventData.target == blocker && eventData.damage == 5), "Hot-biome Puncture should assign effective ATK 5 before applying damage.");
     }
-
     private static void CombatEctothermNeutralBiomesSmoke()
     {
         var wetlandsBoard = new BoardState();
         var wetlandsPlayer = new PlayerState(new Deck());
         var wetlandsEctotherm = Instance(701, traits: new List<string> { Traits.Ectotherm });
-        Check(wetlandsBoard.AddCardToBoard(wetlandsPlayer, wetlandsEctotherm, BiomeType.Wetlands) &&
-            wetlandsBoard.GetEffectiveAttack(wetlandsEctotherm) == 3,
-            "An Ectotherm in Wetlands should receive no hot-biome ATK bonus.");
+        Check(wetlandsBoard.AddCardToBoard(wetlandsPlayer, wetlandsEctotherm, BiomeType.Wetlands) && wetlandsBoard.GetEffectiveAttack(wetlandsEctotherm) == 3, "An Ectotherm in Wetlands should receive no hot-biome ATK bonus.");
 
         var plainsBoard = new BoardState();
         var plainsPlayer = new PlayerState(new Deck());
         var plainsEctotherm = Instance(702, traits: new List<string> { Traits.Ectotherm });
-        Check(plainsBoard.AddCardToBoard(plainsPlayer, plainsEctotherm, BiomeType.Plains) &&
-            plainsBoard.GetEffectiveAttack(plainsEctotherm) == 3,
-            "An Ectotherm in Jungle/Plains should receive no hot-biome ATK bonus.");
+        Check(plainsBoard.AddCardToBoard(plainsPlayer, plainsEctotherm, BiomeType.Plains) && plainsBoard.GetEffectiveAttack(plainsEctotherm) == 3, "An Ectotherm in Jungle/Plains should receive no hot-biome ATK bonus.");
     }
-
     private static void CombatEndothermSmoke()
     {
         var endothermGame = CreateCombatGame(out var endothermPlayer, out _, out var endotherm, out _);
-        Check(endotherm.AddTrait(Traits.Ectotherm) &&
-            endotherm.AddTrait(Traits.Endotherm) &&
-            endothermGame.DeclareAttackers(endothermPlayer, new List<CardInstance> { endotherm }),
-            "Endotherm should override the Ectotherm cold attack restriction in Tundra.");
+        Check(endotherm.AddTrait(Traits.Ectotherm) && endotherm.AddTrait(Traits.Endotherm) && endothermGame.DeclareAttackers(endothermPlayer, new List<CardInstance> { endotherm }), "Endotherm should override the Ectotherm cold attack restriction in Tundra.");
     }
-
     private static void CombatPunctureSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -224,7 +165,6 @@ internal static partial class SmokeTests
         Check(game.DeclareBlocker(defenderPlayer, attacker, blocker) && game.FinishBlockerDeclaration() && game.ResolveCombat(), "Puncture combat should resolve.");
         Check(blocker.GetCurrentHealth() == 2, "Puncture should ignore DEF.");
     }
-
     private static void CombatStampedeSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -233,7 +173,6 @@ internal static partial class SmokeTests
         Check(game.FinishBlockerDeclaration() && game.ResolveCombat(), "Stampede combat should resolve.");
         Check(defenderPlayer.GetHealth() == 37, "Stampede should deal only excess attack to the player.");
     }
-
     private static void CombatFearsomeSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var firstBlocker);
@@ -245,7 +184,6 @@ internal static partial class SmokeTests
         Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }), "Fearsome attacker should be declared.");
         Check(game.DeclareBlocker(defenderPlayer, attacker, firstBlocker) && game.DeclareBlocker(defenderPlayer, attacker, secondBlocker), "Fearsome should allow two blockers.");
     }
-
     private static void CombatCrushOneSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var firstBlocker);
@@ -275,7 +213,6 @@ internal static partial class SmokeTests
         Check(game.AdvancePhase(), "The next Untap phase should resolve.");
         Check(firstBlocker.GetCurrentDefense() == 1, "Reduced DEF should persist after the turn and ResolveUntap.");
     }
-
     private static void CombatCrushFiveSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -286,7 +223,6 @@ internal static partial class SmokeTests
         Check(blocker.GetCurrentDefense() == 0, "Crush 5 should reduce a 2-DEF blocker to zero.");
         Check(blocker.GetCurrentHealth() == 2, "Combat damage should use the zero DEF produced by Crush 5.");
     }
-
     private static void CombatFlyingRestrictionSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -294,7 +230,6 @@ internal static partial class SmokeTests
         Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }), "The Flying attacker should be declared.");
         Check(!game.DeclareBlocker(defenderPlayer, attacker, blocker), "A normal dinosaur should not block Flying.");
     }
-
     private static void CombatReachSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -302,14 +237,12 @@ internal static partial class SmokeTests
         Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }), "The Flying attacker should be declared.");
         Check(game.DeclareBlocker(defenderPlayer, attacker, blocker), "Reach should allow the blocker to block Flying.");
     }
-
     private static void CombatFlyingBlockerSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
         Check(attacker.AddTrait(Traits.Flying) && blocker.AddTrait(Traits.Flying), "Both dinosaurs should have Flying.");
         Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }) && game.DeclareBlocker(defenderPlayer, attacker, blocker), "A Flying dinosaur should block another Flying dinosaur.");
     }
-
     private static void CombatReachBiomeBoundarySmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -318,7 +251,6 @@ internal static partial class SmokeTests
         Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }), "The Flying attacker should be declared.");
         Check(!game.DeclareBlocker(defenderPlayer, attacker, blocker), "Reach should not permit blocking across biomes.");
     }
-
     private static void CombatAquaticBlockingSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -327,7 +259,6 @@ internal static partial class SmokeTests
         Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }), "The Aquatic attacker should be declared.");
         Check(!game.DeclareBlocker(defenderPlayer, attacker, blocker), "A grounded non-Aquatic dinosaur should not block an Aquatic dinosaur in Wetlands.");
     }
-
     private static void CombatAquaticOutsideWetlandsSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -336,7 +267,6 @@ internal static partial class SmokeTests
         Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }), "The grounded attacker should be declared.");
         Check(game.DeclareBlocker(defenderPlayer, attacker, blocker), "Aquatic restrictions should not apply outside Wetlands.");
     }
-
     private static void CombatAmphibiousOverrideSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -345,7 +275,6 @@ internal static partial class SmokeTests
         Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }), "The Aquatic attacker should be declared.");
         Check(game.DeclareBlocker(defenderPlayer, attacker, blocker), "Amphibious should override the Aquatic restriction.");
     }
-
     private static void CombatSpikedDeclarationDamageSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -370,7 +299,6 @@ internal static partial class SmokeTests
         Check(game.ResolveCombat(), "Combat should resolve after the attacker dies to Spiked.");
         Check(blocker.GetCurrentHealth() == 5, "An attacker killed by Spiked should deal no normal combat damage.");
     }
-
     private static void CombatBleedTriggerSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -379,7 +307,6 @@ internal static partial class SmokeTests
         Check(game.FinishBlockerDeclaration() && game.ResolveCombat(), "Bleed combat should resolve.");
         Check(blocker.GetCurrentHealth() == 4 && blocker.HasCounter("bleed"), "Bleed should apply when combat damage reduces a blocker's HP.");
     }
-
     private static void CombatBleedDefenseAbsorptionSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -388,7 +315,6 @@ internal static partial class SmokeTests
         Check(game.FinishBlockerDeclaration() && game.ResolveCombat(), "The DEF absorption combat should resolve.");
         Check(blocker.GetCurrentHealth() == 5 && !blocker.HasCounter("bleed"), "Bleed should not trigger when DEF prevents HP damage.");
     }
-
     private static void CombatBleedDoesNotStackSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -398,7 +324,6 @@ internal static partial class SmokeTests
         Check(blocker.AddCounter("bleed", 1), "A second Bleed application should be attempted.");
         Check(blocker.RemoveCounter("bleed", 1) && !blocker.HasCounter("bleed"), "Repeated Bleed triggers should leave only one Bleed counter.");
     }
-
     private static void CombatBleedLethalTargetCleanupSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -407,7 +332,6 @@ internal static partial class SmokeTests
         Check(game.FinishBlockerDeclaration() && game.ResolveCombat(), "The lethal Bleed combat should resolve.");
         Check(blocker.GetCurrentZoneName() == "tarpits" && !blocker.HasCounter("bleed"), "A blocker that leaves play should not retain a Bleed counter.");
     }
-
     private static void CombatBleedBlockerDirectionSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -416,7 +340,6 @@ internal static partial class SmokeTests
         Check(game.FinishBlockerDeclaration() && game.ResolveCombat(), "The Bleed blocker combat should resolve.");
         Check(!attacker.HasCounter("bleed"), "A Bleed blocker should not make the attacking dinosaur Bleeding.");
     }
-
     private static void CombatVenomousTriggerSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -425,7 +348,6 @@ internal static partial class SmokeTests
         Check(game.FinishBlockerDeclaration() && game.ResolveCombat(), "The Venomous combat should resolve.");
         Check(blocker.GetCurrentHealth() == 4 && blocker.HasCounter("poison"), "Venomous should poison a target whose HP was reduced by combat damage.");
     }
-
     private static void CombatVenomousDefenseAbsorptionSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -434,7 +356,6 @@ internal static partial class SmokeTests
         Check(game.FinishBlockerDeclaration() && game.ResolveCombat(), "The DEF absorption combat should resolve.");
         Check(blocker.GetCurrentHealth() == 5 && !blocker.HasCounter("poison"), "Venomous should not trigger when DEF prevents HP damage.");
     }
-
     private static void CombatVenomousLevelSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -444,7 +365,6 @@ internal static partial class SmokeTests
         Check(blocker.GetCurrentZoneName() == "inplay" && blocker.HasCounter("poison"), "Venomous 2 should place two Poison counters without killing a five-HP blocker.");
         Check(blocker.RemoveCounter("poison", 1) && blocker.HasCounter("poison") && blocker.RemoveCounter("poison", 1) && !blocker.HasCounter("poison"), "Venomous 2 should leave exactly two removable Poison counters.");
     }
-
     private static void CombatPoisonousTraitGateSmoke()
     {
         var carnivoreGame = CreateCombatGame(out var carnivorePlayer, out var carnivoreDefender, out var carnivore, out var carnivoreBlocker);
@@ -459,7 +379,6 @@ internal static partial class SmokeTests
         Check(omnivoreGame.FinishBlockerDeclaration() && omnivoreGame.ResolveCombat(), "The Omnivore Poisonous combat should resolve.");
         Check(omnivore.HasCounter("poison"), "Poisonous should poison an Omnivore that deals combat damage.");
     }
-
     private static void CombatPoisonousNonCarnivoreSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -468,7 +387,6 @@ internal static partial class SmokeTests
         Check(game.FinishBlockerDeclaration() && game.ResolveCombat(), "The Herbivore Poisonous combat should resolve.");
         Check(!attacker.HasCounter("poison"), "Poisonous should not poison a non-Carnivore, non-Omnivore source.");
     }
-
     private static void CombatPoisonousLevelSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -477,7 +395,6 @@ internal static partial class SmokeTests
         Check(game.FinishBlockerDeclaration() && game.ResolveCombat(), "The Poisonous 2 combat should resolve.");
         Check(attacker.HasCounter("poison") && attacker.RemoveCounter("poison", 1) && attacker.HasCounter("poison") && attacker.RemoveCounter("poison", 1) && !attacker.HasCounter("poison"), "Poisonous 2 should place two Poison counters on the damage source.");
     }
-
     private static void CombatPoisonImmuneSmoke()
     {
         var venomousGame = CreateCombatGame(out var venomousPlayer, out var venomousDefender, out var venomous, out var immuneBlocker);
@@ -492,7 +409,6 @@ internal static partial class SmokeTests
         Check(poisonousGame.FinishBlockerDeclaration() && poisonousGame.ResolveCombat(), "The Immune Poisonous combat should resolve.");
         Check(!immuneAttacker.HasCounter("poison"), "Immune should prevent Poisonous Poison.");
     }
-
     private static void CombatPoisonThresholdSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -501,7 +417,6 @@ internal static partial class SmokeTests
         Check(game.FinishBlockerDeclaration() && game.ResolveCombat(), "The Poison threshold combat should resolve.");
         Check(blocker.GetCurrentZoneName() == "tarpits", "The third Poison counter should send the dinosaur to the tarpits immediately.");
     }
-
     private static void CombatThickHideBleedSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -510,7 +425,6 @@ internal static partial class SmokeTests
         Check(game.FinishBlockerDeclaration() && game.ResolveCombat(), "The Thick Hide Bleed combat should resolve.");
         Check(blocker.GetCurrentHealth() == 4 && !blocker.HasCounter("bleed"), "Thick Hide should prevent Bleed caused by combat damage reducing the blocker.");
     }
-
     private static void CombatThickHideVenomousTargetSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -519,7 +433,6 @@ internal static partial class SmokeTests
         Check(game.FinishBlockerDeclaration() && game.ResolveCombat(), "The Thick Hide Venomous combat should resolve.");
         Check(blocker.GetCurrentHealth() == 4 && !blocker.HasCounter("poison"), "Thick Hide should prevent Venomous Poison caused by combat damage reducing the blocker.");
     }
-
     private static void CombatThickHideVenomousAttackerSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -528,7 +441,6 @@ internal static partial class SmokeTests
         Check(game.FinishBlockerDeclaration() && game.ResolveCombat(), "The Thick Hide attacker combat should resolve.");
         Check(blocker.GetCurrentHealth() == 4 && blocker.HasCounter("poison"), "Thick Hide should not suppress Venomous when the attacker reduces another dinosaur's HP.");
     }
-
     private static void CombatGorgeAttackerSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -537,7 +449,6 @@ internal static partial class SmokeTests
         Check(game.FinishBlockerDeclaration() && game.ResolveCombat(), "The attacking Gorge combat should resolve.");
         Check(blocker.GetCurrentZoneName() == "tarpits" && attacker.GetCurrentHealth() == 4, "An attacking Gorge dinosaur should heal 2 HP when its combat damage kills a blocker.");
     }
-
     private static void CombatGorgeBlockerSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -546,7 +457,6 @@ internal static partial class SmokeTests
         Check(game.FinishBlockerDeclaration() && game.ResolveCombat(), "The blocking Gorge combat should resolve.");
         Check(attacker.GetCurrentZoneName() == "tarpits" && blocker.GetCurrentHealth() == 4, "A blocking Gorge dinosaur should heal 2 HP when its combat damage kills the attacker.");
     }
-
     private static void CombatGorgeMaximumHealthSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -555,7 +465,6 @@ internal static partial class SmokeTests
         Check(game.FinishBlockerDeclaration() && game.ResolveCombat(), "The maximum-health Gorge combat should resolve.");
         Check(blocker.GetCurrentZoneName() == "tarpits" && attacker.GetCurrentHealth() == 5, "Gorge should not heal above maximum HP.");
     }
-
     private static void CombatGorgeNonlethalSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -564,7 +473,6 @@ internal static partial class SmokeTests
         Check(game.FinishBlockerDeclaration() && game.ResolveCombat(), "The nonlethal Gorge combat should resolve.");
         Check(blocker.GetCurrentHealth() == 4 && attacker.GetCurrentHealth() == 2, "Gorge should not heal when combat damage only reduces an enemy's HP.");
     }
-
     private static void CombatGorgeUnblockedSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out _);
@@ -572,7 +480,6 @@ internal static partial class SmokeTests
         Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }) && game.FinishBlockerDeclaration() && game.ResolveCombat(), "The unblocked Gorge combat should resolve.");
         Check(defenderPlayer.GetHealth() == 37 && attacker.GetCurrentHealth() == 3, "Gorge should not trigger from combat damage dealt to a player.");
     }
-
     private static void CombatGorgeMultipleKillsSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var firstBlocker);
@@ -593,7 +500,6 @@ internal static partial class SmokeTests
         Check(game.FinishBlockerDeclaration() && game.ResolveCombat(), "The multiple-kill Gorge combat should resolve.");
         Check(firstBlocker.GetCurrentZoneName() == "tarpits" && secondBlocker.GetCurrentZoneName() == "tarpits" && attacker.GetCurrentHealth() == 5, "Gorge should heal 2 HP for each enemy blocker it kills.");
     }
-
     private static void CombatGorgeThickHideSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -602,7 +508,6 @@ internal static partial class SmokeTests
         Check(game.FinishBlockerDeclaration() && game.ResolveCombat(), "The Thick Hide Gorge combat should resolve.");
         Check(blocker.GetCurrentZoneName() == "tarpits" && attacker.GetCurrentHealth() == 4, "Thick Hide should not suppress Gorge triggered by its dinosaur killing another dinosaur.");
     }
-
     private static void CombatGorgeMutualLethalSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -611,7 +516,6 @@ internal static partial class SmokeTests
         Check(game.FinishBlockerDeclaration() && game.ResolveCombat(), "The mutual-lethal Gorge combat should resolve.");
         Check(attacker.GetCurrentZoneName() == "tarpits" && blocker.GetCurrentZoneName() == "tarpits", "A Gorge trigger should not resurrect its source after simultaneous lethal combat damage.");
     }
-
     private static void CombatDoubleStrikeAttackerSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out _);
@@ -619,7 +523,6 @@ internal static partial class SmokeTests
         Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }) && game.FinishBlockerDeclaration() && game.ResolveCombat(), "The unblocked Double Strike combat should resolve.");
         Check(defenderPlayer.GetHealth() == 34, "An unblocked Double Strike attacker should hit the defending player twice.");
     }
-
     private static void CombatDoubleStrikeNormalAttackerOnceSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out _);
@@ -627,7 +530,6 @@ internal static partial class SmokeTests
         Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }) && game.FinishBlockerDeclaration() && game.ResolveCombat(), "The normal attacker combat should resolve.");
         Check(defenderPlayer.GetHealth() == 37, "A non-Double Strike attacker should hit the defending player once.");
     }
-
     private static void CombatDoubleStrikeAttackerDiesAfterFirstHitSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -636,7 +538,6 @@ internal static partial class SmokeTests
         Check(game.FinishBlockerDeclaration() && game.ResolveCombat(), "The first-hit death combat should resolve.");
         Check(attacker.GetCurrentZoneName() == "tarpits" && blocker.GetCurrentHealth() == 4, "A Double Strike attacker that dies after hit one should not deal hit two.");
     }
-
     private static void CombatDoubleStrikeBlockerSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -646,7 +547,6 @@ internal static partial class SmokeTests
         Check(blocker.GetCurrentHealth() == 4 && attacker.GetCurrentHealth() == 2, "A surviving Double Strike blocker should deal both hits.");
         Check(attacker.RemoveCounter("poison", 1) && attacker.HasCounter("poison") && attacker.RemoveCounter("poison", 1) && !attacker.HasCounter("poison"), "A surviving Double Strike blocker should trigger Venomous twice.");
     }
-
     private static void CombatDoubleStrikeRoundingSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -656,7 +556,6 @@ internal static partial class SmokeTests
         Check(blocker.GetCurrentHealth() == 2, "Three damage after DEF should be split as 2 on the first hit and 1 on the second hit.");
         Check(blocker.RemoveCounter("poison", 1) && blocker.HasCounter("poison") && blocker.RemoveCounter("poison", 1) && !blocker.HasCounter("poison"), "Rounding should still produce two separate damage-trigger opportunities.");
     }
-
     private static void CombatDoubleStrikeDamageTriggersSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -665,7 +564,6 @@ internal static partial class SmokeTests
         Check(game.FinishBlockerDeclaration() && game.ResolveCombat(), "The per-hit trigger combat should resolve.");
         Check(blocker.RemoveCounter("poison", 1) && blocker.HasCounter("poison") && blocker.RemoveCounter("poison", 1) && !blocker.HasCounter("poison"), "Venomous should trigger separately for each Double Strike hit.");
     }
-
     private static void CombatDoubleStrikeLockedAssignmentsSmoke()
     {
         var combatState = CreateDirectCombatState(out var board, out var resolver, out var attackerPlayer, out var defenderPlayer, out var attacker, out var firstBlocker, out var secondBlocker);
@@ -681,7 +579,6 @@ internal static partial class SmokeTests
         board.CollectCardsSentToTarpits();
         Check(firstBlocker.GetCurrentZoneName() == "tarpits" && secondBlocker.GetCurrentHealth() == 4, "The second hit should finish the first blocker without reassigning damage to the second blocker.");
     }
-
     private static void CombatDoubleStrikeZeroSecondHitSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -690,7 +587,6 @@ internal static partial class SmokeTests
         Check(game.FinishBlockerDeclaration() && game.ResolveCombat(), "The zero-second-hit combat should resolve.");
         Check(blocker.GetCurrentHealth() == 4 && blocker.RemoveCounter("poison", 1) && !blocker.HasCounter("poison") && !blocker.RemoveCounter("poison", 1), "A total damage of 1 should deal only on hit one and should not trigger hit-two damage effects.");
     }
-
     private static void CombatDoubleStrikeDeadBlockerNotReassignedSmoke()
     {
         var combatState = CreateDirectCombatState(out var board, out var resolver, out _, out var defenderPlayer, out var attacker, out var firstBlocker, out var secondBlocker);
@@ -707,7 +603,6 @@ internal static partial class SmokeTests
         var secondHit = resolver.ResolveSecondCombatHit(defenderPlayer, combatState);
         Check(secondHit.Count == 0, "A dead first blocker should not have its locked second hit reassigned to another blocker.");
     }
-
     private static void CombatDoubleStrikeDeadAttackerSecondHitSmoke()
     {
         var combatState = CreateDirectCombatState(out var board, out var resolver, out _, out var defenderPlayer, out var attacker, out var firstBlocker, out _);
@@ -720,7 +615,6 @@ internal static partial class SmokeTests
         Check(attacker.GetCurrentZoneName() == "tarpits", "The attacker should leave play during the first hit.");
         Check(resolver.ResolveSecondCombatHit(defenderPlayer, combatState).Count == 0, "A Double Strike attacker that left play should be skipped on hit two.");
     }
-
     private static void CombatDoubleStrikeSecondHitIdempotenceSmoke()
     {
         var combatState = CreateDirectCombatState(out var board, out var resolver, out _, out var defenderPlayer, out var attacker, out var firstBlocker, out _);
@@ -737,7 +631,6 @@ internal static partial class SmokeTests
         resolver.ApplyPendingCombatDamage(repeatedSecondHit, combatState);
         Check(repeatedSecondHit.Count == 0 && firstBlocker.GetCurrentHealth() == healthAfterSecondHit, "Resolving the second hit again should not deal additional damage.");
     }
-
     private static void CombatDoubleStrikePunctureSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -747,7 +640,6 @@ internal static partial class SmokeTests
         Check(blocker.GetCurrentHealth() == 2, "Double Strike Puncture should ignore the blocker's DEF before splitting damage.");
         Check(blocker.RemoveCounter("poison", 1) && blocker.HasCounter("poison") && blocker.RemoveCounter("poison", 1) && !blocker.HasCounter("poison"), "Double Strike Puncture should trigger on both hits.");
     }
-
     private static void CombatDoubleStrikeCrushSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -757,7 +649,6 @@ internal static partial class SmokeTests
         Check(blocker.GetCurrentDefense() == 1 && blocker.GetCurrentHealth() == 3, "Crush should reduce DEF before Double Strike damage is calculated and split.");
         Check(blocker.RemoveCounter("poison", 1) && blocker.HasCounter("poison") && blocker.RemoveCounter("poison", 1) && !blocker.HasCounter("poison"), "Double Strike Crush should trigger on both hits.");
     }
-
     private static void CombatDoubleStrikeSpikedSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -769,7 +660,6 @@ internal static partial class SmokeTests
         Check(attacker.GetCurrentZoneName() == "tarpits" && game.ResolveCombat(), "Spiked should resolve before either Double Strike hit.");
         Check(blocker.GetCurrentHealth() == 5, "A Double Strike attacker killed by Spiked should deal no combat damage.");
     }
-
     private static void CombatDoubleStrikeVsDoubleStrikeSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -780,7 +670,6 @@ internal static partial class SmokeTests
         Check(attacker.RemoveCounter("poison", 1) && attacker.HasCounter("poison") && attacker.RemoveCounter("poison", 1) && !attacker.HasCounter("poison"), "The Double Strike blocker should trigger twice.");
         Check(blocker.RemoveCounter("poison", 1) && blocker.HasCounter("poison") && blocker.RemoveCounter("poison", 1) && !blocker.HasCounter("poison"), "The Double Strike attacker should trigger twice.");
     }
-
     private static void CombatDoubleStrikeThickHideSmoke()
     {
         var targetGame = CreateCombatGame(out var targetPlayer, out var targetDefender, out var targetAttacker, out var thickHideBlocker);
@@ -795,7 +684,6 @@ internal static partial class SmokeTests
         Check(sourceGame.FinishBlockerDeclaration() && sourceGame.ResolveCombat(), "The Thick Hide source combat should resolve.");
         Check(normalBlocker.RemoveCounter("poison", 1) && normalBlocker.HasCounter("poison") && normalBlocker.RemoveCounter("poison", 1) && !normalBlocker.HasCounter("poison"), "Thick Hide should not suppress the source's Venomous ability for either hit.");
     }
-
     private static void CombatTappedBlockerSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -803,7 +691,6 @@ internal static partial class SmokeTests
         Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }), "The attacker should be declared.");
         Check(!game.DeclareBlocker(defenderPlayer, attacker, blocker), "A tapped blocker should not block.");
     }
-
     private static void CombatApexBlockingSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -811,7 +698,6 @@ internal static partial class SmokeTests
         Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }), "The Apex attacker should be declared.");
         Check(!game.DeclareBlocker(defenderPlayer, attacker, blocker), "A smaller dinosaur should not block Apex.");
     }
-
     private static void FearsomeMultiBlockerDamageSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var firstBlocker);
@@ -836,7 +722,6 @@ internal static partial class SmokeTests
         Check(secondBlocker.GetCurrentHealth() == 4, "The second blocker should receive only the remaining assigned ATK.");
         Check(attacker.GetCurrentHealth() == 3, "The attacker should receive both blockers' combat damage.");
     }
-
     private static void CombatRulesBoundarySmoke()
     {
         var game = CreateCombatGame(out _, out _, out var attacker, out _);
@@ -846,7 +731,6 @@ internal static partial class SmokeTests
         AdvanceToCombat(entryGame);
         Check(!entryGame.DeclareAttackers(entryPlayer, new List<CardInstance> { entry }), "Non-Haste cards should not attack on entry turn.");
     }
-
     private static bool AdvanceToCombatAndDeclare(GameInstance game, PlayerState player, CardInstance card)
     {
         AdvanceToCombat(game);

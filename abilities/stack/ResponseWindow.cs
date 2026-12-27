@@ -8,6 +8,10 @@ public class ResponseWindow
     {
         return Effects.HasPendingEffects();
     }
+    public IReadOnlyList<PendingEffect> GetPendingEffectsTopFirst()
+    {
+        return Effects.GetPendingEffectsTopFirst();
+    }
     public bool Open(PlayerState firstPriorityPlayer)
     {
         if (firstPriorityPlayer == null)
@@ -67,7 +71,6 @@ public class ResponseWindow
         PriorityPlayer = null;
         ConsecutivePasses = 0;
     }
-
     public bool BeginWithEffect(PendingEffect effect, PlayerState firstPriorityPlayer)
     {
         if (effect == null || firstPriorityPlayer == null)
@@ -84,7 +87,6 @@ public class ResponseWindow
         ConsecutivePasses = 0;
         return true;
     }
-
     public bool AddEffect(PendingEffect effect, PlayerState firstPriorityPlayer)
     {
         if (effect == null || firstPriorityPlayer == null)

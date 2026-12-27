@@ -1,0 +1,1 @@
+public sealed record PendingEffectView(int StackPosition, string Controller, long? SourceInstanceId, string SourceName, string SourceRulesText, long? TargetInstanceId, string? TargetName, string Summary);

@@ -22,10 +22,7 @@ public sealed class CardAbilityEffectFactory
             return factory(card, controller, target);
         });
     }
-
-    public void Register(
-        string abilityKey,
-        Func<CardInstance, PlayerState, CardInstance?, CardInstance?, InstantEffect?> factory)
+    public void Register(string abilityKey, Func<CardInstance, PlayerState, CardInstance?, CardInstance?, InstantEffect?> factory)
     {
         ArgumentNullException.ThrowIfNull(factory);
         Register(abilityKey, (card, controller, target, selectedCard, selectedBiome, migrationChoices) =>
@@ -37,10 +34,7 @@ public sealed class CardAbilityEffectFactory
             return factory(card, controller, target, selectedCard);
         });
     }
-
-    public void Register(
-        string abilityKey,
-        Func<CardInstance, PlayerState, CardInstance?, CardInstance?, BiomeType?, InstantEffect?> factory)
+    public void Register(string abilityKey, Func<CardInstance, PlayerState, CardInstance?, CardInstance?, BiomeType?, InstantEffect?> factory)
     {
         ArgumentNullException.ThrowIfNull(factory);
         Register(abilityKey, (card, controller, target, selectedCard, selectedBiome, migrationChoices) =>
@@ -52,10 +46,7 @@ public sealed class CardAbilityEffectFactory
             return factory(card, controller, target, selectedCard, selectedBiome);
         });
     }
-
-    public void Register(
-        string abilityKey,
-        Func<CardInstance, PlayerState, CardInstance?, CardInstance?, BiomeType?, IReadOnlyList<DinosaurMigrationChoice>?, InstantEffect?> factory)
+    public void Register(string abilityKey, Func<CardInstance, PlayerState, CardInstance?, CardInstance?, BiomeType?, IReadOnlyList<DinosaurMigrationChoice>?, InstantEffect?> factory)
     {
         if (string.IsNullOrWhiteSpace(abilityKey))
         {
@@ -68,22 +59,18 @@ public sealed class CardAbilityEffectFactory
             throw new ArgumentException($"Duplicate Instant effect factory: {normalizedKey}");
         }
     }
-
     public bool TryCreate(CardInstance card, PlayerState controller, CardInstance? target, out InstantEffect? effect)
     {
         return TryCreate(card, controller, target, null, null, null, out effect);
     }
-
     public bool TryCreate(CardInstance card, PlayerState controller, CardInstance? target, CardInstance? selectedCard, out InstantEffect? effect)
     {
         return TryCreate(card, controller, target, selectedCard, null, null, out effect);
     }
-
     public bool TryCreate(CardInstance card, PlayerState controller, CardInstance? target, CardInstance? selectedCard, BiomeType? selectedBiome,  out InstantEffect? effect)
     {
         return TryCreate(card, controller, target, selectedCard, selectedBiome, null, out effect);
     }
-
     public bool TryCreate(CardInstance card, PlayerState controller, CardInstance? target, CardInstance? selectedCard, BiomeType? selectedBiome, IReadOnlyList<DinosaurMigrationChoice>? migrationChoices, out InstantEffect? effect)
     {
         effect = null;
@@ -102,14 +89,7 @@ public sealed class CardAbilityEffectFactory
                 continue;
             }
             string normalizedKey = abilityKey.Trim();
-            if (!_factories.TryGetValue(normalizedKey, out Func<
-                    CardInstance,
-                    PlayerState,
-                    CardInstance?,
-                    CardInstance?,
-                    BiomeType?,
-                    IReadOnlyList<DinosaurMigrationChoice>?,
-                    InstantEffect?>? factory))
+            if (!_factories.TryGetValue(normalizedKey, out Func< CardInstance, PlayerState, CardInstance?, CardInstance?, BiomeType?, IReadOnlyList<DinosaurMigrationChoice>?, InstantEffect?>? factory))
             {
                 continue;
             }

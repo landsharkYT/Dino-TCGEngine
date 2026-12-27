@@ -24,7 +24,6 @@ public sealed class WaterspoutTests
         Assert.False(ordinary.HasKeyword(Keywords.Amphibious.Name));
         Assert.False(ordinary.HasKeyword(Keywords.Reach.Name));
     }
-
     [Fact]
     public void AquaticEnteringDuringWaterspoutGainsGrantsAndNonAquaticDoesNot()
     {
@@ -40,7 +39,6 @@ public sealed class WaterspoutTests
         Assert.False(ordinary.HasKeyword(Keywords.Amphibious.Name));
         Assert.False(ordinary.HasKeyword(Keywords.Reach.Name));
     }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -48,8 +46,7 @@ public sealed class WaterspoutTests
     {
         GameInstance game = NewGame(out PlayerState active, out _);
         CardInstance granted = Place(game, active, BiomeType.Wetlands, aquatic: true);
-        CardInstance printed = Place(game, active, BiomeType.Wetlands, aquatic: true,
-            keywords: new[] { Keywords.Amphibious, Keywords.Reach });
+        CardInstance printed = Place(game, active, BiomeType.Wetlands, aquatic: true, keywords: new[] { Keywords.Amphibious, Keywords.Reach });
         CardInstance waterspout = PlayWaterspout(game, active);
 
         if (replace)
@@ -74,7 +71,6 @@ public sealed class WaterspoutTests
         Assert.Contains(printed.GetPrintedKeywords(), keyword => keyword.Name == Keywords.Reach.Name);
         Assert.True(printed.HasTrait(Traits.Aquatic));
     }
-
     [Fact]
     public void RefreshingWaterspoutDoesNotAccumulateGrants()
     {
@@ -97,7 +93,6 @@ public sealed class WaterspoutTests
         Assert.False(aquatic.HasKeyword(Keywords.Reach.Name));
         Assert.False(aquatic.HasKeyword(Keywords.Amphibious.Name));
     }
-
     [Theory]
     [InlineData(BiomeType.Tundra)]
     [InlineData(BiomeType.Plains)]
@@ -120,7 +115,6 @@ public sealed class WaterspoutTests
         Assert.Equal(biome, aquatic.GetCurrentBiome());
         Assert.False(game.Board.IsBeached(aquatic));
     }
-
     [Theory]
     [InlineData(BiomeType.Tundra)]
     [InlineData(BiomeType.Wetlands)]
@@ -139,7 +133,6 @@ public sealed class WaterspoutTests
         Assert.True(game.Board.IsCardInPlay(aquatic));
         Assert.True(game.Board.IsCardInPlay(ordinary));
     }
-
     [Fact]
     public void WaterspoutDoesNotPermitNoneAndItsRemovalStopsNewLandEntry()
     {
@@ -157,7 +150,6 @@ public sealed class WaterspoutTests
         Assert.Equal(CardZones.Hand, aquatic.GetCurrentZoneName());
         Assert.Equal(2, active.GetCurrentBiomass());
     }
-
     [Theory]
     [InlineData(BiomeType.Wetlands)]
     [InlineData(BiomeType.Plains)]
@@ -174,7 +166,6 @@ public sealed class WaterspoutTests
         Assert.Equal(2, active.GetCurrentBiomass());
         Assert.False(game.Board.IsBeached(aquatic));
     }
-
     [Fact]
     public void WaterspoutMigrationRejectsSameBiomeSecondMoveAndNoneWithoutSpending()
     {
@@ -193,7 +184,6 @@ public sealed class WaterspoutTests
         Assert.Equal(BiomeType.Scorched_Earth, aquatic.GetCurrentBiome());
         Assert.Equal(2, active.GetCurrentBiomass());
     }
-
     [Fact]
     public void NonAquaticAndAquaticWithoutWaterspoutStillUseAdjacency()
     {
@@ -212,14 +202,12 @@ public sealed class WaterspoutTests
         Assert.True(game.MigrateCard(active, ordinary, BiomeType.Wetlands));
         Assert.Equal(2, active.GetCurrentBiomass());
     }
-
     [Fact]
     public void WaterspoutMigrationFromWetlandsStillActivatesAquaticAmbush()
     {
         GameInstance game = NewGame(out PlayerState active, out _);
         PlayWaterspout(game, active);
-        CardInstance aquatic = Place(game, active, BiomeType.Wetlands, aquatic: true,
-            keywords: new[] { Keywords.AquaticAmbush });
+        CardInstance aquatic = Place(game, active, BiomeType.Wetlands, aquatic: true, keywords: new[] { Keywords.AquaticAmbush });
         Assert.False(aquatic.HasAquaticAmbush());
         Assert.True(active.AddBiomass(1));
 
@@ -228,14 +216,12 @@ public sealed class WaterspoutTests
         Assert.Equal(BiomeType.Scorched_Earth, aquatic.GetCurrentBiome());
         Assert.False(game.Board.IsBeached(aquatic));
     }
-
     [Fact]
     public void WaterspoutDoesNotGiveRunnerOrEffectMovementNonAdjacentPermission()
     {
         GameInstance game = NewGame(out PlayerState active, out _);
         PlayWaterspout(game, active);
-        CardInstance runner = Place(game, active, BiomeType.Tundra, aquatic: true,
-            keywords: new[] { Keywords.Runner, Keywords.Haste });
+        CardInstance runner = Place(game, active, BiomeType.Tundra, aquatic: true, keywords: new[] { Keywords.Runner, Keywords.Haste });
         CardInstance effectTarget = Place(game, active, BiomeType.Tundra, aquatic: true);
 
         Assert.False(game.UseRunner(active, runner, BiomeType.Scorched_Earth));
@@ -246,15 +232,13 @@ public sealed class WaterspoutTests
         Assert.True(game.UseRunner(active, runner, BiomeType.Wetlands));
         Assert.True(game.Board.MigrateCardByEffect(effectTarget, BiomeType.Wetlands));
     }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void ExistingLandAquaticBecomesBeachedWhenWaterspoutLeaves(bool replace)
     {
         GameInstance game = NewGame(out PlayerState active, out _);
-        CardInstance aquatic = BeachedTestFixtures.PutDinosaurInPlay(
-            game.Board, active, BiomeType.Plains, aquatic: true);
+        CardInstance aquatic = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Plains, aquatic: true);
         Assert.True(game.Board.IsBeached(aquatic));
         CardInstance waterspout = PlayWaterspout(game, active);
         Assert.False(game.Board.IsBeached(aquatic));
@@ -276,7 +260,6 @@ public sealed class WaterspoutTests
         Assert.False(aquatic.HasKeyword(Keywords.Amphibious.Name));
         Assert.False(aquatic.HasKeyword(Keywords.Reach.Name));
     }
-
     [Fact]
     public void AquaticMigratedOntoLandBecomesBeachedAfterWaterspoutLeaves()
     {
@@ -294,14 +277,11 @@ public sealed class WaterspoutTests
         Assert.True(game.Board.MigrateCardByEffect(aquatic, BiomeType.Wetlands));
         Assert.False(game.Board.IsBeached(aquatic));
     }
-
     [Fact]
     public void PrintedAmphibiousOrWetlandsKeepAquaticUnbeachedAfterWaterspoutLeaves()
     {
         GameInstance game = NewGame(out PlayerState active, out _);
-        CardInstance printed = BeachedTestFixtures.PutDinosaurInPlay(
-            game.Board, active, BiomeType.Plains, aquatic: true,
-            keywords: new[] { Keywords.Amphibious });
+        CardInstance printed = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Plains, aquatic: true, keywords: new[] { Keywords.Amphibious });
         CardInstance wetlands = Place(game, active, BiomeType.Wetlands, aquatic: true);
         PlayWaterspout(game, active);
         Assert.True(game.Board.DestroyCurrentPhenomenon());
@@ -311,20 +291,16 @@ public sealed class WaterspoutTests
         Assert.False(game.Board.IsBeached(wetlands));
         Assert.False(wetlands.HasKeyword(Keywords.Amphibious.Name));
     }
-
     [Fact]
     public void PendingBeachedTriggerDoesNoDamageIfWaterspoutRemovesBeachedStatus()
     {
-        GameInstance game = BeachedTestFixtures.StartedGame(
-            out PlayerState active, out _);
-        CardInstance aquatic = BeachedTestFixtures.PutDinosaurInPlay(
-            game.Board, active, BiomeType.Plains, aquatic: true);
+        GameInstance game = BeachedTestFixtures.StartedGame(out PlayerState active, out _);
+        CardInstance aquatic = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Plains, aquatic: true);
         Assert.True(game.AdvancePhase());
         Assert.True(game.HasPendingEffects());
         Assert.True(game.Board.IsBeached(aquatic));
 
-        CardInstance waterspout = CreatePhenomenon(
-            BuiltInPhenomenonEffectRegistry.WaterspoutAbilityKey);
+        CardInstance waterspout = CreatePhenomenon(BuiltInPhenomenonEffectRegistry.WaterspoutAbilityKey);
         Assert.True(game.Board.AddPhenomenonToBoard(active, waterspout));
         Assert.False(game.Board.IsBeached(aquatic));
         BeachedTestFixtures.ResolveTopEffect(game);
@@ -332,7 +308,6 @@ public sealed class WaterspoutTests
         Assert.Equal(5, aquatic.GetCurrentHealth());
         Assert.False(game.HasPendingEffects());
     }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -353,20 +328,16 @@ public sealed class WaterspoutTests
         }
 
         Assert.True(game.AdvancePhase());
-        Assert.Equal(!removeWaterspout,
-            game.DeclareAttackers(active, new List<CardInstance> { aquatic }));
+        Assert.Equal(!removeWaterspout, game.DeclareAttackers(active, new List<CardInstance> { aquatic }));
         Assert.Equal(!removeWaterspout, aquatic.IsTapped());
-        Assert.Equal(!removeWaterspout,
-            game.CombatState.Attackers.Contains(aquatic));
+        Assert.Equal(!removeWaterspout, game.CombatState.Attackers.Contains(aquatic));
     }
-
     [Fact]
     public void GrantedReachLetsAquaticBlockFlyingOnlyInSameBiome()
     {
         GameInstance game = NewGame(out PlayerState active, out PlayerState defender);
         PlayWaterspout(game, active);
-        CardInstance flying = Place(game, active, BiomeType.Plains,
-            traits: new[] { Traits.Flying });
+        CardInstance flying = Place(game, active, BiomeType.Plains, traits: new[] { Traits.Flying });
         CardInstance blocker = Place(game, defender, BiomeType.Plains, aquatic: true);
         CardInstance elsewhere = Place(game, defender, BiomeType.Tundra, aquatic: true);
         Assert.False(game.Board.IsBeached(blocker));
@@ -378,14 +349,12 @@ public sealed class WaterspoutTests
         Assert.True(game.DeclareBlocker(defender, flying, blocker));
         Assert.Contains(blocker, game.CombatState.Blockers[flying]);
     }
-
     [Fact]
     public void RemovingWaterspoutRestoresFlyingBlockRestriction()
     {
         GameInstance game = NewGame(out PlayerState active, out PlayerState defender);
         PlayWaterspout(game, active);
-        CardInstance flying = Place(game, active, BiomeType.Plains,
-            traits: new[] { Traits.Flying });
+        CardInstance flying = Place(game, active, BiomeType.Plains, traits: new[] { Traits.Flying });
         CardInstance blocker = Place(game, defender, BiomeType.Plains, aquatic: true);
         Assert.True(game.Board.DestroyCurrentPhenomenon());
         Assert.True(game.Board.IsBeached(blocker));
@@ -396,15 +365,11 @@ public sealed class WaterspoutTests
         Assert.False(blocker.HasKeyword(Keywords.Reach.Name));
         Assert.Empty(game.CombatState.Blockers[flying]);
     }
-
     private static GameInstance NewGame(out PlayerState active, out PlayerState opponent)
     {
         return BeachedTestFixtures.MainGame(out active, out opponent);
     }
-
-    private static CardInstance Dinosaur(bool aquatic = false,
-        IEnumerable<KeywordType>? keywords = null,
-        IEnumerable<string>? traits = null)
+    private static CardInstance Dinosaur(bool aquatic = false, IEnumerable<KeywordType>? keywords = null, IEnumerable<string>? traits = null)
     {
         List<string> allTraits = traits?.ToList() ?? new List<string>();
         if (aquatic)
@@ -416,29 +381,20 @@ public sealed class WaterspoutTests
         {
             allKeywords.Add(Keywords.Haste);
         }
-        return BeachedTestFixtures.Dinosaur(BeachedTestFixtures.NextInstanceId(),
-            traits: allTraits, keywords: allKeywords);
+        return BeachedTestFixtures.Dinosaur(BeachedTestFixtures.NextInstanceId(), traits: allTraits, keywords: allKeywords);
     }
-
-    private static CardInstance Place(GameInstance game, PlayerState player,
-        BiomeType biome, bool aquatic = false,
-        IEnumerable<KeywordType>? keywords = null,
-        IEnumerable<string>? traits = null)
+    private static CardInstance Place(GameInstance game, PlayerState player, BiomeType biome, bool aquatic = false, IEnumerable<KeywordType>? keywords = null, IEnumerable<string>? traits = null)
     {
         CardInstance card = Dinosaur(aquatic, keywords, traits);
         Assert.True(game.Board.AddCardToBoard(player, card, biome));
         Assert.False(card.IsTapped());
         return card;
     }
-
     private static CardInstance PlayWaterspout(GameInstance game, PlayerState player)
     {
-        return PlayPhenomenon(game, player,
-            BuiltInPhenomenonEffectRegistry.WaterspoutAbilityKey);
+        return PlayPhenomenon(game, player, BuiltInPhenomenonEffectRegistry.WaterspoutAbilityKey);
     }
-
-    private static CardInstance PlayPhenomenon(GameInstance game, PlayerState player,
-        string? abilityKey = null)
+    private static CardInstance PlayPhenomenon(GameInstance game, PlayerState player, string? abilityKey = null)
     {
         CardInstance phenomenon = CreatePhenomenon(abilityKey);
         PutInHand(player, phenomenon);
@@ -447,13 +403,10 @@ public sealed class WaterspoutTests
         Assert.Same(phenomenon, game.Board.CurrentPhenomenon);
         return phenomenon;
     }
-
     private static CardInstance CreatePhenomenon(string? abilityKey = null)
     {
         long id = BeachedTestFixtures.NextInstanceId();
-        EffectCardData data = new EffectCardData(
-            "Waterspout test Phenomenon",
-            TestCardIDs.FromInt((int)id), 1, -1, CardType.Phenomenon)
+        EffectCardData data = new EffectCardData("Waterspout test Phenomenon", TestCardIDs.FromInt((int)id), 1, -1, CardType.Phenomenon)
         {
             AbilityKeys = abilityKey == null
                 ? new List<string>()
@@ -461,7 +414,6 @@ public sealed class WaterspoutTests
         };
         return new CardInstance(data, id);
     }
-
     private static void PutInHand(PlayerState player, CardInstance card)
     {
         Assert.True(card.SendToHand());

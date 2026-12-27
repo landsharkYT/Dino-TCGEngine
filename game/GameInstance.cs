@@ -19,6 +19,7 @@ public class GameInstance
     private readonly CardEffectResolver _cardEffectResolver;
     private readonly TriggeredAbilityResolver _triggeredAbilityResolver;
     private readonly DinosaurMigrationAbilityResolver _dinosaurMigrationAbilityResolver;
+    private bool _isResolvingPendingEffect;
     private readonly CardAbilityEffectFactory _cardAbilityEffectFactory;
     private int _toxicSporesEffectsPending;
     private readonly object _stateLock = new object();
@@ -48,7 +49,8 @@ public class GameInstance
         this._player2 = p2;
         _turnCount = 0;
         _board = new BoardState();
-        _dinosaurMigrationAbilityResolver = new DinosaurMigrationAbilityResolver(_board);
+        _dinosaurMigrationAbilityResolver = new DinosaurMigrationAbilityResolver(this);
+        _board.DimetrodonReassignmentRequested += _dinosaurMigrationAbilityResolver.QueueDimetrodonReassignmentChoices;
         _combatResolver = new CombatResolver(_board);
         _currentPhase = GamePhases.Untap;
         _status = GameStatus.setup;
@@ -62,12 +64,39 @@ public class GameInstance
         _triggeredAbilityResolver = new TriggeredAbilityResolver(this);
         _cardAbilityEffectFactory = BuiltInInstantEffectRegistry.Create();
     }
-
     public bool HasPendingEffects()
     {
         return _responseWindow.HasPendingEffects();
     }
-
+    public IReadOnlyList<PendingEffectView> GetPendingEffectViews()
+    {
+        lock (_stateLock)
+        {
+            if (!_responseWindow.IsOpen)
+            {
+                return Array.Empty<PendingEffectView>();
+            }
+            IReadOnlyList<PendingEffect> pendingEffects = _responseWindow.GetPendingEffectsTopFirst();
+            List<PendingEffectView> views = new List<PendingEffectView>(pendingEffects.Count);
+            for (int index = 0; index < pendingEffects.Count; index++)
+            {
+                PendingEffect effect = pendingEffects[index];
+                string controllerName = "Unknown player";
+                if (effect.Controller == _player1)
+                {
+                    controllerName = "Player 1";
+                }
+                else if (effect.Controller == _player2)
+                {
+                    controllerName = "Player 2";
+                }
+                CardInstance? source = effect.Source;
+                CardInstance? target = (effect as ITargetedPendingEffect)?.Target;
+                views.Add(new PendingEffectView(index + 1, controllerName, source?.GetInstanceID(), source?.GetCardName() ?? "No source card", source?.GetRulesText() ?? string.Empty, target?.GetInstanceID(), target?.GetCardName(), effect.GetDisplaySummary()));
+            }
+            return views.AsReadOnly();
+        }
+    }
     internal bool IsTopPendingEffectTargeting(CardInstance? target)
     {
         if (target == null)
@@ -79,7 +108,7 @@ public class GameInstance
         {
             return false;
         }
-        return targetedEffect.Target == target;
+        return targetedEffect.HasDeclaredTarget && targetedEffect.Target == target;
     }
 
     public GamePhases GetCurrentPhase => _currentPhase;
@@ -100,6 +129,11 @@ public class GameInstance
     internal void ResolveSuccessfulDinosaurMigration(CardInstance card, BiomeType previousBiome, BiomeType destinationBiome)
     {
         _dinosaurMigrationAbilityResolver.ResolveSuccessfulMigration(card, previousBiome, destinationBiome, _turnCount);
+        PlayerState? controller = _board.GetController(card);
+        if (controller != null)
+        {
+            _triggeredAbilityResolver.QueuePurussaurusEntryTriggers(card, controller, destinationBiome);
+        }
     }
     private bool DrawToHandHelper(PlayerState player, int num)
     {
@@ -114,14 +148,11 @@ public class GameInstance
         }
         return player.DrawCards(num);
     }
-
     public bool ControlsCard(PlayerState player, CardInstance card)
     {
         return _board.GetController(card) == player;
     }
-
     private bool FlipCoin(Random random) => random.Next(2) == 0;
-
     internal PlayerState? GetNonActivePlayer()
     {
         if(_player1 == _activePlayer)
@@ -134,7 +165,6 @@ public class GameInstance
         }
         return null;
     }
-
     private bool StartGameInternal()
     {
         if(_status != GameStatus.setup)
@@ -173,7 +203,6 @@ public class GameInstance
         _turnCount = 0;
         return true;
     }
-
     public bool StartGame()
     {
         lock (_stateLock)
@@ -181,7 +210,6 @@ public class GameInstance
             return StartGameInternal();
         }
     }
-
     public bool KeepOpeningHand(PlayerState player)
     {
         lock (_stateLock)
@@ -209,7 +237,6 @@ public class GameInstance
             return FinishOpeningMulliganIfReady();
         }
     }
-
     public bool RedrawOpeningHand(PlayerState player)
     {
         lock (_stateLock)
@@ -272,7 +299,6 @@ public class GameInstance
             return true;
         }
     }
-
     public bool PutOpeningCardOnBottom(PlayerState player, CardInstance card)
     {
         lock (_stateLock)
@@ -313,7 +339,6 @@ public class GameInstance
             return FinishOpeningMulliganIfReady();
         }
     }
-
     private bool FinishOpeningMulliganIfReady()
     {
         if (_openingPlayersPending.Count > 0)
@@ -359,7 +384,6 @@ public class GameInstance
         }
         return true;
     }
-
     internal bool ResolveEffectDraw(PlayerState player)
     {
         lock (_stateLock)
@@ -382,7 +406,6 @@ public class GameInstance
             return true;
         }
     }
-
     private bool QueueBeachedUpkeepEffects(PlayerState player)
     {
         List<CardInstance> beachedDinosaurs = new List<CardInstance>();
@@ -405,7 +428,6 @@ public class GameInstance
         BeachedUpkeepOrderEffect orderEffect = new BeachedUpkeepOrderEffect(beachedDinosaurs, player);
         return AddPendingEffect(orderEffect, player);
     }
-
     private bool QueueAdaptationUpkeepEffects(PlayerState player)
     {
         foreach (CardInstance host in _board.GetCardsControlledBy(player))
@@ -444,7 +466,6 @@ public class GameInstance
         }
         return true;
     }
-
     private bool AdvancePhaseInternal()
     {
         if(_status != GameStatus.active)
@@ -474,6 +495,10 @@ public class GameInstance
                     return false;
                 }
                 if (!QueuePhenomenonUpkeepEffects(_activePlayer))
+                {
+                    return false;
+                }
+                if (!_triggeredAbilityResolver.QueueBorealopeltaUpkeepEffects(_activePlayer))
                 {
                     return false;
                 }
@@ -602,7 +627,6 @@ public class GameInstance
             return _cardActionResolver.PlayCard(player, card, biome, target);
         }
     }
-
     public bool PlayAdaptation(PlayerState player, CardInstance adaptation, CardInstance host)
     {
         lock (_stateLock)
@@ -624,7 +648,6 @@ public class GameInstance
             return _cardActionResolver.MigrateCard(player, card, destination);
         }
     }
-
     public bool BiomassCard(PlayerState player, CardInstance card)
     {
         lock (_stateLock)
@@ -646,7 +669,6 @@ public class GameInstance
             return _cardActionResolver.TapBiomassCard(player, card, usePhenomenonBiomassBonus);
         }
     }
-
     internal bool CheckWinCondition()
     {
         bool playerOneLost = _player1.GetHealth() <= 0;
@@ -671,18 +693,15 @@ public class GameInstance
         }
         return false;
     }
-
     public PlayerState? GetWinningPlayer()
     {
         return _winningPlayer;
     }
-
     private void SetWinner(PlayerState winner)
     {
         _winningPlayer = winner;
         _status = GameStatus.won;
     }
-
     public GameStatus GetResultFor(PlayerState player)
     {
         if(player == null)
@@ -707,12 +726,37 @@ public class GameInstance
         }
         return _status;
     }
-
     public PlayerState? GetActivePlayer()
     {
         return _activePlayer;
     }
-
+    public AgentObservation GetAgentObservationFor(PlayerState viewer, AgentDecisionKind decision)
+    {
+        ArgumentNullException.ThrowIfNull(viewer);
+        lock (_stateLock)
+        {
+            if (viewer != _player1 && viewer != _player2)
+            {
+                throw new ArgumentException("The viewer does not belong to this game.", nameof(viewer));
+            }
+            return AgentObservationBuilder.Build(this, viewer, _player1, _player2, decision);
+        }
+    }
+    public bool SubmitAgentAction(PlayerState actor, AgentAction action)
+    {
+        if (actor == null || action == null)
+        {
+            return false;
+        }
+        lock (_stateLock)
+        {
+            if (actor != _player1 && actor != _player2)
+            {
+                return false;
+            }
+            return AgentActionDispatcher.TryApply(this, actor, action);
+        }
+    }
     public bool DeclareAttackers(PlayerState player, List<CardInstance> selectedAttackers, Dictionary<CardInstance, CardInstance>? devastateTarget = null, Dictionary<CardInstance, CardInstance>? grapplerTargets = null, Dictionary<CardInstance, CardInstance>? hunterTargets = null)
     {
         lock (_stateLock)
@@ -720,11 +764,11 @@ public class GameInstance
             return _combatCoordinator.DeclareAttackers(player, selectedAttackers, devastateTarget, grapplerTargets, hunterTargets);
         }
     }
-    public bool DeclareBlocker(PlayerState defender, CardInstance attacker, CardInstance blocker, CardInstance? grapplerTarget = null)
+    public bool DeclareBlocker(PlayerState defender, CardInstance attacker, CardInstance blocker, CardInstance? grapplerTarget = null, IReadOnlyList<CardInstance>? tenontosaurusSources = null, bool payForTrilobite = false)
     {
         lock (_stateLock)
         {
-            return _combatCoordinator.DeclareBlocker(defender, attacker, blocker, grapplerTarget);
+            return _combatCoordinator.DeclareBlocker(defender, attacker, blocker, grapplerTarget, tenontosaurusSources, payForTrilobite);
         }
     }
     public bool FinishBlockerDeclaration()
@@ -742,6 +786,10 @@ public class GameInstance
     {
         lock (_stateLock)
         {
+            if (HasPendingCardChoiceInternal())
+            {
+                return false;
+            }
             return _activatedAbilityResolver.UseRunner(player, card, destination);
         }
     }
@@ -754,6 +802,13 @@ public class GameInstance
         lock (_stateLock)
         {
             return _activatedAbilityResolver.UseArchelon(player, source);
+        }
+    }
+    public bool UseOviraptor(PlayerState player, CardInstance source, CardInstance target)
+    {
+        lock (_stateLock)
+        {
+            return _activatedAbilityResolver.UseOviraptor(player, source, target);
         }
     }
     public bool UseDilophosaurus(PlayerState player, CardInstance source, CardInstance target)
@@ -791,7 +846,6 @@ public class GameInstance
             return _combatCoordinator.ResolveCombat();
         }
     }
-
     public bool PlayBiomassCard(PlayerState player, CardInstance card, BiomeType biome, CardInstance? target = null)
     {
         lock (_stateLock)
@@ -799,17 +853,14 @@ public class GameInstance
             return _cardActionResolver.PlayBiomassCard(player, card, biome, target);
         }
     }
-    
     public bool IsResponseWindowOpen()
     {
         return _responseWindow.IsOpen;
     }
-
     public PlayerState? GetPriorityPlayer()
     {
         return _responseWindow.PriorityPlayer;
     }
-
     private PlayerState? GetOpponent(PlayerState player)
     {
         if(player == _player1)
@@ -822,7 +873,6 @@ public class GameInstance
         }
         return null;
     }
-
     public bool AddPendingEffect(PendingEffect effect, PlayerState playerWhoPlayedIt)
     {
         lock (_stateLock)
@@ -858,6 +908,10 @@ public class GameInstance
     // Supply the active player's triggers first, then the defending player's triggers.
     public bool AddTriggeredEffects(IReadOnlyList<PendingEffect> triggeredEffects)
     {
+        return AddTriggeredEffects(triggeredEffects, queueBehindPendingChoice: false);
+    }
+    internal bool AddTriggeredEffects(IReadOnlyList<PendingEffect> triggeredEffects, bool queueBehindPendingChoice)
+    {
         lock (_stateLock)
         {
             if (_status != GameStatus.active)
@@ -887,11 +941,26 @@ public class GameInstance
             {
                 return false;
             }
-            if (HasPendingCardChoiceInternal())
+            if (_isResolvingPendingEffect || !HasPendingCardChoiceInternal())
+            {
+                return _responseWindow.AddEffects(triggeredEffects, _activePlayer);
+            }
+            if (!queueBehindPendingChoice)
             {
                 return false;
             }
-            return _responseWindow.AddEffects(triggeredEffects, _activePlayer);
+            PendingEffect? currentChoice = _responseWindow.PopEffect();
+            try
+            {
+                return _responseWindow.AddEffects(triggeredEffects, _activePlayer);
+            }
+            finally
+            {
+                if (currentChoice != null)
+                {
+                    _responseWindow.PushEffect(currentChoice);
+                }
+            }
         }
     }
     public bool PassPriority(PlayerState player)
@@ -930,7 +999,6 @@ public class GameInstance
             return ResolveTopPendingEffect();
         }
     }
-
     public bool OpenResponseWindow(PlayerState firstPriorityPlayer)
     {
         lock (_stateLock)
@@ -950,7 +1018,6 @@ public class GameInstance
             return _responseWindow.Open(firstPriorityPlayer);
         }
     }
-
     public bool PlayMappedInstant(PlayerState player, CardInstance card, CardInstance? target = null, CardInstance? selectedCard = null, BiomeType? selectedBiome = null, IReadOnlyList<DinosaurMigrationChoice>? migrationChoices = null)
     {
         lock (_stateLock)
@@ -970,7 +1037,6 @@ public class GameInstance
             return PlayInstant(player, card, effect);
         }
     }
-
     public bool PlayInstant(PlayerState player, CardInstance card, InstantEffect effect)
     {
         lock (_stateLock)
@@ -1037,7 +1103,6 @@ public class GameInstance
             return true;
         }
     }
-
     private bool ResolveTopPendingEffect()
     {
         PendingEffect? effect = _responseWindow.PopEffect();
@@ -1046,7 +1111,17 @@ public class GameInstance
             _responseWindow.Close();
             return true;
         }
-        bool effectResolved = effect.Resolve(this);
+        bool effectResolved;
+        bool wasResolvingPendingEffect = _isResolvingPendingEffect;
+        _isResolvingPendingEffect = true;
+        try
+        {
+            effectResolved = effect.Resolve(this);
+        }
+        finally
+        {
+            _isResolvingPendingEffect = wasResolvingPendingEffect;
+        }
         _combatResolver.UpdateBeachedCombatRemoval(_combatState);
         if (!effectResolved)
         {
@@ -1077,7 +1152,6 @@ public class GameInstance
         }
         return _responseWindow.SetPriority(_activePlayer);
     }
-
     public PendingCardChoice? GetPendingCardChoice(PlayerState player)
     {
         lock (_stateLock)
@@ -1098,7 +1172,6 @@ public class GameInstance
             return choice;
         }
     }
-
     public bool SubmitPendingCardChoice(PlayerState player, CardInstance? selectedCard)
     {
         lock (_stateLock)
@@ -1123,12 +1196,10 @@ public class GameInstance
             return ResolveTopPendingEffect();
         }
     }
-
     private bool HasPendingCardChoiceInternal()
     {
         return _responseWindow.PeekEffect() is ICardChoicePendingEffect choiceEffect && choiceEffect.PendingChoice != null;
     }
-
     internal bool ShuffleDeck(PlayerState player)
     {
         if (player == null)
@@ -1144,7 +1215,6 @@ public class GameInstance
             return player.Deck.Shuffle(_random);
         }
     }
-    
     internal bool ScheduleToxicSporesEffect()
     {
         lock (_stateLock)
@@ -1161,7 +1231,6 @@ public class GameInstance
             return true;
         }
     }
-
     private bool ResolveToxicSporesAtCombatEnd()
     {
         if (_toxicSporesEffectsPending == 0)
@@ -1194,7 +1263,6 @@ public class GameInstance
         _toxicSporesEffectsPending = 0;
         return true;
     }
-
     internal bool CanRedirectTopPendingInstant(PlayerState redirectingPlayer)
     {
         if (redirectingPlayer == null || !_responseWindow.IsOpen)
@@ -1212,7 +1280,6 @@ public class GameInstance
         }
         return pendingEffect is IRedirectablePendingEffect;
     }
-
     internal bool TryRedirectTopPendingInstantTarget(PlayerState redirectingPlayer, CardInstance newTarget)
     {
         if (newTarget == null)
@@ -1230,7 +1297,6 @@ public class GameInstance
         }
         return redirectableEffect.TryRedirectTarget(newTarget);
     }
-
     private bool QueuePhenomenonUpkeepEffects(PlayerState player)
     {
         if (player == null)

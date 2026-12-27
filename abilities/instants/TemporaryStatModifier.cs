@@ -19,4 +19,4 @@ public enum TemporaryStatModifierOperation
     Set
 }
 
-public sealed record TemporaryStatModifier(TemporaryStat Stat, int Amount, int AppliedOnTurn, TemporaryStatModifierDuration Duration, int? ExpiresAfterTurn, TemporaryStatModifierOperation Operation = TemporaryStatModifierOperation.Add, bool IsNegativeChange = false);
+public sealed record TemporaryStatModifier(TemporaryStat Stat, int Amount, int AppliedOnTurn, TemporaryStatModifierDuration Duration, int? ExpiresAfterTurn, TemporaryStatModifierOperation Operation = TemporaryStatModifierOperation.Add, bool IsNegativeChange = false, long? SourceInstanceID = null);

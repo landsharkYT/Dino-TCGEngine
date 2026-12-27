@@ -28,14 +28,11 @@ public sealed class ConcurrencyHardeningTests
         Assert.Equal(1, ids.Min());
         Assert.Equal(100_000, ids.Max());
     }
-
     [Fact(DisplayName = "A StartGame storm has one accepted transition")]
     public async Task StartGameStormHasOneAcceptedTransition()
     {
         GameFixture fixture = CreateGame();
-        StormResult result = await RunStorm(
-            StormSize,
-            () => fixture.Game.StartGame());
+        StormResult result = await RunStorm(StormSize, () => fixture.Game.StartGame());
 
         Assert.Empty(result.Exceptions);
         Assert.Equal(1, result.Successes);
@@ -48,16 +45,13 @@ public sealed class ConcurrencyHardeningTests
         Assert.Equal(53, fixture.First.Deck.Size());
         Assert.Equal(53, fixture.Second.Deck.Size());
     }
-
     [Fact(DisplayName = "A phase storm serializes valid phase transitions")]
     public async Task PhaseStormSerializesValidPhaseTransitions()
     {
         GameFixture fixture = CreateGame();
         Assert.True(GameTestSetup.StartAndKeepOpeningHands(fixture.Game, fixture.First, fixture.Second));
 
-        StormResult result = await RunStorm(
-            StormSize,
-            () => fixture.Game.AdvancePhase());
+        StormResult result = await RunStorm(StormSize, () => fixture.Game.AdvancePhase());
 
         Assert.Empty(result.Exceptions);
         Assert.Equal(4, result.Successes);
@@ -65,7 +59,6 @@ public sealed class ConcurrencyHardeningTests
         Assert.Equal(1, fixture.Game.GetTurnCount);
         Assert.Equal(GameInstance.GameStatus.active, fixture.Game.GetCurrentGameStatus);
     }
-
     [Fact(DisplayName = "Concurrent play of one card is atomic")]
     public async Task ConcurrentPlayOfOneCardIsAtomic()
     {
@@ -77,9 +70,7 @@ public sealed class ConcurrencyHardeningTests
         CardInstance card = player.Hand.GetCards()[0];
         player.AddBiomass(100);
 
-        StormResult result = await RunStorm(
-            StormSize,
-            () => fixture.Game.PlayCard(player, card, BiomeType.Plains));
+        StormResult result = await RunStorm(StormSize, () => fixture.Game.PlayCard(player, card, BiomeType.Plains));
 
         Assert.Empty(result.Exceptions);
         Assert.Equal(1, result.Successes);
@@ -87,7 +78,6 @@ public sealed class ConcurrencyHardeningTests
         Assert.Equal(1, fixture.Game.Board.GetCardsInPlay().Count(item => item == card));
         Assert.Equal(99, player.GetCurrentBiomass());
     }
-
     [Fact(DisplayName = "Concurrent Biomass placement of one card is atomic")]
     public async Task ConcurrentBiomassPlacementOfOneCardIsAtomic()
     {
@@ -98,16 +88,13 @@ public sealed class ConcurrencyHardeningTests
         PlayerState player = fixture.Game.GetActivePlayer()!;
         CardInstance card = player.Hand.GetCards()[0];
 
-        StormResult result = await RunStorm(
-            StormSize,
-            () => fixture.Game.BiomassCard(player, card));
+        StormResult result = await RunStorm(StormSize, () => fixture.Game.BiomassCard(player, card));
 
         Assert.Empty(result.Exceptions);
         Assert.Equal(1, result.Successes);
         Assert.False(player.Hand.Contains(card));
         Assert.Equal(1, player.Biomass.GetCards().Count(item => item == card));
     }
-
     [Fact(DisplayName = "Concurrent draws do not duplicate or lose cards")]
     public async Task ConcurrentDrawsDoNotDuplicateOrLoseCards()
     {
@@ -115,19 +102,14 @@ public sealed class ConcurrencyHardeningTests
         Assert.True(GameTestSetup.StartAndKeepOpeningHands(fixture.Game, fixture.First, fixture.Second));
         PlayerState player = fixture.First;
 
-        StormResult result = await RunStorm(
-            StormSize,
-            () => player.DrawCard());
+        StormResult result = await RunStorm(StormSize, () => player.DrawCard());
 
         Assert.Empty(result.Exceptions);
         Assert.Equal(53, result.Successes);
         Assert.Equal(0, player.Deck.Size());
         Assert.Equal(60, player.Hand.Size());
-        Assert.Equal(
-            player.Hand.GetCards().Count,
-            player.Hand.GetCards().Select(card => card.GetInstanceID()).Distinct().Count());
+        Assert.Equal(player.Hand.GetCards().Count, player.Hand.GetCards().Select(card => card.GetInstanceID()).Distinct().Count());
     }
-
     [Fact(DisplayName = "Concurrent priority passes resolve an effect at most once")]
     public async Task ConcurrentPriorityPassesResolveAnEffectAtMostOnce()
     {
@@ -138,23 +120,17 @@ public sealed class ConcurrencyHardeningTests
         var effect = new CountingEffect(active);
 
         Assert.True(fixture.Game.AddPendingEffect(effect, active));
-        StormResult result = await RunStorm(
-            StormSize,
-            () => fixture.Game.PassPriority(
-                effect.ResolveCount % 2 == 0 ? opponent : active));
+        StormResult result = await RunStorm(StormSize, () => fixture.Game.PassPriority(effect.ResolveCount % 2 == 0 ? opponent : active));
 
         Assert.Empty(result.Exceptions);
         Assert.InRange(effect.ResolveCount, 0, 1);
         Assert.True(effect.ResolveCount == 0 || !fixture.Game.HasPendingEffects());
     }
-
     private static async Task<StormResult> RunStorm(int count, Func<bool> action)
     {
         var readyCount = 0;
-        var allReady = new TaskCompletionSource<bool>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        var release = new TaskCompletionSource<bool>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
+        var allReady = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var tasks = new Task<StormOutcome>[count];
 
         for (int index = 0; index < count; index++)
@@ -181,14 +157,8 @@ public sealed class ConcurrencyHardeningTests
         await allReady.Task.WaitAsync(TimeSpan.FromSeconds(10));
         release.SetResult(true);
         StormOutcome[] outcomes = await Task.WhenAll(tasks).WaitAsync(TimeSpan.FromSeconds(20));
-        return new StormResult(
-            outcomes.Count(outcome => outcome.Success),
-            outcomes
-                .Where(outcome => outcome.Exception != null)
-                .Select(outcome => outcome.Exception!)
-                .ToList());
+        return new StormResult(outcomes.Count(outcome => outcome.Success), outcomes.Where(outcome => outcome.Exception != null).Select(outcome => outcome.Exception!).ToList());
     }
-
     private static void AdvanceToMain(GameInstance game)
     {
         Assert.True(game.AdvancePhase());
@@ -196,7 +166,6 @@ public sealed class ConcurrencyHardeningTests
         Assert.True(game.AdvancePhase());
         Assert.Equal(GameInstance.GamePhases.Main, game.GetCurrentPhase);
     }
-
     private static GameFixture CreateGame()
     {
         CardCatalog catalog = CreateCatalog();
@@ -206,12 +175,8 @@ public sealed class ConcurrencyHardeningTests
         Deck secondDeck = DeckBuilder.Build(deckList, catalog, generator).Deck!;
         var first = new PlayerState(firstDeck);
         var second = new PlayerState(secondDeck);
-        return new GameFixture(
-            new GameInstance(first, second, generator),
-            first,
-            second);
+        return new GameFixture(new GameInstance(first, second, generator), first, second);
     }
-
     private static CardCatalog CreateCatalog()
     {
         var definitions = new List<DatabaseCardDefinition>();
@@ -235,7 +200,6 @@ public sealed class ConcurrencyHardeningTests
 
         return new CardCatalog(definitions);
     }
-
     private static DeckList CreateDeckList()
     {
         var deckList = new DeckList();
@@ -247,10 +211,7 @@ public sealed class ConcurrencyHardeningTests
         return deckList;
     }
 
-    private sealed record GameFixture(
-        GameInstance Game,
-        PlayerState First,
-        PlayerState Second);
+    private sealed record GameFixture(GameInstance Game, PlayerState First, PlayerState Second);
 
     private sealed record StormOutcome(bool Success, Exception? Exception);
 

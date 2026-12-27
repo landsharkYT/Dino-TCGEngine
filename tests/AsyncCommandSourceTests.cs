@@ -236,8 +236,7 @@ public sealed class AsyncCommandSourceTests
         Assert.True(fixture.Game.OpenResponseWindow(fixture.Opponent));
         RecordingSource active = new();
         int reads = 0;
-        RecordingSource priority = new((_, _, _) => Task.FromResult(++reads == 1 ? CommandSourceResult.FromCommand("instant nope")
-                : CommandSourceResult.Quit()));
+        RecordingSource priority = new((_, _, _) => Task.FromResult(++reads == 1 ? CommandSourceResult.FromCommand("instant nope") : CommandSourceResult.Quit()));
 
         MatchRunResult result = await Runner(fixture, active, priority)
             .RunAsync(fixture.Game, fixture.First, fixture.Second);

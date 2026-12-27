@@ -12,30 +12,20 @@ public sealed class CardAbilityIntegrationTests
     [Fact]
     public void CardCatalogRejectsMappingForUnknownCardGuid()
     {
-        var registry = new CardAbilityRegistry(
-            new[] { "repair" },
-            new[] { Mapping(TestCardIDs.FromInt(62299), "repair") });
+        var registry = new CardAbilityRegistry(new[] { "repair" }, new[] { Mapping(TestCardIDs.FromInt(62299), "repair") });
 
-        Assert.Throws<ArgumentException>(() => new CardCatalog(
-            new[] { Definition(FirstCardID, 1) },
-            registry));
+        Assert.Throws<ArgumentException>(() => new CardCatalog(new[] { Definition(FirstCardID, 1) }, registry));
     }
-
     [Fact]
     public void CardCatalogAcceptsMappingsForKnownCards()
     {
-        var registry = new CardAbilityRegistry(
-            new[] { "repair" },
-            new[] { Mapping(FirstCardID, "repair") });
-        var catalog = new CardCatalog(
-            new[] { Definition(FirstCardID, 1) },
-            registry);
+        var registry = new CardAbilityRegistry(new[] { "repair" }, new[] { Mapping(FirstCardID, "repair") });
+        var catalog = new CardCatalog(new[] { Definition(FirstCardID, 1) }, registry);
 
         Assert.True(catalog.TryGetAbilities(FirstCardID, out var abilities));
         Assert.Equal(new[] { "repair" }, abilities);
         Assert.True(catalog.CardHasAbility(FirstCardID, "REPAIR"));
     }
-
     [Fact]
     public void CardAbilityRegistryReturnsAllMappedCardIds()
     {
@@ -49,19 +39,15 @@ public sealed class CardAbilityIntegrationTests
 
         Assert.Equal(new[] { FirstCardID, SecondCardID }, registry.GetMappedCardIDs());
     }
-
     [Fact]
     public void MappedCardIdsAreReadOnly()
     {
-        var registry = new CardAbilityRegistry(
-            new[] { "repair" },
-            new[] { Mapping(FirstCardID, "repair") });
+        var registry = new CardAbilityRegistry(new[] { "repair" }, new[] { Mapping(FirstCardID, "repair") });
         IReadOnlyList<Guid> ids = registry.GetMappedCardIDs();
 
         Assert.Throws<NotSupportedException>(() => ((IList<Guid>)ids).Add(SecondCardID));
         Assert.Single(registry.GetMappedCardIDs());
     }
-
     [Fact]
     public void MappingOrderIsPreserved()
     {
@@ -77,45 +63,34 @@ public sealed class CardAbilityIntegrationTests
         Assert.True(registry.TryGetAbilities(SecondCardID, out var firstAbilities));
         Assert.Equal(new[] { "runner", "repair" }, firstAbilities);
     }
-
     [Fact]
     public void MappingKeysAreNormalizedCaseInsensitively()
     {
-        var registry = new CardAbilityRegistry(
-            new[] { "Repair" },
-            new[] { Mapping(FirstCardID, "  repair  ") });
+        var registry = new CardAbilityRegistry(new[] { "Repair" }, new[] { Mapping(FirstCardID, "  repair  ") });
 
         Assert.True(registry.TryGetAbilities(FirstCardID, out var abilities));
         Assert.Equal(new[] { "repair" }, abilities);
         Assert.True(registry.HasAbility(FirstCardID, "REPAIR"));
         Assert.True(registry.HasAbility(FirstCardID, " repair "));
     }
-
     [Fact]
     public void MappedAbilityKeysReachCreatedCardInstance()
     {
         var (catalog, deckList) = MappedDeckFixture();
 
-        DeckBuildResult result = DeckBuilder.Build(
-            deckList,
-            catalog,
-            new CardInstanceIDGenerator());
+        DeckBuildResult result = DeckBuilder.Build(deckList, catalog, new CardInstanceIDGenerator());
 
         Assert.True(result.IsSuccess);
         CardInstance card = result.Deck!.GetCards()
             .First(candidate => CardDataID(candidate) == FirstCardID);
         Assert.Equal(new[] { "repair", "runner" }, card.GetCurrentAbilityKeys());
     }
-
     [Fact]
     public void EveryDeckCopyReceivesTheSameAbilityKeys()
     {
         var (catalog, deckList) = MappedDeckFixture();
 
-        Deck deck = Assert.IsType<Deck>(DeckBuilder.Build(
-            deckList,
-            catalog,
-            new CardInstanceIDGenerator()).Deck);
+        Deck deck = Assert.IsType<Deck>(DeckBuilder.Build(deckList, catalog, new CardInstanceIDGenerator()).Deck);
         CardInstance[] copies = deck.GetCards()
             .Where(card => CardDataID(card) == FirstCardID)
             .ToArray();
@@ -123,69 +98,50 @@ public sealed class CardAbilityIntegrationTests
         Assert.Equal(4, copies.Length);
         Assert.All(copies, card => Assert.Equal(new[] { "repair", "runner" }, card.GetCurrentAbilityKeys()));
     }
-
     [Fact]
     public void DeckCopiesStillReceiveUniqueInstanceIds()
     {
         var (catalog, deckList) = MappedDeckFixture();
 
-        Deck deck = Assert.IsType<Deck>(DeckBuilder.Build(
-            deckList,
-            catalog,
-            new CardInstanceIDGenerator()).Deck);
+        Deck deck = Assert.IsType<Deck>(DeckBuilder.Build(deckList, catalog, new CardInstanceIDGenerator()).Deck);
         CardInstance[] copies = deck.GetCards()
             .Where(card => CardDataID(card) == FirstCardID)
             .ToArray();
 
         Assert.Equal(4, copies.Select(card => card.GetInstanceID()).Distinct().Count());
     }
-
     [Fact]
     public void UnmappedCardsReceiveNoAbilityKeys()
     {
         var (catalog, deckList) = MappedDeckFixture();
 
-        Deck deck = Assert.IsType<Deck>(DeckBuilder.Build(
-            deckList,
-            catalog,
-            new CardInstanceIDGenerator()).Deck);
+        Deck deck = Assert.IsType<Deck>(DeckBuilder.Build(deckList, catalog, new CardInstanceIDGenerator()).Deck);
         CardInstance unmapped = deck.GetCards()
             .First(card => CardDataID(card) == SecondCardID);
 
         Assert.Empty(unmapped.GetCurrentAbilityKeys());
     }
-
     [Fact]
     public void CardFactoryCopiesAbilityKeysWithoutSharingMutableLists()
     {
         var sourceKeys = new List<string> { "repair", "runner" };
-        CardInstance card = CardFactory.Create(
-            Definition(FirstCardID, 1),
-            1,
-            FirstCardID,
-            abilityKeys: sourceKeys);
+        CardInstance card = CardFactory.Create(Definition(FirstCardID, 1), 1, FirstCardID, abilityKeys: sourceKeys);
 
         sourceKeys.Clear();
         sourceKeys.Add("scavenge");
 
         Assert.Equal(new[] { "repair", "runner" }, card.GetCurrentAbilityKeys());
     }
-
     [Fact]
     public void MutatingTheOriginalAbilityKeyListDoesNotChangeTheCard()
     {
         var sourceKeys = new List<string> { "repair" };
-        CardInstance card = CardFactory.Create(
-            Definition(FirstCardID, 1),
-            2,
-            FirstCardID,
-            abilityKeys: sourceKeys);
+        CardInstance card = CardFactory.Create(Definition(FirstCardID, 1), 2, FirstCardID, abilityKeys: sourceKeys);
 
         sourceKeys[0] = "runner";
 
         Assert.Equal(new[] { "repair" }, card.GetCurrentAbilityKeys());
     }
-
     [Fact]
     public void GameEngineStartsWithCatalogAndMappings()
     {
@@ -195,15 +151,12 @@ public sealed class CardAbilityIntegrationTests
             Assert.Contains("Game started.", output);
         });
     }
-
     [Fact]
     public void GameEngineRejectsMissingMappingsFile()
     {
         RunWithCatalogFiles(includeMappings: false, mappingCardID: null, output =>
         {
-            string missingPath = Path.Combine(
-                Path.GetTempPath(),
-                $"missing-dino-tcg-mappings-{Guid.NewGuid():N}.json");
+            string missingPath = Path.Combine(Path.GetTempPath(), $"missing-dino-tcg-mappings-{Guid.NewGuid():N}.json");
             string catalogPath = WriteCatalogFile();
             try
             {
@@ -216,7 +169,6 @@ public sealed class CardAbilityIntegrationTests
             }
         });
     }
-
     [Fact]
     public void GameEngineRejectsMalformedMappingsFile()
     {
@@ -233,14 +185,11 @@ public sealed class CardAbilityIntegrationTests
             File.Delete(mappingPath);
         }
     }
-
     [Fact]
     public void GameEngineRejectsMappingsFromAnotherCatalogSnapshot()
     {
         string catalogPath = WriteCatalogFile();
-        string mappingPath = WriteFile(
-            $"{{\"{TestCardIDs.FromInt(62999)}\":[\"repair\"]}}",
-            "dino-tcg-foreign-mappings");
+        string mappingPath = WriteFile($"{{\"{TestCardIDs.FromInt(62999)}\":[\"repair\"]}}", "dino-tcg-foreign-mappings");
         try
         {
             string output = RunEngine(new[] { catalogPath, mappingPath });
@@ -252,7 +201,6 @@ public sealed class CardAbilityIntegrationTests
             File.Delete(mappingPath);
         }
     }
-
     [Fact]
     public void CatalogOnlyStartupStillWorksForExistingTests()
     {
@@ -268,61 +216,43 @@ public sealed class CardAbilityIntegrationTests
             File.Delete(catalogPath);
         }
     }
-
     [Fact]
     public void AbilityKeysAreExposedReadOnly()
     {
-        var registry = new CardAbilityRegistry(
-            new[] { "repair" },
-            new[] { Mapping(FirstCardID, "repair") });
+        var registry = new CardAbilityRegistry(new[] { "repair" }, new[] { Mapping(FirstCardID, "repair") });
         Assert.True(registry.TryGetAbilities(FirstCardID, out var abilities));
 
         Assert.Throws<NotSupportedException>(() => ((IList<string>)abilities).Add("runner"));
         Assert.Equal(new[] { "repair" }, abilities);
     }
-
     [Fact]
     public void UnknownCardReturnsNoAbilities()
     {
-        var registry = new CardAbilityRegistry(
-            new[] { "repair" },
-            new[] { Mapping(FirstCardID, "repair") });
+        var registry = new CardAbilityRegistry(new[] { "repair" }, new[] { Mapping(FirstCardID, "repair") });
 
         Assert.False(registry.TryGetAbilities(SecondCardID, out var abilities));
         Assert.Empty(abilities);
     }
-
     [Fact]
     public void UnknownAbilityKeyReturnsFalse()
     {
-        var registry = new CardAbilityRegistry(
-            new[] { "repair" },
-            new[] { Mapping(FirstCardID, "repair") });
+        var registry = new CardAbilityRegistry(new[] { "repair" }, new[] { Mapping(FirstCardID, "repair") });
 
         Assert.False(registry.HasAbility(FirstCardID, "runner"));
     }
-
     [Fact]
     public void MappingValidationDoesNotExecuteAnyAbility()
     {
-        var registry = new CardAbilityRegistry(
-            new[] { "repair" },
-            new[] { Mapping(FirstCardID, "repair") });
-        var catalog = new CardCatalog(
-            new[] { Definition(FirstCardID, 1) },
-            registry);
+        var registry = new CardAbilityRegistry(new[] { "repair" }, new[] { Mapping(FirstCardID, "repair") });
+        var catalog = new CardCatalog(new[] { Definition(FirstCardID, 1) }, registry);
 
         Assert.True(catalog.CardHasAbility(FirstCardID, "repair"));
-        CardInstance card = CardFactory.Create(
-            Definition(FirstCardID, 1),
-            3,
-            FirstCardID);
+        CardInstance card = CardFactory.Create(Definition(FirstCardID, 1), 3, FirstCardID);
 
         Assert.Equal(5, card.GetCurrentHealth());
         Assert.Equal("deck", card.GetCurrentZoneName());
         Assert.Empty(card.GetCurrentAbilityKeys());
     }
-
     private static CardAbilityMapping Mapping(Guid cardID, params string[] keys)
     {
         return new CardAbilityMapping
@@ -331,7 +261,6 @@ public sealed class CardAbilityIntegrationTests
             AbilityKeys = keys
         };
     }
-
     private static DatabaseCardDefinition Definition(Guid cardID, int number)
     {
         return new DatabaseCardDefinition
@@ -349,7 +278,6 @@ public sealed class CardAbilityIntegrationTests
             TribeName = "Tyrannosaurs"
         };
     }
-
     private static (CardCatalog Catalog, DeckList DeckList) MappedDeckFixture()
     {
         DatabaseCardDefinition[] definitions = Enumerable.Range(1, 15)
@@ -369,11 +297,7 @@ public sealed class CardAbilityIntegrationTests
         }
         return (catalog, deckList);
     }
-
-    private static void RunWithCatalogFiles(
-        bool includeMappings,
-        Guid? mappingCardID,
-        Action<string> assertion)
+    private static void RunWithCatalogFiles(bool includeMappings, Guid? mappingCardID, Action<string> assertion)
     {
         string catalogPath = WriteCatalogFile();
         string? mappingPath = null;
@@ -381,9 +305,7 @@ public sealed class CardAbilityIntegrationTests
         {
             if (includeMappings)
             {
-                mappingPath = WriteFile(
-                    $"{{\"{mappingCardID!.Value}\":[\"repair\"]}}",
-                    "dino-tcg-valid-mappings");
+                mappingPath = WriteFile($"{{\"{mappingCardID!.Value}\":[\"repair\"]}}", "dino-tcg-valid-mappings");
             }
             string[] args = mappingPath is null
                 ? new[] { catalogPath }
@@ -399,7 +321,6 @@ public sealed class CardAbilityIntegrationTests
             }
         }
     }
-
     private static string RunEngine(string[] args)
     {
         lock (ConsoleLock)
@@ -418,7 +339,6 @@ public sealed class CardAbilityIntegrationTests
             }
         }
     }
-
     private static string WriteCatalogFile()
     {
         var species = Enumerable.Range(1, 15)
@@ -460,21 +380,15 @@ public sealed class CardAbilityIntegrationTests
         });
         return WriteFile(json, "dino-tcg-catalog");
     }
-
     private static string WriteFile(string contents, string prefix)
     {
-        string path = Path.Combine(
-            Path.GetTempPath(),
-            $"{prefix}-{Guid.NewGuid():N}.json");
+        string path = Path.Combine(Path.GetTempPath(), $"{prefix}-{Guid.NewGuid():N}.json");
         File.WriteAllText(path, contents);
         return path;
     }
-
     private static Guid CardDataID(CardInstance card)
     {
-        FieldInfo field = typeof(CardInstance).GetField(
-            "_cardData",
-            BindingFlags.Instance | BindingFlags.NonPublic)!;
+        FieldInfo field = typeof(CardInstance).GetField("_cardData", BindingFlags.Instance | BindingFlags.NonPublic)!;
         return ((cardData)field.GetValue(card)!).CardID;
     }
 }

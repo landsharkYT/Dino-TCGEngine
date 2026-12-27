@@ -10,7 +10,6 @@ internal static partial class SmokeTests
         Check(player.AddBiomass(10) && game.PlayCard(player, target, BiomeType.Tundra), "The Repair target should enter play.");
         return game;
     }
-
     private static void RepairRestoresArmorSmoke()
     {
         var card = Instance();
@@ -20,14 +19,12 @@ internal static partial class SmokeTests
         Check(card.GetCurrentDefense() == 1 && card.GetCurrentHealth() == 3, "Repair should restore DEF without healing HP.");
         Check(card.RepairArmor(5) && card.GetCurrentDefense() == 2, "Repair should remove the remaining armor damage and restore printed DEF.");
     }
-
     private static void RepairCapsAtMaximumDefenseSmoke()
     {
         var card = Instance();
         Check(card.GetCurrentDefense() == 2 && card.RepairArmor(3), "Repair should be accepted when no armor damage exists.");
         Check(card.GetCurrentDefense() == 2, "Repair should not raise DEF above maximum DEF.");
     }
-
     private static void RepairRejectsInvalidAmountsSmoke()
     {
         var card = Instance();
@@ -35,13 +32,11 @@ internal static partial class SmokeTests
         Check(!card.RepairArmor(0) && card.GetCurrentDefense() == 1, "Repair 0 should be rejected without changing DEF.");
         Check(!card.RepairArmor(-1) && card.GetCurrentDefense() == 1, "Negative Repair should be rejected without changing DEF.");
     }
-
     private static void RepairRejectsNonDinosaurSmoke()
     {
         var effect = new CardInstance(new EffectCardData("Repair Target", TestCardIDs.FromInt(2), 1, 1, CardType.Instant), 1100);
         Check(!effect.RepairArmor(1), "RepairArmor should reject non-dinosaur cards.");
     }
-
     private static void RepairDoesNotRemoveDefensePenaltySmoke()
     {
         var card = Instance();
@@ -49,7 +44,6 @@ internal static partial class SmokeTests
         Check(card.RepairArmor(1), "Repair should be callable after a DEF penalty.");
         Check(card.GetCurrentDefense() == 1, "Repair should not remove a normal DEF penalty.");
     }
-
     private static void RepairResetsAfterLeavingPlaySmoke()
     {
         var board = new BoardState();
@@ -60,7 +54,6 @@ internal static partial class SmokeTests
         Check(board.SendCardToTarpits(card) && board.AddCardToBoard(player, card, BiomeType.Tundra), "The dinosaur should leave and re-enter play.");
         Check(card.GetCurrentDefense() == 2, "Leaving play should clear armor damage before the dinosaur returns.");
     }
-
     private static void RepairFriendlySameBiomeSmoke()
     {
         var game = CreateRepairGame(out var player, out var source, out var target);
@@ -68,7 +61,6 @@ internal static partial class SmokeTests
         Check(game.UseRepair(player, source, target), "Repair should affect a friendly dinosaur in the same biome during Main.");
         Check(target.GetCurrentDefense() == 2, "Repair should restore the friendly target's armor DEF.");
     }
-
     private static void RepairOpposingSameBiomeSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -76,7 +68,6 @@ internal static partial class SmokeTests
         Check(!game.UseRepair(attackerPlayer, attacker, blocker), "Repair should reject an opposing target under the current friendly-target rules.");
         Check(blocker.GetCurrentDefense() == 1, "Rejecting an opposing Repair should not change the target.");
     }
-
     private static void RepairRejectsOtherBiomeSmoke()
     {
         var game = CreateRepairGame(out var player, out var source, out var target);
@@ -84,7 +75,6 @@ internal static partial class SmokeTests
         Check(!game.UseRepair(player, source, target), "Repair should reject a target in another biome.");
         Check(target.GetCurrentDefense() == 1, "A cross-biome Repair rejection should not change DEF.");
     }
-
     private static void RepairRejectsSourceWithoutKeywordSmoke()
     {
         var game = CreateRepairGame(out var player, out var source, out var target);
@@ -92,7 +82,6 @@ internal static partial class SmokeTests
         Check(!game.UseRepair(player, source, target), "A source without Repair should be rejected.");
         Check(target.GetCurrentDefense() == 1, "A source-without-Repair rejection should not change DEF.");
     }
-
     private static void RepairRejectsOpponentSourceSmoke()
     {
         var game = NewStartedGame(out var firstPlayer, out var secondPlayer);
@@ -110,7 +99,6 @@ internal static partial class SmokeTests
         Check(!game.UseRepair(firstPlayer, opposingSource, friendlyTarget), "Repair should reject a source controlled by the opponent.");
         Check(friendlyTarget.GetCurrentDefense() == 1, "An opponent-source rejection should not change the target.");
     }
-
     private static void RepairRejectsOutsideMainSmoke()
     {
         var game = CreateRepairGame(out var player, out var source, out var target);
@@ -120,7 +108,6 @@ internal static partial class SmokeTests
         Check(!game.UseRepair(player, source, target), "Repair should be rejected outside Main.");
         Check(target.GetCurrentDefense() == 1, "An outside-Main rejection should not change DEF.");
     }
-
     private static void RepairLevelTwoSmoke()
     {
         var game = CreateRepairGame(out var player, out var source, out var target);

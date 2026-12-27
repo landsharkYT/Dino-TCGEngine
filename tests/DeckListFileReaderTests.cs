@@ -39,8 +39,7 @@ public sealed class DeckListFileReaderTests
         try
         {
             Assert.Equal("Wetlands", new DeckListFileReader().LoadFromFile(path).Name);
-            Assert.Throws<FileNotFoundException>(() =>
-                new DeckListFileReader().LoadFromFile(missing));
+            Assert.Throws<FileNotFoundException>(() => new DeckListFileReader().LoadFromFile(missing));
         }
         finally
         {
@@ -57,16 +56,14 @@ public sealed class DeckListFileReaderTests
     [InlineData("{\"formatVersion\":1,\"name\":\"Wetlands\",\"cards\":[null]}")]
     public void InvalidShapeOrMissingFieldsAreRejected(string json)
     {
-        Assert.Throws<InvalidDataException>(() =>
-            new DeckListFileReader().LoadFromJson(json));
+        Assert.Throws<InvalidDataException>(() => new DeckListFileReader().LoadFromJson(json));
     }
     [Fact]
     public void MissingCardsPropertyIsRejected()
     {
         const string json = "{\"formatVersion\":1,\"name\":\"Wetlands\"}";
 
-        Assert.Throws<InvalidDataException>(() =>
-            new DeckListFileReader().LoadFromJson(json));
+        Assert.Throws<InvalidDataException>(() => new DeckListFileReader().LoadFromJson(json));
     }
     [Theory]
     [InlineData("00000000-0000-0000-0000-000000000000", 1)]
@@ -76,8 +73,7 @@ public sealed class DeckListFileReaderTests
     {
         string json = $"{{\"formatVersion\":1,\"name\":\"Wetlands\",\"cards\":[{{\"cardGuid\":\"{guid}\",\"quantity\":{quantity}}}]}}";
 
-        Assert.Throws<InvalidDataException>(() =>
-            new DeckListFileReader().LoadFromJson(json));
+        Assert.Throws<InvalidDataException>(() => new DeckListFileReader().LoadFromJson(json));
     }
     [Fact]
     public void DuplicateGuidEntriesAreRejectedBeforeDeckListCombinesThem()
@@ -93,16 +89,14 @@ public sealed class DeckListFileReaderTests
             }
         });
 
-        Assert.Throws<InvalidDataException>(() =>
-            new DeckListFileReader().LoadFromJson(json));
+        Assert.Throws<InvalidDataException>(() => new DeckListFileReader().LoadFromJson(json));
     }
     [Fact]
     public void MalformedGuidIsRejectedDuringDeserialization()
     {
         string json = "{\"formatVersion\":1,\"name\":\"Wetlands\",\"cards\":[{\"cardGuid\":\"nope\",\"quantity\":1}]}";
 
-        Assert.Throws<InvalidDataException>(() =>
-            new DeckListFileReader().LoadFromJson(json));
+        Assert.Throws<InvalidDataException>(() => new DeckListFileReader().LoadFromJson(json));
     }
     private static string ValidJson() => JsonSerializer.Serialize(new
     {

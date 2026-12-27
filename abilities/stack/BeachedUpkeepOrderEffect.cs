@@ -11,13 +11,10 @@ public sealed class BeachedUpkeepOrderEffect : PendingEffect, ICardChoicePending
         _remainingDinosaurs = dinosaurs.Distinct().ToList();
         if (_remainingDinosaurs.Count == 0)
         {
-            throw new ArgumentException(
-                "At least one Beached dinosaur is required.",
-                nameof(dinosaurs));
+            throw new ArgumentException("At least one Beached dinosaur is required.", nameof(dinosaurs));
         }
         PendingChoice = CreatePendingChoice();
     }
-
     public bool SubmitCardChoice(CardInstance? selectedCard)
     {
         if (PendingChoice == null || selectedCard == null)
@@ -33,7 +30,6 @@ public sealed class BeachedUpkeepOrderEffect : PendingEffect, ICardChoicePending
         PendingChoice = null;
         return true;
     }
-
     public override bool Resolve(GameInstance game)
     {
         ArgumentNullException.ThrowIfNull(game);
@@ -58,7 +54,6 @@ public sealed class BeachedUpkeepOrderEffect : PendingEffect, ICardChoicePending
         }
         return true;
     }
-
     private PendingCardChoice CreatePendingChoice()
     {
         return new PendingCardChoice("Choose which Beached dinosaur's Upkeep trigger resolves next.", Controller, _remainingDinosaurs, _remainingDinosaurs, allowsNoSelection: false);

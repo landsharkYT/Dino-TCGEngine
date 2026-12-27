@@ -31,6 +31,7 @@ public sealed record BlockDeclaredEvent : AbilityEvent
 public sealed record CombatDamageDealtEvent : AbilityEvent
 {
     public CardInstance Target { get; init; } = null!;
+    public PlayerState? TargetController { get; init; }
     public int Damage { get; init; }
     public bool ReducedHealth { get; init; }
     public CombatState Combat { get; init; } = null!;

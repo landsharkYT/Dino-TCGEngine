@@ -6,7 +6,10 @@ public enum DinosaurCombatDeclarationEffectKind
     SpikedBlock,
     TylosaurusBlocked,
     DeinosuchusBlocked,
-    FasolasuchusBlocked
+    FasolasuchusBlocked,
+    IchthyosaurusBlock,
+    TenontosaurusBlock,
+    TrilobiteBlock
 }
 
 public sealed class DinosaurCombatDeclarationEffect : PendingEffect
@@ -18,8 +21,9 @@ public sealed class DinosaurCombatDeclarationEffect : PendingEffect
     private readonly CombatState? _combatState;
     private readonly int _currentTurn;
     private readonly int _damage;
+    private readonly bool _payTrilobiteBiomass;
 
-    public DinosaurCombatDeclarationEffect(DinosaurCombatDeclarationEffectKind kind, CardInstance source, CardInstance? target, PlayerState controller, BiomeType triggerBiome, CombatState? combatState, int currentTurn, int damage)
+    public DinosaurCombatDeclarationEffect(DinosaurCombatDeclarationEffectKind kind, CardInstance source, CardInstance? target, PlayerState controller, BiomeType triggerBiome, CombatState? combatState, int currentTurn, int damage, bool payTrilobiteBiomass = false)
         : base(source, controller)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -32,6 +36,7 @@ public sealed class DinosaurCombatDeclarationEffect : PendingEffect
         _combatState = combatState;
         _currentTurn = currentTurn;
         _damage = damage;
+        _payTrilobiteBiomass = payTrilobiteBiomass;
     }
     public override bool Resolve(GameInstance game)
     {
@@ -65,6 +70,18 @@ public sealed class DinosaurCombatDeclarationEffect : PendingEffect
         if (_kind == DinosaurCombatDeclarationEffectKind.DeinosuchusBlocked || _kind == DinosaurCombatDeclarationEffectKind.FasolasuchusBlocked)
         {
             return ResolveAttackModifier(game, _damage);
+        }
+        if (_kind == DinosaurCombatDeclarationEffectKind.IchthyosaurusBlock)
+        {
+            return ResolveTargetCombatStatModifier(game, TemporaryStat.Attack, _damage);
+        }
+        if (_kind == DinosaurCombatDeclarationEffectKind.TenontosaurusBlock)
+        {
+            return ResolveTargetCombatStatModifier(game, TemporaryStat.Defense, _damage);
+        }
+        if (_kind == DinosaurCombatDeclarationEffectKind.TrilobiteBlock)
+        {
+            return ResolveTrilobiteBlock(game);
         }
 
         return false;
@@ -159,6 +176,26 @@ public sealed class DinosaurCombatDeclarationEffect : PendingEffect
 
         return _source.AddTemporaryStatModifier(TemporaryStat.Attack, amount, _currentTurn, TemporaryStatModifierDuration.EndOfTurn, _currentTurn);
     }
+    private bool ResolveTargetCombatStatModifier(GameInstance game, TemporaryStat stat, int amount)
+    {
+        if (_target == null || !game.Board.IsCardInPlay(_target))
+        {
+            return true;
+        }
+        return _target.AddTemporaryStatModifier(stat, amount, _currentTurn, TemporaryStatModifierDuration.EndOfCombatPhase, null);
+    }
+    private bool ResolveTrilobiteBlock(GameInstance game)
+    {
+        if (!_payTrilobiteBiomass || !game.Board.IsCardInPlay(_source))
+        {
+            return true;
+        }
+        if (!Controller.SpendBiomass(1))
+        {
+            return true;
+        }
+        return _source.AddTemporaryStatModifier(TemporaryStat.Defense, 1, _currentTurn, TemporaryStatModifierDuration.EndOfCombatPhase, null);
+    }
     private bool DealHealthDamage(GameInstance game, CardInstance target, int damage)
     {
         if (!game.Board.IsCardInPlay(target))
@@ -189,6 +226,9 @@ public sealed class DinosaurCombatDeclarationAbilityResolver
     private const string TylosaurusAbilityKey = "tylosaurus-effect";
     private const string DeinosuchusAbilityKey = "deinosuchus-effect";
     private const string FasolasuchusAbilityKey = "fasolasuchus-effect";
+    private const string IchthyosaurusAbilityKey = "ichthyosaurus-effect";
+    private const string TenontosaurusAbilityKey = "tenontosaurus-effect";
+    private const string TrilobiteAbilityKey = "trilobite-effect";
 
     private readonly BoardState _board;
 
@@ -224,12 +264,17 @@ public sealed class DinosaurCombatDeclarationAbilityResolver
 
         return effects;
     }
-    public List<PendingEffect> CreateBlockDeclarationEffects(CardInstance attacker, CardInstance blocker, bool isFirstBlocker, CombatState combatState, int currentTurn)
+    public List<PendingEffect> CreateBlockDeclarationEffects(CardInstance attacker, CardInstance blocker, bool isFirstBlocker, CombatState combatState, int currentTurn, IReadOnlyList<CardInstance>? tenontosaurusSources = null, bool payForTrilobite = false)
     {
         List<PendingEffect> effects = new List<PendingEffect>();
 
         PlayerState? blockerController = _board.GetController(blocker);
         PlayerState? attackerController = _board.GetController(attacker);
+
+        if (blockerController != null && HasAbilityKey(blocker, IchthyosaurusAbilityKey) && blocker.GetCurrentBiome() == BiomeType.Wetlands && attacker.GetCurrentSize() > blocker.GetCurrentSize())
+        {
+            effects.Add(new DinosaurCombatDeclarationEffect(DinosaurCombatDeclarationEffectKind.IchthyosaurusBlock, blocker, attacker, blockerController, blocker.GetCurrentBiome(), null, currentTurn, -1));
+        }
 
         if (blockerController != null && HasAbilityKey(blocker, AmargasaurusAbilityKey) && attacker.HasTrait(Traits.Flying))
         {
@@ -275,7 +320,51 @@ public sealed class DinosaurCombatDeclarationAbilityResolver
             effects.Add(new DinosaurCombatDeclarationEffect(DinosaurCombatDeclarationEffectKind.TylosaurusBlocked, attacker, null, attackerController, attacker.GetCurrentBiome(), combatState, currentTurn, 0));
         }
 
+        if (blockerController != null && tenontosaurusSources != null)
+        {
+            foreach (CardInstance tenontosaurus in tenontosaurusSources)
+            {
+                effects.Add(new DinosaurCombatDeclarationEffect(DinosaurCombatDeclarationEffectKind.TenontosaurusBlock, tenontosaurus, blocker, blockerController, blocker.GetCurrentBiome(), null, currentTurn, 1));
+            }
+        }
+        if (payForTrilobite && blockerController != null && HasAbilityKey(blocker, TrilobiteAbilityKey))
+        {
+            effects.Add(new DinosaurCombatDeclarationEffect(DinosaurCombatDeclarationEffectKind.TrilobiteBlock, blocker, null, blockerController, blocker.GetCurrentBiome(), null, currentTurn, 0, payTrilobiteBiomass: true));
+        }
+
         return effects;
+    }
+    public bool CanUseTenontosaurusForBlock(CardInstance source, CardInstance blocker, PlayerState controller, int currentTurn)
+    {
+        if (source == null || blocker == null || controller == null || currentTurn < 0 || source == blocker)
+        {
+            return false;
+        }
+        if (!_board.IsCardInPlay(source) || !_board.IsCardInPlay(blocker) || source.GetCardType() != CardType.Dino || blocker.GetCardType() != CardType.Dino)
+        {
+            return false;
+        }
+        if (!HasAbilityKey(source, TenontosaurusAbilityKey) || _board.GetController(source) != controller || _board.GetController(blocker) != controller)
+        {
+            return false;
+        }
+        if (source.GetCurrentBiome() != blocker.GetCurrentBiome() || !blocker.HasKeyword(Keywords.Herd.Name))
+        {
+            return false;
+        }
+        return source.CanUseTenontosaurusAbilityThisTurn();
+    }
+    public bool CanUseTrilobiteBlockChoice(CardInstance blocker, PlayerState controller)
+    {
+        if (blocker == null || controller == null || !_board.IsCardInPlay(blocker) || blocker.GetCardType() != CardType.Dino)
+        {
+            return false;
+        }
+        if (!HasAbilityKey(blocker, TrilobiteAbilityKey) || _board.GetController(blocker) != controller)
+        {
+            return false;
+        }
+        return controller.GetCurrentBiomass() >= 1;
     }
     private bool HasAbilityKey(CardInstance dinosaur, string abilityKey)
     {

@@ -13,21 +13,18 @@ public sealed class ConsumeTheWeakTests
         Assert.Equal(scenario.Target.GetMaxHealth(), scenario.Target.GetCurrentHealth());
         AssertSacrificeWasRemoved(scenario);
     }
-
     [Fact]
     public void ConsumeTheWeakRejectsMissingTargetBeforePayment()
     {
         Scenario scenario = ReadyScenario();
         AssertRejected(scenario, target: null, sacrifice: scenario.Sacrifice);
     }
-
     [Fact]
     public void ConsumeTheWeakRejectsMissingSacrificeBeforePayment()
     {
         Scenario scenario = ReadyScenario();
         AssertRejected(scenario, scenario.Target, sacrifice: null);
     }
-
     [Fact]
     public void ConsumeTheWeakRejectsSameTargetAndSacrifice()
     {
@@ -38,7 +35,6 @@ public sealed class ConsumeTheWeakTests
         Assert.Equal(CardZones.InPlay, scenario.Target.GetCurrentZoneName());
         Assert.Same(scenario.Active, scenario.Game.Board.GetController(scenario.Target));
     }
-
     [Fact]
     public void ConsumeTheWeakRejectsNonDinosaurSacrifice()
     {
@@ -47,7 +43,6 @@ public sealed class ConsumeTheWeakTests
 
         AssertRejected(scenario, scenario.Target, nonDinosaur);
     }
-
     [Fact]
     public void ConsumeTheWeakRejectsSacrificeOutsideOwnBoard()
     {
@@ -63,7 +58,6 @@ public sealed class ConsumeTheWeakTests
         AssertRejected(scenario, scenario.Target, inHand);
         AssertRejected(scenario, scenario.Target, inTarpits);
     }
-
     [Fact]
     public void ConsumeTheWeakRejectsOpponentsDinosaurAsSacrifice()
     {
@@ -71,7 +65,6 @@ public sealed class ConsumeTheWeakTests
 
         AssertRejected(scenario, scenario.Target, scenario.Sacrifice);
     }
-
     [Theory]
     [InlineData(5)]
     [InlineData(6)]
@@ -83,39 +76,25 @@ public sealed class ConsumeTheWeakTests
 
         AssertRejected(scenario, scenario.Target, scenario.Sacrifice);
     }
-
     [Fact]
     public void ConsumeTheWeakRejectsInvalidTargetsBeforePayment()
     {
         Scenario nonDinosaurTarget = ReadyScenario();
         CardInstance nonDinosaur = CreateNonDinosaur(960005);
-        AssertRejected(
-            nonDinosaurTarget,
-            nonDinosaur,
-            nonDinosaurTarget.Sacrifice);
+        AssertRejected(nonDinosaurTarget, nonDinosaur, nonDinosaurTarget.Sacrifice);
 
         Scenario offBoardTarget = ReadyScenario();
         CardInstance offBoard = CreateDinosaur(960006);
-        AssertRejected(
-            offBoardTarget,
-            offBoard,
-            offBoardTarget.Sacrifice);
+        AssertRejected(offBoardTarget, offBoard, offBoardTarget.Sacrifice);
 
         Scenario deadTarget = ReadyScenario();
         Damage(deadTarget.Target, deadTarget.Target.GetMaxHealth());
-        AssertRejected(
-            deadTarget,
-            deadTarget.Target,
-            deadTarget.Sacrifice);
+        AssertRejected(deadTarget, deadTarget.Target, deadTarget.Sacrifice);
 
         Scenario camoTarget = ReadyScenario(targetIsOpponent: true);
         Assert.True(camoTarget.Target.AddKeyword(Keywords.Camo.Name, 1));
-        AssertRejected(
-            camoTarget,
-            camoTarget.Target,
-            camoTarget.Sacrifice);
+        AssertRejected(camoTarget, camoTarget.Target, camoTarget.Sacrifice);
     }
-
     [Fact]
     public void ConsumeTheWeakSacrificesAndHealsBySacrificeMaximumHealth()
     {
@@ -130,7 +109,6 @@ public sealed class ConsumeTheWeakTests
         Assert.Equal(scenario.Sacrifice.GetMaxHealth(), scenario.Target.GetCurrentHealth());
         AssertSacrificeWasRemoved(scenario);
     }
-
     [Fact]
     public void ConsumeTheWeakHealingCannotExceedTargetMaximumHealth()
     {
@@ -142,7 +120,6 @@ public sealed class ConsumeTheWeakTests
         Assert.Equal(scenario.Target.GetMaxHealth(), scenario.Target.GetCurrentHealth());
         AssertSacrificeWasRemoved(scenario);
     }
-
     [Fact]
     public void ConsumeTheWeakSacrificesEvenWhenTargetIsAlreadyAtMaximumHealth()
     {
@@ -154,12 +131,10 @@ public sealed class ConsumeTheWeakTests
         Assert.Equal(scenario.Target.GetMaxHealth(), scenario.Target.GetCurrentHealth());
         AssertSacrificeWasRemoved(scenario);
     }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ConsumeTheWeakCanHealFriendlyOrOpposingNonCamoTarget(
-        bool targetIsOpponent)
+    public void ConsumeTheWeakCanHealFriendlyOrOpposingNonCamoTarget(bool targetIsOpponent)
     {
         Scenario scenario = ReadyScenario(targetIsOpponent: targetIsOpponent);
         Damage(scenario.Target, 2);
@@ -169,18 +144,13 @@ public sealed class ConsumeTheWeakTests
         Assert.Equal(scenario.Target.GetMaxHealth(), scenario.Target.GetCurrentHealth());
         AssertSacrificeWasRemoved(scenario);
     }
-
     [Fact]
     public void ConsumeTheWeakPaysInstantCostOnceAndMovesInstantToTarpits()
     {
         Scenario scenario = ReadyScenario(biomass: 7);
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
 
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            scenario.Target,
-            scenario.Sacrifice));
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, scenario.Target, scenario.Sacrifice));
 
         Assert.Equal(5, scenario.Active.GetCurrentBiomass());
         Assert.Equal(CardZones.Stack, scenario.Instant.GetCurrentZoneName());
@@ -196,12 +166,9 @@ public sealed class ConsumeTheWeakTests
         Assert.Equal(5, scenario.Active.GetCurrentBiomass());
         Assert.Equal(CardZones.Tarpits, scenario.Sacrifice.GetCurrentZoneName());
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
-        Assert.Single(scenario.Active.Tarpits.GetCards(),
-            card => card == scenario.Sacrifice);
-        Assert.Single(scenario.Active.Tarpits.GetCards(),
-            card => card == scenario.Instant);
+        Assert.Single(scenario.Active.Tarpits.GetCards(), card => card == scenario.Sacrifice);
+        Assert.Single(scenario.Active.Tarpits.GetCards(), card => card == scenario.Instant);
     }
-
     [Fact]
     public void ConsumeTheWeakRemovesSacrificeFromBoardAndClearsController()
     {
@@ -213,7 +180,6 @@ public sealed class ConsumeTheWeakTests
         Assert.Null(scenario.Game.Board.GetController(scenario.Sacrifice));
         Assert.False(scenario.Game.Board.IsCardInPlay(scenario.Sacrifice));
     }
-
     [Fact]
     public void ConsumeTheWeakDoesNothingIfTargetLeavesPlayWhilePending()
     {
@@ -229,7 +195,6 @@ public sealed class ConsumeTheWeakTests
         Assert.Same(scenario.Active, scenario.Game.Board.GetController(scenario.Sacrifice));
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
     }
-
     [Fact]
     public void ConsumeTheWeakDoesNothingIfTargetDiesWhilePending()
     {
@@ -246,7 +211,6 @@ public sealed class ConsumeTheWeakTests
         Assert.Same(scenario.Active, scenario.Game.Board.GetController(scenario.Sacrifice));
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
     }
-
     [Fact]
     public void ConsumeTheWeakDoesNothingIfSacrificeLeavesPlayWhilePending()
     {
@@ -260,12 +224,10 @@ public sealed class ConsumeTheWeakTests
 
         Assert.Equal(targetHealthBefore, scenario.Target.GetCurrentHealth());
         Assert.Equal(CardZones.Tarpits, scenario.Sacrifice.GetCurrentZoneName());
-        Assert.Single(scenario.Active.Tarpits.GetCards(),
-            card => card == scenario.Sacrifice);
+        Assert.Single(scenario.Active.Tarpits.GetCards(), card => card == scenario.Sacrifice);
         Assert.Null(scenario.Game.Board.GetController(scenario.Sacrifice));
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
     }
-
     [Fact]
     public void ConsumeTheWeakDoesNothingIfSacrificeChangesControllerWhilePending()
     {
@@ -283,29 +245,21 @@ public sealed class ConsumeTheWeakTests
         Assert.True(scenario.Game.Board.IsCardInPlay(scenario.Sacrifice));
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
     }
-
     [Fact]
     public async Task ConsumeTheWeakConcurrentPriorityPassesResolveOnlyOnce()
     {
         Scenario scenario = ReadyScenario(biomass: 7);
         Damage(scenario.Target, 2);
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            scenario.Target,
-            scenario.Sacrifice));
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, scenario.Target, scenario.Sacrifice));
         Assert.True(scenario.Game.PassPriority(scenario.Opponent));
 
-        bool[] finalPasses = await Task.WhenAll(
-            Task.Run(() => scenario.Game.PassPriority(scenario.Active)),
-            Task.Run(() => scenario.Game.PassPriority(scenario.Active)));
+        bool[] finalPasses = await Task.WhenAll(Task.Run(() => scenario.Game.PassPriority(scenario.Active)), Task.Run(() => scenario.Game.PassPriority(scenario.Active)));
 
         Assert.True(finalPasses.Count(result => result) <= 1);
         Assert.Equal(scenario.Target.GetMaxHealth(), scenario.Target.GetCurrentHealth());
         Assert.Equal(CardZones.Tarpits, scenario.Sacrifice.GetCurrentZoneName());
-        Assert.Single(scenario.Active.Tarpits.GetCards(),
-            card => card == scenario.Sacrifice);
+        Assert.Single(scenario.Active.Tarpits.GetCards(), card => card == scenario.Sacrifice);
         Assert.Equal(5, scenario.Active.GetCurrentBiomass());
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
         Assert.False(scenario.Game.HasPendingEffects());
@@ -314,11 +268,7 @@ public sealed class ConsumeTheWeakTests
         Assert.Equal(CardZones.Tarpits, scenario.Sacrifice.GetCurrentZoneName());
         Assert.Equal(5, scenario.Active.GetCurrentBiomass());
     }
-
-    private static void AssertRejected(
-        Scenario scenario,
-        CardInstance? target,
-        CardInstance? sacrifice)
+    private static void AssertRejected(Scenario scenario, CardInstance? target, CardInstance? sacrifice)
     {
         if (!scenario.Game.IsResponseWindowOpen())
         {
@@ -342,11 +292,7 @@ public sealed class ConsumeTheWeakTests
         bool responseOpenBefore = scenario.Game.IsResponseWindowOpen();
         PlayerState? priorityBefore = scenario.Game.GetPriorityPlayer();
 
-        Assert.False(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            target,
-            sacrifice));
+        Assert.False(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, target, sacrifice));
 
         Assert.Equal(biomassBefore, scenario.Active.GetCurrentBiomass());
         Assert.Equal(instantZoneBefore, scenario.Instant.GetCurrentZoneName());
@@ -354,80 +300,57 @@ public sealed class ConsumeTheWeakTests
         Assert.True(scenario.Active.Hand.Contains(scenario.Instant));
         Assert.Equal(targetHealthBefore, target?.GetCurrentHealth());
         Assert.Equal(targetZoneBefore, target?.GetCurrentZoneName());
-        Assert.Same(targetControllerBefore,
-            target == null ? null : scenario.Game.Board.GetController(target));
+        Assert.Same(targetControllerBefore, target == null ? null : scenario.Game.Board.GetController(target));
         Assert.Equal(sacrificeHealthBefore, sacrifice?.GetCurrentHealth());
         Assert.Equal(sacrificeZoneBefore, sacrifice?.GetCurrentZoneName());
-        Assert.Same(sacrificeControllerBefore,
-            sacrifice == null ? null : scenario.Game.Board.GetController(sacrifice));
-        Assert.Equal(
-            sacrificeInPlayBefore,
-            sacrifice != null && scenario.Game.Board.IsCardInPlay(sacrifice));
+        Assert.Same(sacrificeControllerBefore, sacrifice == null ? null : scenario.Game.Board.GetController(sacrifice));
+        Assert.Equal(sacrificeInPlayBefore, sacrifice != null && scenario.Game.Board.IsCardInPlay(sacrifice));
         Assert.Equal(responseOpenBefore, scenario.Game.IsResponseWindowOpen());
         Assert.Same(priorityBefore, scenario.Game.GetPriorityPlayer());
         Assert.False(scenario.Game.HasPendingEffects());
     }
-
     private static void PlayAndResolve(Scenario scenario)
     {
         PlayWithoutResolving(scenario);
         ResolvePlayed(scenario);
     }
-
     private static void PlayWithoutResolving(Scenario scenario)
     {
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            scenario.Target,
-            scenario.Sacrifice));
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, scenario.Target, scenario.Sacrifice));
         Assert.Equal(CardZones.Stack, scenario.Instant.GetCurrentZoneName());
     }
-
     private static void ResolvePlayed(Scenario scenario)
     {
         Assert.True(scenario.Game.PassPriority(scenario.Opponent));
         Assert.True(scenario.Game.PassPriority(scenario.Active));
     }
-
     private static void AssertSacrificeWasRemoved(Scenario scenario)
     {
         Assert.Equal(CardZones.Tarpits, scenario.Sacrifice.GetCurrentZoneName());
         Assert.False(scenario.Game.Board.IsCardInPlay(scenario.Sacrifice));
         Assert.Null(scenario.Game.Board.GetController(scenario.Sacrifice));
-        Assert.Single(scenario.Active.Tarpits.GetCards(),
-            card => card == scenario.Sacrifice);
+        Assert.Single(scenario.Active.Tarpits.GetCards(), card => card == scenario.Sacrifice);
     }
-
     private static void Damage(CardInstance card, int amount)
     {
         Assert.True(card.ModifyCurrentHealthWithoutDeathResolution(-amount, false));
     }
-
     private static void PutInHand(PlayerState player, CardInstance card)
     {
         Assert.True(card.SendToHand());
         Assert.True(player.Hand.Push(card));
     }
-
     private static void PutInTarpits(PlayerState player, CardInstance card)
     {
         Assert.True(card.SendToTarpits());
         Assert.True(player.Tarpits.Push(card));
     }
-
-    private static Scenario ReadyScenario(
-        bool targetIsOpponent = false,
-        bool sacrificeIsOpponent = false,
-        int biomass = 5)
+    private static Scenario ReadyScenario(bool targetIsOpponent = false, bool sacrificeIsOpponent = false, int biomass = 5)
     {
         PlayerState first = new PlayerState(CreateDeck(961000));
         PlayerState second = new PlayerState(CreateDeck(962000));
-        GameInstance game = new GameInstance(
-            first,
-            second,
-            new CardInstanceIDGenerator());
+        GameInstance game = new GameInstance(first, second, new CardInstanceIDGenerator());
         Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());
@@ -440,21 +363,10 @@ public sealed class ConsumeTheWeakTests
 
         CardInstance target = CreateDinosaur(960100);
         CardInstance sacrifice = CreateDinosaur(960101);
-        Assert.True(game.Board.AddCardToBoard(
-            targetController,
-            target,
-            BiomeType.Tundra));
-        Assert.True(game.Board.AddCardToBoard(
-            sacrificeController,
-            sacrifice,
-            BiomeType.Tundra));
+        Assert.True(game.Board.AddCardToBoard(targetController, target, BiomeType.Tundra));
+        Assert.True(game.Board.AddCardToBoard(sacrificeController, sacrifice, BiomeType.Tundra));
 
-        EffectCardData instantData = new EffectCardData(
-            "Consume the Weak",
-            TestCardIDs.FromInt(960102),
-            2,
-            -1,
-            CardType.Instant)
+        EffectCardData instantData = new EffectCardData("Consume the Weak", TestCardIDs.FromInt(960102), 2, -1, CardType.Instant)
         {
             AbilityKeys = new List<string>
             {
@@ -465,47 +377,17 @@ public sealed class ConsumeTheWeakTests
         PutInHand(active, instant);
         Assert.True(active.AddBiomass(biomass));
 
-        return new Scenario(
-            game,
-            active,
-            opponent,
-            target,
-            sacrifice,
-            instant);
+        return new Scenario(game, active, opponent, target, sacrifice, instant);
     }
-
     private static CardInstance CreateNonDinosaur(long instanceID)
     {
-        return new CardInstance(
-            new EffectCardData(
-                "Consume the Weak Non-Dinosaur",
-                TestCardIDs.FromInt((int)instanceID),
-                0,
-                -1,
-                CardType.Adaptation),
-            instanceID);
+        return new CardInstance(new EffectCardData("Consume the Weak Non-Dinosaur", TestCardIDs.FromInt((int)instanceID), 0, -1, CardType.Adaptation), instanceID);
     }
-
-    private static CardInstance CreateDinosaur(
-        long instanceID,
-        int maxHealth = 5)
+    private static CardInstance CreateDinosaur(long instanceID, int maxHealth = 5)
     {
-        DinoCardData data = new DinoCardData(
-            "Consume the Weak Dinosaur",
-            TestCardIDs.FromInt((int)instanceID),
-            1,
-            maxHealth,
-            2,
-            1,
-            1,
-            -1,
-            "consume-the-weak-test-dinosaur",
-            (int)TribeType.Tyrannosaurs,
-            new List<string>(),
-            new List<KeywordType>());
+        DinoCardData data = new DinoCardData("Consume the Weak Dinosaur", TestCardIDs.FromInt((int)instanceID), 1, maxHealth, 2, 1, 1, -1, "consume-the-weak-test-dinosaur", (int)TribeType.Tyrannosaurs, new List<string>(), new List<KeywordType>());
         return new CardInstance(data, instanceID);
     }
-
     private static Deck CreateDeck(int firstInstanceID)
     {
         Deck deck = new Deck();
@@ -516,11 +398,5 @@ public sealed class ConsumeTheWeakTests
         return deck;
     }
 
-    private sealed record Scenario(
-        GameInstance Game,
-        PlayerState Active,
-        PlayerState Opponent,
-        CardInstance Target,
-        CardInstance Sacrifice,
-        CardInstance Instant);
+    private sealed record Scenario(GameInstance Game, PlayerState Active, PlayerState Opponent, CardInstance Target, CardInstance Sacrifice, CardInstance Instant);
 }

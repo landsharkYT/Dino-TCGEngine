@@ -14,7 +14,6 @@ public sealed class FlashFloodInstantEffect : InstantEffect
         }
         return SelectedBiome == BiomeType.Wetlands || Biome.AreAdjacent(BiomeType.Wetlands, SelectedBiome);
     }
-
     protected override bool ResolveInstant(GameInstance game)
     {
         foreach (CardInstance card in game.Board.GetCardsInBiome(SelectedBiome))

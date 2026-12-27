@@ -309,7 +309,6 @@ internal static partial class SmokeTests
         }
         Environment.ExitCode = _failures == 0 ? 0 : 1;
     }
-
     private static void Run(string name, Action test)
     {
         try
@@ -324,7 +323,6 @@ internal static partial class SmokeTests
             WriteStatus("[FAIL]", ConsoleColor.Red, $"{name}: {exception.Message}");
         }
     }
-
     private static void WriteStatus(string status, ConsoleColor color, string message)
     {
         Console.ForegroundColor = color;
@@ -332,7 +330,6 @@ internal static partial class SmokeTests
         Console.ResetColor();
         Console.WriteLine($" {message}");
     }
-
     private static void Check(bool condition, string message)
     {
         if (!condition)

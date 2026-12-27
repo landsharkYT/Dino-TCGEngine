@@ -1,7 +1,6 @@
 public sealed class StarvationInstantEffect : TargetedInstantEffect
 {
     public StarvationInstantEffect(CardInstance instantCard, PlayerState controller, CardInstance target) : base(instantCard, controller, target){}
-
     protected override bool IsTargetLegal(GameInstance game, CardInstance target)
     {
         if(!TryGetLegalLivingDinosaurController(game, target, out PlayerState? targetController))

@@ -1,7 +1,6 @@
 public sealed class MeteorShowerInstantEffect : InstantEffect
 {
     public MeteorShowerInstantEffect(CardInstance instantCard, PlayerState controller) : base(instantCard, controller){}
-
     protected override bool ResolveInstant(GameInstance game)
     {
         List<CardInstance> dinosaursToRemove = new List<CardInstance>();

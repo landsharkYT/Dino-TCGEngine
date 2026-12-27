@@ -7,7 +7,6 @@ public class BoardLifecycleResolver
         ArgumentNullException.ThrowIfNull(board);
         _board = board;
     }
-
     public bool AddCardToBoard(PlayerState player, CardInstance card, BiomeType biome)
     {
         if (player == null || card == null)
@@ -45,10 +44,13 @@ public class BoardLifecycleResolver
         }
         return true;
     }
-
     public bool MigrateCard(CardInstance card, BiomeType destination)
     {
         if (card == null || !_board.IsCardInPlay(card))
+        {
+            return false;
+        }
+        if (!_board.CanMigrateIntoBiome(card, destination))
         {
             return false;
         }
@@ -77,10 +79,13 @@ public class BoardLifecycleResolver
         }
         return RefreshCurrentPhenomenonModifiers(card);
     }
-
     public bool MigrateCardByEffect(CardInstance card, BiomeType destination)
     {
         if (card == null || !_board.IsCardInPlay(card))
+        {
+            return false;
+        }
+        if (!_board.CanMigrateIntoBiome(card, destination))
         {
             return false;
         }
@@ -112,6 +117,10 @@ public class BoardLifecycleResolver
         {
             return false;
         }
+        if (!_board.CanMigrateIntoBiome(card, destination))
+        {
+            return false;
+        }
         if (_board.IsBeached(card) && destination != BiomeType.Wetlands)
         {
             return false;
@@ -126,7 +135,6 @@ public class BoardLifecycleResolver
         }
         return RefreshCurrentPhenomenonModifiers(card);
     }
-
     public bool ResolveUpkeep(PlayerState player)
     {
         if (player == null)
@@ -154,7 +162,6 @@ public class BoardLifecycleResolver
         }
         return resolvedAnyCard;
     }
-
     public bool ResolveUntap(PlayerState player)
     {
         if (player == null)
@@ -170,7 +177,6 @@ public class BoardLifecycleResolver
         }
         return true;
     }
-
     public bool ResolveFeeder(PlayerState player)
     {
         if (player == null)
@@ -193,7 +199,6 @@ public class BoardLifecycleResolver
         }
         return resolvedAnyFeeder;
     }
-
     public bool RemoveCardFromBoard(CardInstance card)
     {
         if (card == null)
@@ -213,14 +218,26 @@ public class BoardLifecycleResolver
         {
             return false;
         }
+        foreach (CardInstance recipient in _board.GetCardsInPlay())
+        {
+            if (recipient == card)
+            {
+                continue;
+            }
+            if (!recipient.RemoveTemporaryStatModifiersAppliedBy(card.GetInstanceID()))
+            {
+                return false;
+            }
+        }
         if (!_board.RemoveCardFromPlay(card))
         {
             return false;
         }
+        IReadOnlyList<CardInstance> dimetrodons = _board.InvalidateDimetrodonLinksForLeavingPlay(card);
+        _board.RequestDimetrodonReassignment(dimetrodons);
         _board.RemoveController(card);
         return true;
     }
-
     public bool SendCardToTarpits(CardInstance card)
     {
         if (card == null ||
@@ -261,7 +278,6 @@ public class BoardLifecycleResolver
         _board.ResolveDecompose(card, controller);
         return true;
     }
-
     public bool CollectCardsSentToTarpits()
     {
         foreach (CardInstance card in _board.GetCardsInPlay().ToList())
@@ -284,7 +300,6 @@ public class BoardLifecycleResolver
         }
         return true;
     }
-
     private bool CanAquaticEnterBiome(CardInstance card, BiomeType destination)
     {
         if (!card.HasTrait(Traits.Aquatic))
@@ -293,7 +308,6 @@ public class BoardLifecycleResolver
         }
         return _board.GetBiomeEnvironment(destination).AllowsAquaticEntry;
     }
-
     private bool RefreshCurrentPhenomenonModifiers(CardInstance card)
     {
         if (!_board.RemoveCurrentPhenomenonFromDinosaur(card))

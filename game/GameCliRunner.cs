@@ -6,7 +6,7 @@ public sealed class GameCliRunner
 {
     private const string InstantCommandSyntax = "instant <instanceID> [target <targetID>] [selected <cardID>] [biome <biome>] [move <dinosaurID>:<biome>] [move <dinosaurID>:<biome>] [moves none]";
     private const string AttackCommandSyntax = "attack <attackerID> [attackerID ...] [devastate <attackerID> <phenomenonID>] [grappler <attackerID> <enemyDinoID>] [hunter <attackerID> <enemyDinoID>] or attack none";
-    private const string BlockCommandSyntax = "block <attackerID> <blockerID> [grappler <targetID>]";
+    private const string BlockCommandSyntax = "block <attackerID> <blockerID> [grappler <targetID>] [tenontosaurus <sourceID> ...] [trilobite <blockerID>]";
     private readonly GameStatePrinter _statePrinter = new GameStatePrinter();
     private readonly IPlayerCommandSource _playerOneCommandSource;
     private readonly IPlayerCommandSource _playerTwoCommandSource;
@@ -169,7 +169,7 @@ public sealed class GameCliRunner
             IPlayerCommandSource commandSource = GetCommandSource(activePlayer, playerOne, playerTwo);
             string observation = _statePrinter.RenderPlayerView(game, activePlayer, playerOne, playerTwo);
             bool mustDiscard = game.GetCurrentPhase == GameInstance.GamePhases.Cleanup && activePlayer.Hand.Size() > 9;
-            string commandPrompt = $"Type advance, biomass <instanceID>, tap <instanceID>, phenomenon <instanceID>, adapt <adaptationID> <hostID>, play <instanceID> <biome> [targetID], play-biomass <instanceID> <biome> [targetID], unearthed <instanceID> <biome> [targetID], migrate <instanceID> <biome>, use archelon <sourceID>, use dilophosaurus <sourceID> <targetID>, use corythosaurus <sourceID> <herbivoreID> <biome>, use maiasaura <sourceID> <keen-eyes|defense>, use majungasaurus <sourceID> <tarpitsDinosaurID>, use repair <sourceID> <targetID>, use runner <sourceID> <biome>, use scavenge <sourceID> <tarpitsCardID>, {AttackCommandSyntax}, resolve, or quit.";
+            string commandPrompt = $"Type advance, biomass <instanceID>, tap <instanceID>, phenomenon <instanceID>, adapt <adaptationID> <hostID>, play <instanceID> <biome> [targetID], play-biomass <instanceID> <biome> [targetID], unearthed <instanceID> <biome> [targetID], migrate <instanceID> <biome>, use archelon <sourceID>, use dilophosaurus <sourceID> <targetID>, use corythosaurus <sourceID> <herbivoreID> <biome>, use maiasaura <sourceID> <keen-eyes|defense>, use majungasaurus <sourceID> <tarpitsDinosaurID>, use oviraptor <sourceID> <targetID>, use repair <sourceID> <targetID>, use runner <sourceID> <biome>, use scavenge <sourceID> <tarpitsCardID>, {AttackCommandSyntax}, resolve, or quit.";
             if (mustDiscard)
             {
                 commandPrompt = "Use discard <instanceID> until you have nine cards, then advance to end the turn. Type quit to exit.";
@@ -503,7 +503,7 @@ public sealed class GameCliRunner
     {
         if (commandParts.Length < 2)
         {
-            commandSource.ReceiveFeedback("Usage: use archelon <sourceID>, use dilophosaurus <sourceID> <targetID>, use corythosaurus <sourceID> <herbivoreID> <biome>, use maiasaura <sourceID> <keen-eyes|defense>, use majungasaurus <sourceID> <tarpitsDinosaurID>, use repair <sourceID> <targetID>, use runner <sourceID> <biome>, or use scavenge <sourceID> <tarpitsCardID>");
+            commandSource.ReceiveFeedback("Usage: use archelon <sourceID>, use dilophosaurus <sourceID> <targetID>, use corythosaurus <sourceID> <herbivoreID> <biome>, use maiasaura <sourceID> <keen-eyes|defense>, use majungasaurus <sourceID> <tarpitsDinosaurID>, use oviraptor <sourceID> <targetID>, use repair <sourceID> <targetID>, use runner <sourceID> <biome>, or use scavenge <sourceID> <tarpitsCardID>");
             return;
         }
         if (commandParts[1].Equals("archelon", StringComparison.OrdinalIgnoreCase))
@@ -707,7 +707,32 @@ public sealed class GameCliRunner
             }
             return;
         }
-        commandSource.ReceiveFeedback("Use archelon, dilophosaurus, corythosaurus, maiasaura, majungasaurus, repair, runner, or scavenge.");
+        if (commandParts[1].Equals("oviraptor", StringComparison.OrdinalIgnoreCase))
+        {
+            if (commandParts.Length != 4 || !long.TryParse(commandParts[2], out long oviraptorSourceID) || !long.TryParse(commandParts[3], out long oviraptorTargetID))
+            {
+                commandSource.ReceiveFeedback("Usage: use oviraptor <sourceID> <targetID>");
+                return;
+            }
+            CardInstance? oviraptorSource = FindCardControlledBy(game, player, oviraptorSourceID);
+            CardInstance? oviraptorTarget = FindCardControlledBy(game, player, oviraptorTargetID);
+            if (oviraptorSource == null || oviraptorSource.GetCardType() != CardType.Dino)
+            {
+                commandSource.ReceiveFeedback("Oviraptor requires one of your Dinosaurs in play as the source.");
+                return;
+            }
+            if (oviraptorTarget == null || oviraptorTarget.GetCardType() != CardType.Dino)
+            {
+                commandSource.ReceiveFeedback("Oviraptor requires another one of your Dinosaurs in play as the target.");
+                return;
+            }
+            if (!game.UseOviraptor(player, oviraptorSource, oviraptorTarget))
+            {
+                commandSource.ReceiveFeedback("Oviraptor was rejected.");
+            }
+            return;
+        }
+        commandSource.ReceiveFeedback("Use archelon, dilophosaurus, corythosaurus, maiasaura, majungasaurus, oviraptor, repair, runner, or scavenge.");
     }
     private void HandleAttackCommand(GameInstance game, PlayerState player, string[] commandParts, IPlayerCommandSource commandSource)
     {
@@ -1059,7 +1084,7 @@ public sealed class GameCliRunner
             }
             return null;
         }
-        if ((commandParts.Length != 3 && commandParts.Length != 5) || !commandParts[0].Equals("block", StringComparison.OrdinalIgnoreCase))
+        if (commandParts.Length < 3 || !commandParts[0].Equals("block", StringComparison.OrdinalIgnoreCase) || (commandParts.Length - 3) % 2 != 0)
         {
             commandSource.ReceiveFeedback($"Usage: {BlockCommandSyntax}");
             return null;
@@ -1082,28 +1107,58 @@ public sealed class GameCliRunner
             return null;
         }
         CardInstance? grapplerTarget = null;
-        if (commandParts.Length == 5)
+        List<CardInstance> tenontosaurusSources = new List<CardInstance>();
+        bool payForTrilobite = false;
+        for (int optionIndex = 3; optionIndex < commandParts.Length; optionIndex += 2)
         {
-            if (!commandParts[3].Equals("grappler", StringComparison.OrdinalIgnoreCase) || !long.TryParse(commandParts[4], out long grapplerTargetID))
+            string optionName = commandParts[optionIndex];
+            if (!long.TryParse(commandParts[optionIndex + 1], out long optionCardID))
             {
-                commandSource.ReceiveFeedback($"Usage: {BlockCommandSyntax}");
+                commandSource.ReceiveFeedback("Optional ability choices require valid instance IDs.");
                 return null;
             }
-            if (!blocker.HasKeyword(Keywords.Grappler.Name))
+            if (optionName.Equals("grappler", StringComparison.OrdinalIgnoreCase))
             {
-                commandSource.ReceiveFeedback("That blocker does not have Grappler.");
-                return null;
+                if (grapplerTarget != null || !blocker.HasKeyword(Keywords.Grappler.Name))
+                {
+                    commandSource.ReceiveFeedback($"Usage: {BlockCommandSyntax}");
+                    return null;
+                }
+                grapplerTarget = FindCardControlledBy(game, attackerPlayer, optionCardID);
+                if (grapplerTarget == null || !IsValidGrapplerTarget(game, blocker, grapplerTarget))
+                {
+                    commandSource.ReceiveFeedback("Grappler requires an opposing Dinosaur in the same biome within the source's Size limit. The target must be vulnerable to Grappler.");
+                    return null;
+                }
+                continue;
             }
-            grapplerTarget = FindCardControlledBy(game, attackerPlayer, grapplerTargetID);
-            if (grapplerTarget == null || !IsValidGrapplerTarget(game, blocker, grapplerTarget))
+            if (optionName.Equals("tenontosaurus", StringComparison.OrdinalIgnoreCase))
             {
-                commandSource.ReceiveFeedback("Grappler requires an opposing Dinosaur in the same biome within the source's Size limit. The target must be vulnerable to Grappler.");
-                return null;
+                CardInstance? tenontosaurus = FindCardControlledBy(game, defender, optionCardID);
+                if (tenontosaurus == null || tenontosaurus.GetCardType() != CardType.Dino || tenontosaurusSources.Contains(tenontosaurus))
+                {
+                    commandSource.ReceiveFeedback("That Tenontosaurus ID must identify one of your distinct Dinosaurs in play.");
+                    return null;
+                }
+                tenontosaurusSources.Add(tenontosaurus);
+                continue;
             }
+            if (optionName.Equals("trilobite", StringComparison.OrdinalIgnoreCase))
+            {
+                if (payForTrilobite || optionCardID != blockerID)
+                {
+                    commandSource.ReceiveFeedback($"Usage: {BlockCommandSyntax}");
+                    return null;
+                }
+                payForTrilobite = true;
+                continue;
+            }
+            commandSource.ReceiveFeedback($"Usage: {BlockCommandSyntax}");
+            return null;
         }
-        if (!game.DeclareBlocker(defender, attacker, blocker, grapplerTarget))
+        if (!game.DeclareBlocker(defender, attacker, blocker, grapplerTarget, tenontosaurusSources, payForTrilobite))
         {
-            commandSource.ReceiveFeedback("That block was rejected.");
+            commandSource.ReceiveFeedback("That block or optional ability choice was rejected.");
         }
         return null;
     }

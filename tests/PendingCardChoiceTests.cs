@@ -11,8 +11,7 @@ public sealed class PendingCardChoiceTests
         List<CardInstance> visibleCards = new() { visible };
         List<CardInstance> selectableCards = new() { selectable };
 
-        PendingCardChoice choice = new PendingCardChoice(
-            "Choose a card.", controller, visibleCards, selectableCards, false);
+        PendingCardChoice choice = new PendingCardChoice("Choose a card.", controller, visibleCards, selectableCards, false);
 
         visibleCards.Clear();
         selectableCards.Add(CreateDinosaur(125003));
@@ -20,25 +19,18 @@ public sealed class PendingCardChoiceTests
         Assert.Same(visible, Assert.Single(choice.VisibleCards));
         Assert.Same(selectable, Assert.Single(choice.SelectableCards));
     }
-
     [Fact]
     public void PendingChoiceRejectsInvalidPromptAndNullInputs()
     {
         PlayerState controller = new PlayerState(new Deck());
         List<CardInstance> cards = new() { CreateDinosaur(125010) };
 
-        Assert.Throws<ArgumentException>(() => new PendingCardChoice(
-            " ", controller, cards, cards, false));
-        Assert.Throws<ArgumentException>(() => new PendingCardChoice(
-            null!, controller, cards, cards, false));
-        Assert.Throws<ArgumentNullException>(() => new PendingCardChoice(
-            "Choose.", null!, cards, cards, false));
-        Assert.Throws<ArgumentNullException>(() => new PendingCardChoice(
-            "Choose.", controller, null!, cards, false));
-        Assert.Throws<ArgumentNullException>(() => new PendingCardChoice(
-            "Choose.", controller, cards, null!, false));
+        Assert.Throws<ArgumentException>(() => new PendingCardChoice(" ", controller, cards, cards, false));
+        Assert.Throws<ArgumentException>(() => new PendingCardChoice(null!, controller, cards, cards, false));
+        Assert.Throws<ArgumentNullException>(() => new PendingCardChoice("Choose.", null!, cards, cards, false));
+        Assert.Throws<ArgumentNullException>(() => new PendingCardChoice("Choose.", controller, null!, cards, false));
+        Assert.Throws<ArgumentNullException>(() => new PendingCardChoice("Choose.", controller, cards, null!, false));
     }
-
     [Fact]
     public void OnlyChoiceControllerCanRetrieveOrSubmitChoice()
     {
@@ -55,7 +47,6 @@ public sealed class PendingCardChoiceTests
         Assert.Same(scenario.Choice, scenario.Game.GetPendingCardChoice(scenario.Controller));
         Assert.Equal(0, scenario.Effect.CompletedResolutionCount);
     }
-
     [Fact]
     public void ValidChoiceIsAcceptedOnce()
     {
@@ -71,7 +62,6 @@ public sealed class PendingCardChoiceTests
         Assert.False(scenario.Game.HasPendingEffects());
         Assert.False(scenario.Game.IsResponseWindowOpen());
     }
-
     [Fact]
     public void InvalidChoiceIsRejectedWithoutClearingPendingChoice()
     {
@@ -85,7 +75,6 @@ public sealed class PendingCardChoiceTests
         Assert.Equal(CardZones.Deck, invalid.GetCurrentZoneName());
         Assert.Equal(0, scenario.Effect.CompletedResolutionCount);
     }
-
     [Fact]
     public void DecliningChoiceFollowsAllowsNoSelection()
     {
@@ -99,7 +88,6 @@ public sealed class PendingCardChoiceTests
         Assert.Same(disallowed.Choice, disallowed.Game.GetPendingCardChoice(disallowed.Controller));
         Assert.Equal(0, disallowed.Effect.CompletedResolutionCount);
     }
-
     [Fact]
     public void PendingChoicePausesResolutionAndBlocksPhaseAdvancement()
     {
@@ -111,7 +99,6 @@ public sealed class PendingCardChoiceTests
         Assert.False(scenario.Game.AdvancePhase());
         Assert.Equal(GameInstance.GamePhases.Main, scenario.Game.GetCurrentPhase);
     }
-
     [Fact]
     public void SubmittingChoiceResumesStackAndClosesWindowWhenEmpty()
     {
@@ -136,7 +123,6 @@ public sealed class PendingCardChoiceTests
         Assert.False(scenario.Game.IsResponseWindowOpen());
         Assert.Null(scenario.Game.GetPriorityPlayer());
     }
-
     [Fact]
     public void PendingChoiceBlocksPriorityInstantAndNewEffectsWithoutPayment()
     {
@@ -150,10 +136,7 @@ public sealed class PendingCardChoiceTests
         CountingEffect child = new CountingEffect(scenario.Controller);
 
         Assert.False(scenario.Game.PassPriority(priorityBefore!));
-        Assert.False(scenario.Game.PlayInstant(
-            scenario.Controller,
-            instant,
-            new NoOpInstantEffect(instant, scenario.Controller)));
+        Assert.False(scenario.Game.PlayInstant(scenario.Controller, instant, new NoOpInstantEffect(instant, scenario.Controller)));
         Assert.False(scenario.Game.AddPendingEffect(child, scenario.Controller));
         Assert.False(scenario.Game.AddTriggeredEffects(new[] { child }));
 
@@ -165,16 +148,13 @@ public sealed class PendingCardChoiceTests
         Assert.True(scenario.Game.HasPendingEffects());
         Assert.Equal(0, child.ResolutionCount);
     }
-
     [Fact]
     public async Task ConcurrentChoiceSubmissionsResolveAtMostOnce()
     {
         ChoiceScenario scenario = ChoicePendingScenario();
         CardInstance selected = Assert.Single(scenario.Choice.SelectableCards);
 
-        bool[] accepted = await Task.WhenAll(
-            Task.Run(() => scenario.Game.SubmitPendingCardChoice(scenario.Controller, selected)),
-            Task.Run(() => scenario.Game.SubmitPendingCardChoice(scenario.Controller, selected)));
+        bool[] accepted = await Task.WhenAll(Task.Run(() => scenario.Game.SubmitPendingCardChoice(scenario.Controller, selected)), Task.Run(() => scenario.Game.SubmitPendingCardChoice(scenario.Controller, selected)));
 
         Assert.True(accepted.Count(result => result) <= 1);
         Assert.Equal(1, scenario.Effect.CompletedResolutionCount);
@@ -182,10 +162,7 @@ public sealed class PendingCardChoiceTests
         Assert.False(scenario.Game.HasPendingEffects());
         Assert.False(scenario.Game.IsResponseWindowOpen());
     }
-
-    private static ChoiceScenario ChoicePendingScenario(
-        bool allowsNoSelection = true,
-        bool withLowerEffect = false)
+    private static ChoiceScenario ChoicePendingScenario(bool allowsNoSelection = true, bool withLowerEffect = false)
     {
         (GameInstance game, PlayerState first, PlayerState second, PlayerState active) = CreateStartedGame();
         CardInstance selectable = CreateDinosaur(125020);
@@ -197,21 +174,15 @@ public sealed class PendingCardChoiceTests
             Assert.True(game.AddPendingEffect(lower, active));
         }
 
-        ChoiceEffect effect = new ChoiceEffect(
-            active,
-            new[] { visible, selectable },
-            new[] { selectable },
-            allowsNoSelection);
+        ChoiceEffect effect = new ChoiceEffect(active, new[] { visible, selectable }, new[] { selectable }, allowsNoSelection);
         Assert.True(game.AddPendingEffect(effect, active));
         PlayerState opponent = active == first ? second : first;
         Assert.True(game.PassPriority(opponent));
         Assert.True(game.PassPriority(active));
 
-        PendingCardChoice choice = Assert.IsType<PendingCardChoice>(
-            game.GetPendingCardChoice(active));
+        PendingCardChoice choice = Assert.IsType<PendingCardChoice>(game.GetPendingCardChoice(active));
         return new ChoiceScenario(game, first, second, active, opponent, effect, choice, lower);
     }
-
     private static (GameInstance Game, PlayerState First, PlayerState Second, PlayerState Active)
         CreateStartedGame()
     {
@@ -224,7 +195,6 @@ public sealed class PendingCardChoiceTests
         Assert.True(game.AdvancePhase());
         return (game, first, second, game.GetActivePlayer()!);
     }
-
     private static Deck CreateDeck(int firstId)
     {
         Deck deck = new Deck();
@@ -234,45 +204,18 @@ public sealed class PendingCardChoiceTests
         }
         return deck;
     }
-
     private static CardInstance CreateDinosaur(long instanceId)
     {
-        DinoCardData data = new DinoCardData(
-            "Pending Choice Dinosaur",
-            TestCardIDs.FromInt((int)instanceId),
-            1,
-            5,
-            2,
-            1,
-            2,
-            -1,
-            "pending-choice-dinosaur",
-            (int)TribeType.Tyrannosaurs,
-            new List<string>(),
-            new List<KeywordType>());
+        DinoCardData data = new DinoCardData("Pending Choice Dinosaur", TestCardIDs.FromInt((int)instanceId), 1, 5, 2, 1, 2, -1, "pending-choice-dinosaur", (int)TribeType.Tyrannosaurs, new List<string>(), new List<KeywordType>());
         return new CardInstance(data, instanceId);
     }
-
     private static CardInstance CreateInstant(long instanceId)
     {
-        EffectCardData data = new EffectCardData(
-            "Pending Choice Test Instant",
-            TestCardIDs.FromInt((int)instanceId),
-            2,
-            -1,
-            CardType.Instant);
+        EffectCardData data = new EffectCardData("Pending Choice Test Instant", TestCardIDs.FromInt((int)instanceId), 2, -1, CardType.Instant);
         return new CardInstance(data, instanceId);
     }
 
-    private sealed record ChoiceScenario(
-        GameInstance Game,
-        PlayerState First,
-        PlayerState Second,
-        PlayerState Controller,
-        PlayerState Opponent,
-        ChoiceEffect Effect,
-        PendingCardChoice Choice,
-        CountingEffect? LowerEffect);
+    private sealed record ChoiceScenario(GameInstance Game, PlayerState First, PlayerState Second, PlayerState Controller, PlayerState Opponent, ChoiceEffect Effect, PendingCardChoice Choice, CountingEffect? LowerEffect);
 
     private sealed class ChoiceEffect : PendingEffect, ICardChoicePendingEffect
     {
@@ -284,23 +227,17 @@ public sealed class PendingCardChoiceTests
         public PendingCardChoice? PendingChoice { get; private set; }
         public CardInstance? SelectedCard { get; private set; }
         public int CompletedResolutionCount { get; private set; }
-        public ChoiceEffect(
-            PlayerState controller,
-            IEnumerable<CardInstance> visibleCards,
-            IEnumerable<CardInstance> selectableCards,
-            bool allowsNoSelection) : base(null, controller)
+        public ChoiceEffect(PlayerState controller, IEnumerable<CardInstance> visibleCards, IEnumerable<CardInstance> selectableCards, bool allowsNoSelection) : base(null, controller)
         {
             _visibleCards = visibleCards.ToList();
             _selectableCards = selectableCards.ToList();
             _allowsNoSelection = allowsNoSelection;
         }
-
         public override bool Resolve(GameInstance game)
         {
             if (PendingChoice == null && !_submitted)
             {
-                PendingChoice = new PendingCardChoice(
-                    "Choose a card.", Controller, _visibleCards, _selectableCards, _allowsNoSelection);
+                PendingChoice = new PendingCardChoice("Choose a card.", Controller, _visibleCards, _selectableCards, _allowsNoSelection);
                 return false;
             }
             if (!_submitted)
@@ -310,7 +247,6 @@ public sealed class PendingCardChoiceTests
             CompletedResolutionCount++;
             return true;
         }
-
         public bool SubmitCardChoice(CardInstance? selectedCard)
         {
             if (PendingChoice == null ||
@@ -331,7 +267,6 @@ public sealed class PendingCardChoiceTests
         public int ResolutionCount { get; private set; }
 
         public CountingEffect(PlayerState controller) : base(null, controller) { }
-
         public override bool Resolve(GameInstance game)
         {
             ResolutionCount++;
@@ -343,7 +278,6 @@ public sealed class PendingCardChoiceTests
     {
         public NoOpInstantEffect(CardInstance instantCard, PlayerState controller)
             : base(instantCard, controller) { }
-
         protected override bool ResolveInstant(GameInstance game) => true;
     }
 }

@@ -14,8 +14,7 @@ public sealed class CardCatalog
             }
             if (definition.CardID == Guid.Empty)
             {
-                throw new ArgumentException(
-                    "A card definition cannot have an empty CardID.");
+                throw new ArgumentException("A card definition cannot have an empty CardID.");
             }
             if (_definitionsByID.ContainsKey(definition.CardID))
             {
@@ -35,27 +34,22 @@ public sealed class CardCatalog
         }
         _abilityRegistry = abilityRegistry;
     }
-
     public bool TryGetDefinition(Guid cardID, out DatabaseCardDefinition? definition)
     {
         return _definitionsByID.TryGetValue(cardID, out definition);
     }
-
     public DatabaseCardDefinition? GetDefinition(Guid cardID)
     {
         return _definitionsByID.GetValueOrDefault(cardID);
     }
-
     public IReadOnlyList<DatabaseCardDefinition> GetAllDefinitions()
     {
         return _definitionsByID.Values.ToList().AsReadOnly();
     }
-
     public int Count()
     {
         return _definitionsByID.Count();
     }
-
     public bool TryGetAbilities(Guid cardID, out IReadOnlyList<string> abilities)
     {
         if(_abilityRegistry == null)
@@ -65,7 +59,6 @@ public sealed class CardCatalog
         }
         return _abilityRegistry.TryGetAbilities(cardID, out abilities);
     }
-
     public bool CardHasAbility(Guid cardID, string abilityKey)
     {
         if(_abilityRegistry == null)

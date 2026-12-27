@@ -1,0 +1,118 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Xunit;
+
+public sealed class AgentMatchRunnerTests
+{
+    [Fact]
+    public async Task TypedRunnerRoutesOpeningAndTurnDecisions()
+    {
+        CliGame fixture = GameEngineCliHarness.CreateMulliganGame();
+        List<AgentDecisionKind> firstDecisions = new List<AgentDecisionKind>();
+        List<AgentDecisionKind> secondDecisions = new List<AgentDecisionKind>();
+
+        DelegateAgentActionSource first = new DelegateAgentActionSource(observation =>
+        {
+            firstDecisions.Add(observation.Decision);
+            if (observation.Decision == AgentDecisionKind.OpeningHand)
+            {
+                return AgentActionSourceResult.FromAction(new AgentAction { Type = AgentActionKind.KeepOpeningHand });
+            }
+            return AgentActionSourceResult.EndOfInput();
+        }, message => { });
+
+        DelegateAgentActionSource second = new DelegateAgentActionSource(observation =>
+        {
+            secondDecisions.Add(observation.Decision);
+            if (observation.Decision == AgentDecisionKind.OpeningHand)
+            {
+                return AgentActionSourceResult.FromAction(new AgentAction { Type = AgentActionKind.KeepOpeningHand });
+            }
+            return AgentActionSourceResult.EndOfInput();
+        }, message => { });
+
+        AgentMatchRunner runner = new AgentMatchRunner(first, second);
+        MatchRunResult result = await runner.RunAsync(fixture.Game, fixture.First, fixture.Second);
+
+        Assert.Equal(MatchRunOutcome.Interrupted, result.Outcome);
+        if (fixture.Active == fixture.First)
+        {
+            Assert.Equal(new[] { AgentDecisionKind.OpeningHand, AgentDecisionKind.TurnAction }, firstDecisions);
+            Assert.Equal(AgentDecisionKind.OpeningHand, Assert.Single(secondDecisions));
+        }
+        else
+        {
+            Assert.Equal(AgentDecisionKind.OpeningHand, Assert.Single(firstDecisions));
+            Assert.Equal(new[] { AgentDecisionKind.OpeningHand, AgentDecisionKind.TurnAction }, secondDecisions);
+        }
+    }
+    [Fact]
+    public async Task RejectedActionGivesFeedbackBeforeRetry()
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame();
+        List<GameInstance.GamePhases> phases = new List<GameInstance.GamePhases>();
+        List<string> feedback = new List<string>();
+        AgentAction invalidDiscard = new AgentAction { Type = AgentActionKind.DiscardCard, CardInstanceId = fixture.Active.Hand.GetCards()[0].GetInstanceID() };
+        Queue<AgentActionSourceResult> answers = new Queue<AgentActionSourceResult>(new[]
+        {
+            AgentActionSourceResult.FromAction(invalidDiscard),
+            AgentActionSourceResult.FromAction(new AgentAction { Type = AgentActionKind.AdvancePhase }),
+            AgentActionSourceResult.EndOfInput()
+        });
+        DelegateAgentActionSource active = new DelegateAgentActionSource(observation =>
+        {
+            phases.Add(observation.Phase);
+            if (phases.Count == 2)
+            {
+                Assert.Equal("Action was rejected.", Assert.Single(feedback));
+            }
+            return answers.Dequeue();
+        }, feedback.Add);
+        DelegateAgentActionSource opponent = new DelegateAgentActionSource(_ => throw new InvalidOperationException("The opponent should not be prompted."), message => Assert.Fail($"Unexpected opponent feedback: {message}"));
+        DelegateAgentActionSource first = active;
+        DelegateAgentActionSource second = opponent;
+        if (fixture.Active == fixture.Second)
+        {
+            (first, second) = (second, first);
+        }
+
+        MatchRunResult result = await new AgentMatchRunner(first, second).RunAsync(fixture.Game, fixture.First, fixture.Second);
+
+        Assert.Equal(MatchRunOutcome.Interrupted, result.Outcome);
+        Assert.Equal(new[] { GameInstance.GamePhases.Main, GameInstance.GamePhases.Main, GameInstance.GamePhases.Combat }, phases);
+        Assert.Equal("Action was rejected.", Assert.Single(feedback));
+        Assert.Empty(answers);
+    }
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CancellationWhileAwaitingActionInterruptsWithoutAdvancing(bool sourceObservesCancellation)
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame();
+        using CancellationTokenSource cancellation = new CancellationTokenSource();
+        TaskCompletionSource<AgentActionSourceResult> answer = new TaskCompletionSource<AgentActionSourceResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        int requests = 0;
+        DelegateAgentActionSource source = new DelegateAgentActionSource((observation, token) =>
+        {
+            requests++;
+            Assert.Equal(cancellation.Token, token);
+            if (sourceObservesCancellation)
+            {
+                return answer.Task.WaitAsync(token);
+            }
+            return answer.Task;
+        }, message => Assert.Fail($"Unexpected feedback: {message}"));
+
+        Task<MatchRunResult> run = new AgentMatchRunner(source, source).RunAsync(fixture.Game, fixture.First, fixture.Second, cancellation.Token);
+        Assert.False(run.IsCompleted);
+        cancellation.Cancel();
+        if (!sourceObservesCancellation)
+        {
+            answer.SetResult(AgentActionSourceResult.FromAction(new AgentAction { Type = AgentActionKind.AdvancePhase }));
+        }
+
+        Assert.Equal(new MatchRunResult(MatchRunOutcome.Interrupted, "Match was cancelled."), await run.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.Equal(GameInstance.GamePhases.Main, fixture.Game.GetCurrentPhase);
+        Assert.Equal(1, requests);
+    }
+}

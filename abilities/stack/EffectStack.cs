@@ -5,6 +5,11 @@ public class EffectStack
     {
         return _effects.Count > 0;
     }
+    public IReadOnlyList<PendingEffect> GetPendingEffectsTopFirst()
+    {
+        // Stack.ToArray() returns the next effect to resolve first.
+        return _effects.ToArray();
+    }
     public int Count()
     {
         return _effects.Count;
@@ -14,7 +19,6 @@ public class EffectStack
         ArgumentNullException.ThrowIfNull(effect);
         _effects.Push(effect);
     }
-
     public PendingEffect? Peek()
     {
         if(_effects.Count == 0)
@@ -23,7 +27,6 @@ public class EffectStack
         }
         return _effects.Peek();
     }
-
     public PendingEffect? Pop()
     {
         if(_effects.Count == 0)
@@ -32,6 +35,5 @@ public class EffectStack
         }
         return _effects.Pop();
     }
-
     public EffectStack(){}
 }

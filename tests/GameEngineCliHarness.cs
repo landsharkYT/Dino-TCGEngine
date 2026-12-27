@@ -26,8 +26,7 @@ internal static class GameEngineCliHarness
     }
     public static string RunMatch(CliGame fixture, params string[] commands)
     {
-        return Capture(new StringReader(string.Join('\n', commands)), () =>
-            RunMatchWithInput(fixture));
+        return Capture(new StringReader(string.Join('\n', commands)), () => RunMatchWithInput(fixture));
     }
     public static CommandSourceResult ToCommandSourceResult(string? command)
     {
@@ -146,7 +145,6 @@ internal static class GameEngineCliHarness
         }
         return deck;
     }
-
 }
 
 internal sealed record CliGame(GameInstance Game, PlayerState First, PlayerState Second, PlayerState Active, PlayerState Opponent);

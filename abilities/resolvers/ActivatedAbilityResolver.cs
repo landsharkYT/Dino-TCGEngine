@@ -11,6 +11,7 @@ public class ActivatedAbilityResolver
     private const string CorythosaurusAbilityKey = "corythosaurus-effect";
     private const string MaiasauraAbilityKey = "maiasaura-effect";
     private const string MajungasaurusAbilityKey = "majungasaurus-effect";
+    private const string OviraptorAbilityKey = "oviraptor-effect";
     private readonly GameInstance _game;
     private readonly Dictionary<(long InstanceID, string AbilityKey), int> _lastUsedTurnByAbility = new Dictionary<(long InstanceID, string AbilityKey), int>();
 
@@ -19,7 +20,6 @@ public class ActivatedAbilityResolver
         ArgumentNullException.ThrowIfNull(game);
         _game = game;
     }
-
     public bool CanUseDinosaurAbility(PlayerState player, CardInstance source)
     {
         if (_game.GetCurrentGameStatus != GameInstance.GameStatus.active)
@@ -44,7 +44,6 @@ public class ActivatedAbilityResolver
         }
         return _game.GetCurrentPhase == GameInstance.GamePhases.Main && _game.GetActivePlayer() == player && !_game.HasPendingEffects();
     }
-
     public bool UseRepair(PlayerState player, CardInstance source, CardInstance target)
     {
         if (target == null)
@@ -157,6 +156,42 @@ public class ActivatedAbilityResolver
             return false;
         }
         MarkAbilityUsedThisTurn(source, ArchelonAbilityKey, currentTurn);
+        return true;
+    }
+    public bool UseOviraptor(PlayerState player, CardInstance source, CardInstance target)
+    {
+        if (target == null || !CanUseMainPhaseDinosaurAbility(player, source))
+        {
+            return false;
+        }
+        if (source.GetCardType() != CardType.Dino || !HasAbilityKey(source, OviraptorAbilityKey))
+        {
+            return false;
+        }
+        int currentTurn = _game.GetTurnCount;
+        if (!CanUseAbilityThisTurn(source, OviraptorAbilityKey, currentTurn))
+        {
+            return false;
+        }
+        if (target == source || !_game.Board.IsCardInPlay(target) || target.GetCardType() != CardType.Dino || _game.Board.GetController(target) != player || target.GetCurrentBiome() != source.GetCurrentBiome())
+        {
+            return false;
+        }
+        int boneCollectorBonus = _game.Board.GetBoneCollectorBonus(source);
+        int expirationTurn = currentTurn + 2;
+        if (boneCollectorBonus > 0 && !target.AddTemporaryStatModifier(TemporaryStat.Defense, boneCollectorBonus, currentTurn, TemporaryStatModifierDuration.StartOfTurn, expirationTurn, TemporaryStatModifierOperation.Add, source.GetInstanceID()))
+        {
+            return false;
+        }
+        if (!source.AddTemporaryKeywordModifier(Keywords.BoneCollector.Name, 0, currentTurn, TemporaryStatModifierDuration.StartOfTurn, expirationTurn))
+        {
+            if (boneCollectorBonus > 0)
+            {
+                target.RemoveTemporaryStatModifiersAppliedBy(source.GetInstanceID());
+            }
+            return false;
+        }
+        MarkAbilityUsedThisTurn(source, OviraptorAbilityKey, currentTurn);
         return true;
     }
     public bool UseDilophosaurus(PlayerState player, CardInstance source, CardInstance target)

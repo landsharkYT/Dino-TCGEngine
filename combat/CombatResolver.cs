@@ -1,5 +1,6 @@
 public class CombatResolver
 {
+    private const string ShunosaurusAbilityKey = "shunosaurus-effect";
     private readonly BoardState _board;
     private readonly CombatTriggeredAbilityResolver _combatTriggeredAbilities;
     private readonly DinosaurCombatDamageCalculator _dinosaurCombatDamageCalculator;
@@ -46,7 +47,6 @@ public class CombatResolver
         }
         return true;
     }
-
     private bool AllFrenziedAttackersAreIncluded(PlayerState player, List<CardInstance> selectedAttackers, int currentTurn)
     {
         foreach(CardInstance card in _board.GetCardsControlledBy(player))
@@ -66,7 +66,6 @@ public class CombatResolver
         }
         return true;
     }
-
     public bool CanBlock(CardInstance blocker, CardInstance attacker, PlayerState? activePlayer, int currentTurn)
     {
         if (blocker == null || attacker == null || activePlayer == null)
@@ -127,7 +126,6 @@ public class CombatResolver
         }
         return true;
     }
-    
     private bool CanPassFlyingRestriction(CardInstance blocker, CardInstance attacker)
     {
         if (_board.IsBeached(blocker) && attacker.HasTrait(Traits.Flying))
@@ -142,13 +140,16 @@ public class CombatResolver
         {
             return true;
         }
-        if(blocker.HasKeyword(Keywords.Reach.Name)){
+        if (blocker.HasKeyword(Keywords.Reach.Name))
+        {
+            return true;
+        }
+        if (_dinosaurCombatRules.HasOxalaiaReach(blocker))
+        {
             return true;
         }
         return false;
-        
     }
-
     private bool CanPassAquaticRestriction(CardInstance blocker, CardInstance attacker)
     {
         BiomeType attackerBiome = GetCombatBiome(attacker);
@@ -185,7 +186,6 @@ public class CombatResolver
     {
         return _board.IsCardInPlay(card);
     }
-
     private bool IsActiveBlockerForAttacker(CardInstance blocker, CardInstance attacker, CombatState combatState)
     {
         if (combatState.IsRemovedFromCombat(blocker))
@@ -211,7 +211,6 @@ public class CombatResolver
         }
         return true;
     }
-
     public void UpdateBeachedCombatRemoval(CombatState combatState)
     {
         ArgumentNullException.ThrowIfNull(combatState);
@@ -397,6 +396,10 @@ public class CombatResolver
         }
         foreach(CardInstance attacker in selectedAttackers)
         {
+            if (!attacker.MarkAttackedThisTurn())
+            {
+                return false;
+            }
             attacker.BreakCamo();
             attacker.TapCard();
             combatState.Attackers.Add(attacker);
@@ -417,14 +420,12 @@ public class CombatResolver
         combatState.BeginBlockerDeclaration();
         return true;
     }
-
 // Compatibility overload for callers that do not track turn state.
 // Direct resolver calls are treated as occurring on turn 1.
     public bool DeclareAttackers(PlayerState player, List<CardInstance> selectedAttackers, PlayerState? activePlayer, CombatState combatState, Dictionary<CardInstance, CardInstance>? devestateTargets = null, Dictionary<CardInstance, CardInstance>? grapplerTargets = null)
     {
         return DeclareAttackers(player, selectedAttackers, activePlayer, combatState, 1, devestateTargets, grapplerTargets, null);
     }
-
     public bool DeclareBlocker(PlayerState defender, PlayerState? nonActivePlayer, PlayerState? activePlayer, CardInstance attacker, CardInstance blocker, CombatState combatState, int currentTurn, CardInstance? grapplerTarget = null)
     {
         if(defender == null || nonActivePlayer == null || attacker == null || blocker == null)
@@ -542,7 +543,7 @@ public class CombatResolver
     public void ResolveUnblockedAttack(PlayerState defender, CardInstance attacker)
     {
         ResolveCombatPuncture(attacker);
-        defender.TakeDamage(_board.GetEffectiveAttack(attacker));
+        defender.TakeDamage(_dinosaurCombatDamageCalculator.GetAttackingAttack(attacker));
     }
     public void ResolveStampedeDamage(PlayerState defender, CardInstance attacker, int remainingAttack, List<CardInstance> blockers, CombatState combatState)
     {
@@ -568,7 +569,22 @@ public class CombatResolver
             blocker.ApplyArmorDamage(crushLevel);
         }
     }
-
+    private void ApplyCounterattackCrush(CardInstance attacker, List<CardInstance> blockers)
+    {
+        foreach (CardInstance blocker in blockers)
+        {
+            if (!blocker.GetCurrentAbilityKeys().Contains(ShunosaurusAbilityKey, StringComparer.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+            int crushLevel = blocker.GetKeywordLevel(Keywords.Crush.Name);
+            if (crushLevel <= 0)
+            {
+                continue;
+            }
+            attacker.ApplyArmorDamage(crushLevel);
+        }
+    }
     private void LockDamageAssignments(CardInstance attacker, CardInstance blocker, int damageToBlocker, int damageToAttacker, CombatState combatState)
     {
         if(!combatState.LockedDamageAssignments.TryGetValue(attacker, out List<CombatDamageAssignment>? assignments))
@@ -716,13 +732,20 @@ public class CombatResolver
             }
         return hasPuncture;
     }
-
-    public void ApplyPendingCombatDamage(List<(CardInstance source, CardInstance target, int damage)> pendingDamage, CombatState combatState)
+    public List<PendingEffect> ApplyPendingCombatDamage(List<(CardInstance source, CardInstance target, int damage)> pendingDamage, CombatState combatState)
     {
-        // Check prevention while both sides of each simultaneous hit are still in play.
-        List<(CardInstance source, CardInstance target, int damage)> unpreventedDamage = pendingDamage.Where(hit => !_dinosaurCombatDamageCalculator.PreventsCombatDamage(hit.source, hit.target, combatState.Attackers.Contains(hit.source))).ToList();
+        return ApplyPendingCombatDamage(pendingDamage, combatState, -1, null);
+    }
+    public List<PendingEffect> ApplyPendingCombatDamage(List<(CardInstance source, CardInstance target, int damage)> pendingDamage, CombatState combatState, int currentTurn, PlayerState? activePlayer)
+    {
+        List<PendingEffect> triggeredEffects = new List<PendingEffect>();
+        // Check prevention and capture controllers while both sides of each simultaneous hit are still in play.
+        List<(CardInstance source, CardInstance target, int damage, PlayerState? sourceController, PlayerState? targetController)> hitsWithControllers = pendingDamage
+            .Where(hit => !_dinosaurCombatDamageCalculator.PreventsCombatDamage(hit.source, hit.target, combatState.Attackers.Contains(hit.source)))
+            .Select(hit => (hit.source, hit.target, hit.damage, _board.GetController(hit.source), _board.GetController(hit.target)))
+            .ToList();
         List<(CardInstance source, CardInstance target)> gorgeEvents = new List<(CardInstance source, CardInstance target)>();
-        foreach ((CardInstance source, CardInstance target, int damage) in unpreventedDamage)
+        foreach ((CardInstance source, CardInstance target, int damage, PlayerState? sourceController, PlayerState? targetController) in hitsWithControllers)
         {
             bool reducedHealth = ApplyCombatDamageEvent(source, target, damage);
             if (!reducedHealth)
@@ -733,11 +756,18 @@ public class CombatResolver
                 {
                     Source = source,
                     Target = target,
+                    Controller = sourceController,
+                    TargetController = targetController,
                     Damage = damage,
                     ReducedHealth = reducedHealth,
                     Combat = combatState
                 };
-            _combatTriggeredAbilities.Resolve(damageEvent);
+            _combatTriggeredAbilities.Resolve(damageEvent, currentTurn, activePlayer);
+            PendingEffect? gorgonopsEffect = _combatTriggeredAbilities.CreateGorgonopsKillEffect(source, target, sourceController, targetController);
+            if (gorgonopsEffect != null)
+            {
+                triggeredEffects.Add(gorgonopsEffect);
+            }
             if (target.IsInTarpits())
             {
                 gorgeEvents.Add((source, target));
@@ -747,13 +777,12 @@ public class CombatResolver
         {
             _combatTriggeredAbilities.ResolveGorgeTrigger(source, target);
         }
+        return triggeredEffects;
     }
-
     private bool HasDoubleStrike(CardInstance card)
     {
         return card.HasKeyword(Keywords.DoubleStrike.Name);
     }
-
     private int GetDoubleStrikeHitDamage(int totalDamage, bool sourceHasDoubleStrike, bool secondHit)
     {
         if (secondHit)
@@ -770,7 +799,6 @@ public class CombatResolver
         }
         return totalDamage;
     }
-
     private void ResolveLockedSecondHit(CardInstance attacker, CombatState combatState, List<(CardInstance source, CardInstance target, int damage)> pendingDamage)
     {
         if(!combatState.LockedDamageAssignments.TryGetValue(attacker, out List<CombatDamageAssignment>? assignments))
@@ -800,17 +828,14 @@ public class CombatResolver
             pendingDamage.Add((assignment.Source, assignment.Target, damage));
         }
     }
-
     public List<(CardInstance source, CardInstance target, int damage)> ResolveFirstCombatHit(PlayerState defender, CombatState combatState)
     {
         return ResolveOneCombatHit(defender, combatState, false);
     }
-
     public List<(CardInstance source, CardInstance target, int damage)> ResolveSecondCombatHit(PlayerState defender, CombatState combatState)
     {
         return ResolveOneCombatHit(defender, combatState, true);
     }
-
     private bool CanDealSecondHit(CardInstance attacker, List<CardInstance> blockers)
     {
         if (HasDoubleStrike(attacker))
@@ -819,7 +844,6 @@ public class CombatResolver
         }
         return blockers.Any(blocker => HasDoubleStrike(blocker));
     }
-
     private List<(CardInstance source, CardInstance target, int damage)> ResolveOneCombatHit(PlayerState defender, CombatState combatState, bool secondHit)
     {
         ArgumentNullException.ThrowIfNull(defender);
@@ -841,6 +865,10 @@ public class CombatResolver
                 continue;
             }
             List<CardInstance> activeBlockers = assignedBlockers.Where(blocker => IsActiveBlockerForAttacker(blocker, attacker, combatState)).ToList();
+            if (!secondHit)
+            {
+                ApplyCounterattackCrush(attacker, activeBlockers);
+            }
             if (secondHit && !CanDealSecondHit(attacker, activeBlockers))
             {
                 continue;
@@ -861,7 +889,7 @@ public class CombatResolver
                     // The attacker remains blocked, but the migrated blocker cannot deal or receive combat damage.
                     if (attacker.HasKeyword(Keywords.Stampede.Name))
                     {
-                        defender.TakeDamage(_board.GetEffectiveAttack(attacker));
+                        defender.TakeDamage(_dinosaurCombatDamageCalculator.GetAttackingAttack(attacker));
                     }
                     continue;
                 }
@@ -877,8 +905,6 @@ public class CombatResolver
         }
         return pendingDamage;
     }
-
-
     private bool ResolveCorrosiveSpit(CardInstance attacker, CardInstance blocker)
     {
         if (attacker.HasKeyword(Keywords.CorrosiveSpit.Name))
@@ -897,7 +923,6 @@ public class CombatResolver
         }
         return true;
     }
-
     private bool IsPhenomenonActive(string abilityKey)
     {
         CardInstance phenomenon = _board.CurrentPhenomenon;
@@ -918,10 +943,13 @@ public class CombatResolver
     {
         return IsPhenomenonActive(BuiltInPhenomenonEffectRegistry.MonsoonAbilityKey);
     }
-
     private bool IsIceAgeCombatRestricted(CardInstance dinosaur)
     {
         if (!IsPhenomenonActive(BuiltInPhenomenonEffectRegistry.IceAgeAbilityKey))
+        {
+            return false;
+        }
+        if (DinosaurPhenomenonImmunity.IgnoresEffect(dinosaur, BuiltInPhenomenonEffectRegistry.IceAgeAbilityKey))
         {
             return false;
         }
@@ -931,7 +959,6 @@ public class CombatResolver
         }
         return !dinosaur.HasTrait(Traits.Endotherm);
     }
-
     private BiomeType GetCombatBiome(CardInstance dinosaur)
     {
         if (IsMonsoonActive() && dinosaur.HasTrait(Traits.Aquatic))
@@ -940,5 +967,4 @@ public class CombatResolver
         }
         return dinosaur.GetCurrentBiome();
     }
-
 }

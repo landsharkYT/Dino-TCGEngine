@@ -10,7 +10,6 @@ public sealed class AdaptationAttachmentEffect : PendingEffect, ITargetedPending
         Adaptation = adaptation;
         Target = target;
     }
-
     public override bool Resolve(GameInstance game)
     {
         ArgumentNullException.ThrowIfNull(game);
@@ -24,7 +23,6 @@ public sealed class AdaptationAttachmentEffect : PendingEffect, ITargetedPending
         }
         return SendAdaptationToTarpits();
     }
-
     private bool IsLegalAtResolution(GameInstance game)
     {
         if (Adaptation.GetCardType() != CardType.Adaptation || !Adaptation.IsOnStack())
@@ -37,7 +35,6 @@ public sealed class AdaptationAttachmentEffect : PendingEffect, ITargetedPending
         }
         return game.Board.GetController(Target) == Controller;
     }
-
     private bool SendAdaptationToTarpits()
     {
         if (!Adaptation.SendToTarpits())

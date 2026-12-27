@@ -16,7 +16,6 @@ public sealed class ApexRoarInstantEffect : InstantEffect, ITargetedPendingEffec
         }
         return game.CanRedirectTopPendingInstant(Controller);
     }
-
     protected override bool ResolveInstant(GameInstance game)
     {
         if (!IsValidCarnivoreTarget(game))
@@ -26,7 +25,6 @@ public sealed class ApexRoarInstantEffect : InstantEffect, ITargetedPendingEffec
         game.TryRedirectTopPendingInstantTarget(Controller, Target);
         return true;
     }
-
     private bool IsValidCarnivoreTarget(GameInstance game)
     {
         if (Target.GetCardType() != CardType.Dino)

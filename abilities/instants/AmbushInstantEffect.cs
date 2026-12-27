@@ -1,7 +1,6 @@
 public sealed class AmbushInstantEffect : TargetedInstantEffect
 {
     public AmbushInstantEffect(CardInstance instantCard, PlayerState controller, CardInstance target) : base(instantCard, controller, target){}
-
     public override bool CanPlay(GameInstance game)
     {
         ArgumentNullException.ThrowIfNull(game);
@@ -12,7 +11,6 @@ public sealed class AmbushInstantEffect : TargetedInstantEffect
         }
         return HasFriendlyDinosaurInBiome(game, targetBiome);
     }
-
     protected override bool IsTargetLegal(GameInstance game, CardInstance target)
     {
         if (game.GetCurrentPhase != GameInstance.GamePhases.Combat)
@@ -43,7 +41,6 @@ public sealed class AmbushInstantEffect : TargetedInstantEffect
         }
         return IsAmbushBiome(target.GetCurrentBiome());
     }
-
     protected override bool ResolveAgainstTarget(GameInstance game, CardInstance target)
     {
         int currentTurn = game.GetTurnCount;
@@ -54,7 +51,6 @@ public sealed class AmbushInstantEffect : TargetedInstantEffect
         }
         return target.AddTemporaryKeywordModifier( Keywords.Camo.Name, 0, currentTurn, TemporaryStatModifierDuration.EndOfTurn, currentTurn);
     }
-
     private bool HasFriendlyDinosaurInBiome(GameInstance game, BiomeType biome)
     {
         foreach (CardInstance card in game.Board.GetCardsControlledBy(Controller))
@@ -67,7 +63,6 @@ public sealed class AmbushInstantEffect : TargetedInstantEffect
 
         return false;
     }
-
     private static bool IsAmbushBiome(BiomeType biome)
     {
         return biome == BiomeType.Plains || biome == BiomeType.Wetlands;

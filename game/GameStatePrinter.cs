@@ -10,6 +10,7 @@ internal sealed class GameStatePrinter
         output.AppendLine("Player status and zone counts:");
         AppendPlayerSummary(output, playerOne, viewingPlayer == playerOne, playerOne, playerTwo);
         AppendPlayerSummary(output, playerTwo, viewingPlayer == playerTwo, playerOne, playerTwo);
+        AppendPendingEffectStack(output, game);
         output.AppendLine("Your Biomass row:");
         foreach (CardInstance card in viewingPlayer.Biomass.GetCards())
         {
@@ -82,7 +83,7 @@ internal sealed class GameStatePrinter
             AppendRulesText(output, card, "    ");
             if (card.GetCardType() == CardType.Dino)
             {
-                output.AppendLine($"    HP {card.GetCurrentHealth()}/{card.GetMaxHealth()} | " + $"ATK {card.GetCurrentAttack()} | DEF {card.GetCurrentDefense()} | " + $"Tapped: {card.IsTapped()}");
+                output.AppendLine($"    HP {card.GetCurrentHealth()}/{card.GetMaxHealth()} | ATK {game.Board.GetEffectiveAttack(card)} | DEF {game.Board.GetEffectiveDefense(card)} | Tapped: {card.IsTapped()}");
                 output.AppendLine($"    Size: {card.GetCurrentSize()}");
                 IReadOnlyList<string> traits = card.GetCurrentTraits();
                 output.AppendLine("    Active traits:");
@@ -123,6 +124,7 @@ internal sealed class GameStatePrinter
                         output.AppendLine($"      {counter.Name}: {counter.Amount}");
                     }
                 }
+                AppendDinosaurStatusAndModifiers(output, game, card);
                 IReadOnlyList<CardInstance> attachedCards = card.GetAttachedCards();
                 if (attachedCards.Count == 0)
                 {
@@ -209,6 +211,200 @@ internal sealed class GameStatePrinter
             AppendRulesText(output, card, "    ");
         }
         return output.ToString();
+    }
+    private void AppendDinosaurStatusAndModifiers(StringBuilder output, GameInstance game, CardInstance card)
+    {
+        List<string> statuses = new List<string>();
+        int currentTurn = game.GetTurnCount;
+        if (game.Board.IsBeached(card))
+        {
+            statuses.Add("Beached");
+        }
+        if (card.HasKeyword(Keywords.Camo.Name) && card.IsCamoBroken())
+        {
+            statuses.Add("Camo is broken");
+        }
+        bool canAct = card.CanActOnTurn(currentTurn);
+        int cannotActUntilTurn = card.GetCannotActUntilTurn();
+        if (!canAct)
+        {
+            statuses.Add($"Cannot use activated abilities through turn {cannotActUntilTurn}");
+        }
+        if (!canAct || !card.CanAttackOnTurn(currentTurn))
+        {
+            int cannotAttackUntilTurn = Math.Max(cannotActUntilTurn, card.GetCannotAttackUntilTurn());
+            statuses.Add($"Cannot attack through turn {cannotAttackUntilTurn}");
+        }
+        if (!card.CanBlockOnTurn(currentTurn))
+        {
+            int cannotBlockUntilTurn = Math.Max(cannotActUntilTurn, card.GetCannotBlockUntilTurn());
+            statuses.Add($"Cannot block through turn {cannotBlockUntilTurn}");
+        }
+        if (card.IsMigrationRestrictedByGrapple())
+        {
+            statuses.Add("Grappled: cannot migrate");
+        }
+        if (card.IsHealingRestrictedByGrapple())
+        {
+            statuses.Add("Grappled: cannot be healed");
+        }
+        int armorDamage = card.GetCurrentArmorDamage();
+        if (armorDamage > 0)
+        {
+            statuses.Add($"Armor damage: {armorDamage}");
+        }
+        if (statuses.Count == 0)
+        {
+            output.AppendLine("    Status: none");
+        }
+        else
+        {
+            output.AppendLine("    Status:");
+            foreach (string status in statuses)
+            {
+                output.AppendLine($"      {status}");
+            }
+        }
+        AppendTemporaryStatModifiers(output, card);
+        AppendTemporaryKeywordModifiers(output, card);
+        AppendOngoingModifiersAndGrants(output, card);
+    }
+    private void AppendTemporaryStatModifiers(StringBuilder output, CardInstance card)
+    {
+        IReadOnlyList<TemporaryStatModifier> modifiers = card.GetTemporaryStatModifiers();
+        output.AppendLine("    Temporary stat modifiers:");
+        if (modifiers.Count == 0)
+        {
+            output.AppendLine("      none");
+            return;
+        }
+        foreach (TemporaryStatModifier modifier in modifiers)
+        {
+            string change;
+            if (modifier.Operation == TemporaryStatModifierOperation.Set)
+            {
+                change = $"{modifier.Stat} set to {modifier.Amount}";
+            }
+            else if (modifier.Amount > 0)
+            {
+                change = $"{modifier.Stat} +{modifier.Amount}";
+            }
+            else
+            {
+                change = $"{modifier.Stat} {modifier.Amount}";
+            }
+            output.AppendLine($"      {change} | {FormatModifierExpiration(modifier.Duration, modifier.ExpiresAfterTurn)}");
+            if (modifier.SourceInstanceID.HasValue)
+            {
+                output.AppendLine($"        Source instance ID: {modifier.SourceInstanceID.Value}");
+            }
+        }
+    }
+    private void AppendTemporaryKeywordModifiers(StringBuilder output, CardInstance card)
+    {
+        IReadOnlyList<TemporaryKeywordModifier> modifiers = card.GetTemporaryKeywordModifiers();
+        output.AppendLine("    Temporary keyword changes:");
+        if (modifiers.Count == 0)
+        {
+            output.AppendLine("      none");
+            return;
+        }
+        foreach (TemporaryKeywordModifier modifier in modifiers)
+        {
+            string change;
+            if (modifier.Level == 0)
+            {
+                change = $"{modifier.KeywordName} suppressed";
+            }
+            else
+            {
+                change = $"{modifier.KeywordName} level {modifier.Level}";
+            }
+            output.AppendLine($"      {change} | {FormatModifierExpiration(modifier.Duration, modifier.ExpiresAfterTurn)}");
+        }
+    }
+    private void AppendOngoingModifiersAndGrants(StringBuilder output, CardInstance card)
+    {
+        IReadOnlyList<OngoingStatModifier> statModifiers = card.GetOngoingStatModifiers();
+        IReadOnlyList<OngoingTraitGrant> traitGrants = card.GetOngoingTraitGrants();
+        IReadOnlyList<OngoingKeywordGrant> keywordGrants = card.GetOngoingKeywordGrants();
+        output.AppendLine("    Ongoing modifiers and grants:");
+        if (statModifiers.Count == 0 && traitGrants.Count == 0 && keywordGrants.Count == 0)
+        {
+            output.AppendLine("      none");
+            return;
+        }
+        foreach (OngoingStatModifier modifier in statModifiers)
+        {
+            string amount = modifier.Amount.ToString();
+            if (modifier.Amount > 0)
+            {
+                amount = $"+{modifier.Amount}";
+            }
+            output.AppendLine($"      {modifier.Stat} {amount} | source instance ID: {modifier.SourceInstanceID}");
+        }
+        foreach (OngoingTraitGrant grant in traitGrants)
+        {
+            output.AppendLine($"      Trait granted: {grant.TraitName} | source instance ID: {grant.SourceInstanceID}");
+        }
+        foreach (OngoingKeywordGrant grant in keywordGrants)
+        {
+            output.AppendLine($"      Keyword granted: {grant.Keyword.Name} level {grant.Keyword.Level} | source instance ID: {grant.SourceInstanceID}");
+        }
+    }
+    private string FormatModifierExpiration(TemporaryStatModifierDuration duration, int? expiresAfterTurn)
+    {
+        if (duration == TemporaryStatModifierDuration.EndOfCombatPhase)
+        {
+            return "expires at end of combat";
+        }
+        if (!expiresAfterTurn.HasValue)
+        {
+            return duration.ToString();
+        }
+        if (duration == TemporaryStatModifierDuration.EndOfTurn)
+        {
+            return $"expires at end of turn {expiresAfterTurn.Value}";
+        }
+        if (duration == TemporaryStatModifierDuration.StartOfTurn)
+        {
+            return $"expires at start of turn {expiresAfterTurn.Value}";
+        }
+        return duration.ToString();
+    }
+    private void AppendPendingEffectStack(StringBuilder output, GameInstance game)
+    {
+        if (!game.IsResponseWindowOpen())
+        {
+            return;
+        }
+        IReadOnlyList<PendingEffectView> pendingEffects = game.GetPendingEffectViews();
+        output.AppendLine("Pending effects (top resolves next):");
+        if (pendingEffects.Count == 0)
+        {
+            output.AppendLine("  (empty)");
+            return;
+        }
+        foreach (PendingEffectView effect in pendingEffects)
+        {
+            output.AppendLine($"  Stack position {effect.StackPosition}");
+            output.AppendLine($"    Summary: {effect.Summary}");
+            output.AppendLine($"    Controller: {effect.Controller}");
+            output.AppendLine($"    Source: {effect.SourceName}");
+            if (effect.SourceInstanceId.HasValue)
+            {
+                output.AppendLine($"    Source instance ID: {effect.SourceInstanceId.Value}");
+            }
+            if (effect.TargetInstanceId.HasValue)
+            {
+                output.AppendLine($"    Target: {effect.TargetName}");
+                output.AppendLine($"    Target instance ID: {effect.TargetInstanceId.Value}");
+            }
+            if (!string.IsNullOrWhiteSpace(effect.SourceRulesText))
+            {
+                output.AppendLine($"    Source rules: {effect.SourceRulesText}");
+            }
+        }
     }
     private void AppendRulesText(StringBuilder output, CardInstance card, string indentation)
     {

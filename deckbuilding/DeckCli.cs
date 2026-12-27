@@ -23,6 +23,14 @@ public sealed class DeckCli
         {
             return RunExport(args);
         }
+        if (args[0].Equals("list", StringComparison.OrdinalIgnoreCase))
+        {
+            return RunList(args);
+        }
+        if (args[0].Equals("save", StringComparison.OrdinalIgnoreCase))
+        {
+            return RunSave(args);
+        }
         PrintUsage();
         return 2;
     }
@@ -120,6 +128,69 @@ public sealed class DeckCli
         catch (Exception exception)
         {
             PrintJsonResult("error", null, 0, new[] { exception.Message }, null);
+            return 2;
+        }
+    }
+    private int RunList(string[] args)
+    {
+        if (args.Length != 2)
+        {
+            PrintUsage();
+            return 2;
+        }
+        try
+        {
+            DeckLibrary library = new DeckLibrary(args[1]);
+            IReadOnlyList<SavedDeck> decks = library.ListDecks();
+            JsonSerializerOptions options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+            Console.WriteLine(JsonSerializer.Serialize(new { decks }, options));
+            return 0;
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine($"Deck library could not be listed: {exception.Message}");
+            return 2;
+        }
+    }
+    private int RunSave(string[] args)
+    {
+        if (args.Length != 4)
+        {
+            PrintUsage();
+            return 2;
+        }
+        try
+        {
+            DatabaseCardReader cardReader = new DatabaseCardReader();
+            IReadOnlyList<DatabaseCardDefinition> definitions = cardReader.LoadFromFile(args[1]);
+            CardCatalog catalog = new CardCatalog(definitions);
+            DeckListFileReader deckReader = new DeckListFileReader();
+            DeckListFile draft = deckReader.LoadFromFile(args[2]);
+            DeckLibrary library = new DeckLibrary(args[3]);
+            DeckSaveResult result = library.SaveDeck(draft, catalog);
+            string status;
+            int exitCode;
+            if (result.Saved)
+            {
+                status = "saved";
+                exitCode = 0;
+            }
+            else if (result.DuplicatePath != null)
+            {
+                status = "duplicate";
+                exitCode = 1;
+            }
+            else
+            {
+                status = "invalid";
+                exitCode = 1;
+            }
+            PrintSaveResult(status, draft.Name, draft.ToDeckList().GetTotalCards(), result.FilePath, result.DuplicatePath, result.Errors);
+            return exitCode;
+        }
+        catch (Exception exception)
+        {
+            PrintSaveResult("error", null, 0, null, null, new[] { exception.Message });
             return 2;
         }
     }
@@ -231,10 +302,25 @@ public sealed class DeckCli
         };
         Console.WriteLine(JsonSerializer.Serialize(result));
     }
+    private static void PrintSaveResult(string status, string? deckName, int cardCount, string? filePath, string? duplicatePath, IReadOnlyList<string> errors)
+    {
+        var result = new
+        {
+            status,
+            deckName,
+            cardCount,
+            filePath,
+            duplicatePath,
+            errors
+        };
+        Console.WriteLine(JsonSerializer.Serialize(result));
+    }
     private static void PrintUsage()
     {
         Console.Error.WriteLine(ContextUsage);
         Console.Error.WriteLine("Usage: DinoTCG Engine deck validate <catalog-v3.json> <deck.json> [--json]");
         Console.Error.WriteLine("Usage: DinoTCG Engine deck export <catalog-v3.json> <draft.json> <output.json>");
+        Console.Error.WriteLine("Usage: DinoTCG Engine deck list <library-directory>");
+        Console.Error.WriteLine("Usage: DinoTCG Engine deck save <catalog-v3.json> <draft.json> <library-directory>");
     }
 }

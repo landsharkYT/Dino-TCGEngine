@@ -280,6 +280,190 @@ public sealed class DinosaurActivatedAbilityTests
         Assert.True(herbivore.HasKeyword(Keywords.KeenEyes.Name));
         Assert.True(fixture.Opponent.Exile.Contains(remains));
     }
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(4, 2)]
+    public void OviraptorTransfersTheCurrentBonusUntilItsControllersNextTurn(int tarpitsCount, int bonus)
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame();
+        GameInstance game = fixture.Game;
+        CardInstance oviraptor = AddOviraptor(fixture);
+        CardInstance target = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
+        AddTarpitsCards(fixture.Active, tarpitsCount);
+
+        Assert.Equal(2 + bonus, game.Board.GetEffectiveDefense(oviraptor));
+        Assert.True(game.UseOviraptor(fixture.Active, oviraptor, target));
+        Assert.False(game.UseOviraptor(fixture.Active, oviraptor, target));
+        Assert.False(oviraptor.HasKeyword(Keywords.BoneCollector.Name));
+        Assert.Equal(2, game.Board.GetEffectiveDefense(oviraptor));
+        Assert.Equal(2 + bonus, game.Board.GetEffectiveDefense(target));
+
+        AddTarpitsCards(fixture.Active, 2);
+        FinishTurnFromMain(game);
+        Assert.Same(fixture.Opponent, game.GetActivePlayer());
+        Assert.Equal(2 + bonus, game.Board.GetEffectiveDefense(target));
+        Assert.False(oviraptor.HasKeyword(Keywords.BoneCollector.Name));
+        Assert.True(game.AdvancePhase());
+        Assert.True(game.AdvancePhase());
+        Assert.True(game.AdvancePhase());
+        FinishTurnFromMain(game);
+
+        Assert.Same(fixture.Active, game.GetActivePlayer());
+        Assert.Equal(GameInstance.GamePhases.Untap, game.GetCurrentPhase);
+        Assert.True(oviraptor.HasKeyword(Keywords.BoneCollector.Name));
+        Assert.Equal(3 + bonus, game.Board.GetEffectiveDefense(oviraptor));
+        Assert.Equal(2, game.Board.GetEffectiveDefense(target));
+    }
+    [Fact]
+    public void LeavingPlayClearsOnlyThatOviraptorsTransfer()
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame();
+        GameInstance game = fixture.Game;
+        CardInstance firstOviraptor = AddOviraptor(fixture);
+        CardInstance secondOviraptor = AddOviraptor(fixture);
+        CardInstance target = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
+        AddTarpitsCards(fixture.Active, 4);
+        Assert.True(target.AddTemporaryStatModifier(TemporaryStat.Defense, 1, game.GetTurnCount, TemporaryStatModifierDuration.EndOfTurn, game.GetTurnCount));
+        Assert.True(game.UseOviraptor(fixture.Active, firstOviraptor, target));
+        Assert.True(game.UseOviraptor(fixture.Active, secondOviraptor, target));
+        Assert.Equal(7, game.Board.GetEffectiveDefense(target));
+
+        Assert.True(game.Board.SendCardToTarpits(firstOviraptor));
+
+        Assert.True(firstOviraptor.HasKeyword(Keywords.BoneCollector.Name));
+        Assert.Equal(5, game.Board.GetEffectiveDefense(target));
+        Assert.True(game.Board.RemoveCardFromBoard(secondOviraptor));
+        Assert.Equal(3, game.Board.GetEffectiveDefense(target));
+    }
+    [Fact]
+    public void OviraptorRequiresAnotherFriendlyDinosaurInTheSameBiomeAndAnOpenMainPhase()
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame();
+        GameInstance game = fixture.Game;
+        CardInstance oviraptor = AddOviraptor(fixture);
+        CardInstance target = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
+        CardInstance otherBiome = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Wetlands);
+        CardInstance enemy = GameEngineCliHarness.InPlay(fixture, fixture.Opponent, BiomeType.Plains);
+        AddTarpitsCards(fixture.Active, 2);
+
+        Assert.False(game.UseOviraptor(fixture.Active, oviraptor, oviraptor));
+        Assert.False(game.UseOviraptor(fixture.Active, oviraptor, otherBiome));
+        Assert.False(game.UseOviraptor(fixture.Active, oviraptor, enemy));
+        Assert.True(game.OpenResponseWindow(fixture.Active));
+        Assert.False(game.UseOviraptor(fixture.Active, oviraptor, target));
+        Assert.Equal(3, game.Board.GetEffectiveDefense(oviraptor));
+        Assert.Equal(2, game.Board.GetEffectiveDefense(target));
+        BeachedTestFixtures.ResolveTopEffect(game);
+        Assert.True(game.UseOviraptor(fixture.Active, oviraptor, target));
+    }
+    [Fact]
+    public async Task CliOviraptorTransfersDefenseToFriendlyDinosaurInTheSameBiome()
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame();
+        CardInstance oviraptor = AddOviraptor(fixture);
+        CardInstance target = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
+        AddTarpitsCards(fixture.Active, 2);
+
+        string output = await RunCommandsAsync(fixture, $"use oviraptor {oviraptor.GetInstanceID()} {target.GetInstanceID()}");
+
+        Assert.Contains("use oviraptor <sourceID> <targetID>, use repair", output);
+        Assert.DoesNotContain("Oviraptor was rejected.", output);
+        Assert.False(oviraptor.HasKeyword(Keywords.BoneCollector.Name));
+        Assert.Equal(2, fixture.Game.Board.GetEffectiveDefense(oviraptor));
+        Assert.Equal(3, fixture.Game.Board.GetEffectiveDefense(target));
+    }
+    [Theory]
+    [InlineData("use oviraptor")]
+    [InlineData("use oviraptor {0}")]
+    [InlineData("use oviraptor invalid {1}")]
+    [InlineData("use oviraptor {0} invalid")]
+    public async Task CliOviraptorPrintsUsageForMalformedOrMissingIDs(string commandFormat)
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame();
+        CardInstance oviraptor = AddOviraptor(fixture);
+        CardInstance target = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
+        AddTarpitsCards(fixture.Active, 2);
+
+        string command = string.Format(commandFormat, oviraptor.GetInstanceID(), target.GetInstanceID());
+        string output = await RunCommandsAsync(fixture, command);
+
+        Assert.Contains("Usage: use oviraptor <sourceID> <targetID>", output);
+        Assert.True(oviraptor.HasKeyword(Keywords.BoneCollector.Name));
+        Assert.Equal(2, fixture.Game.Board.GetEffectiveDefense(target));
+    }
+    [Fact]
+    public async Task CliOviraptorRejectsOpponentAndOtherBiomeTargets()
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame();
+        CardInstance oviraptor = AddOviraptor(fixture);
+        CardInstance opponent = GameEngineCliHarness.InPlay(fixture, fixture.Opponent, BiomeType.Plains);
+        CardInstance otherBiome = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Wetlands);
+        AddTarpitsCards(fixture.Active, 2);
+
+        string output = await RunCommandsAsync(fixture, $"use oviraptor {oviraptor.GetInstanceID()} {opponent.GetInstanceID()}", $"use oviraptor {oviraptor.GetInstanceID()} {otherBiome.GetInstanceID()}");
+
+        Assert.Contains("Oviraptor requires another one of your Dinosaurs in play as the target.", output);
+        Assert.Contains("Oviraptor was rejected.", output);
+        Assert.True(oviraptor.HasKeyword(Keywords.BoneCollector.Name));
+        Assert.Equal(2, fixture.Game.Board.GetEffectiveDefense(opponent));
+        Assert.Equal(2, fixture.Game.Board.GetEffectiveDefense(otherBiome));
+    }
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TypedMajungasaurusLooksUpSelectedCardInEitherTarpits(bool useOwnTarpits)
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame();
+        GameInstance game = fixture.Game;
+        CardInstance source = AddMappedDinosaur(fixture, "majungasaurus-effect");
+        CardInstance remains = GameEngineCliHarness.Dinosaur();
+        PlayerState owner = fixture.Opponent;
+        if (useOwnTarpits)
+        {
+            owner = fixture.Active;
+        }
+        Assert.True(remains.SendToTarpits());
+        Assert.True(owner.AddCardToTarpits(remains));
+        AgentAction action = new AgentAction
+        {
+            Type = AgentActionKind.UseActivatedAbility,
+            ActivatedAbility = AgentActivatedAbilityKind.Majungasaurus,
+            CardInstanceId = source.GetInstanceID(),
+            SelectedCardInstanceId = remains.GetInstanceID()
+        };
+
+        Assert.False(game.SubmitAgentAction(fixture.Active, action with { SelectedCardInstanceId = null }));
+        Assert.True(owner.Tarpits.Contains(remains));
+        Assert.True(game.SubmitAgentAction(fixture.Active, action));
+        Assert.True(owner.Exile.Contains(remains));
+        Assert.False(owner.Tarpits.Contains(remains));
+        Assert.Equal(4, source.GetCurrentAttack());
+    }
+    private static async Task<string> RunCommandsAsync(CliGame fixture, params string[] commands)
+    {
+        using StringReader input = new StringReader(string.Join('\n', commands));
+        using StringWriter output = new StringWriter();
+        ConsolePlayerCommandSource source = new ConsolePlayerCommandSource(input, output);
+        GameCliRunner runner = new GameCliRunner(source, source);
+        MatchRunResult result = await runner.RunAsync(fixture.Game, fixture.First, fixture.Second);
+        Assert.Equal(MatchRunOutcome.Interrupted, result.Outcome);
+        return output.ToString();
+    }
+    private static CardInstance AddOviraptor(CliGame fixture)
+    {
+        CardInstance oviraptor = AddMappedDinosaur(fixture, "oviraptor-effect");
+        Assert.True(oviraptor.AddKeyword(Keywords.BoneCollector.Name, 1));
+        return oviraptor;
+    }
+    private static void AddTarpitsCards(PlayerState player, int count)
+    {
+        for (int index = 0; index < count; index++)
+        {
+            CardInstance card = GameEngineCliHarness.Dinosaur();
+            Assert.True(card.SendToTarpits());
+            Assert.True(player.AddCardToTarpits(card));
+        }
+    }
     private static CardInstance AddMappedDinosaur(CliGame fixture, string abilityKey, BiomeType biome = BiomeType.Plains)
     {
         long instanceID = BeachedTestFixtures.NextInstanceId();

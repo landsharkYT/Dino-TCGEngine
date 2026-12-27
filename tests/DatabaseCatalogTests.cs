@@ -22,7 +22,6 @@ public sealed class DatabaseCatalogTests
             first with { Name = "duplicate" }
         }));
     }
-
     [Fact(DisplayName = "CardCatalog looks up definitions by GUID")]
     public void CardCatalogLooksUpDefinitionsByGuid()
     {
@@ -39,7 +38,6 @@ public sealed class DatabaseCatalogTests
             Definition(Guid.Empty, "empty")
         }));
     }
-
     [Fact(DisplayName = "Deck pipeline preserves GUID identity and physical copies")]
     public void DeckPipelinePreservesGuidIdentityAndPhysicalCopies()
     {
@@ -66,10 +64,7 @@ public sealed class DatabaseCatalogTests
         }
 
         Assert.True(DeckValidation.Validate(sixtyCards, catalog).IsValid);
-        var builder = DeckBuilder.Build(
-            sixtyCards,
-            catalog,
-            new CardInstanceIDGenerator());
+        var builder = DeckBuilder.Build(sixtyCards, catalog, new CardInstanceIDGenerator());
         Assert.True(builder.IsSuccess);
         Assert.NotNull(builder.Deck);
         Assert.Equal(60, builder.Deck!.Size());
@@ -87,11 +82,8 @@ public sealed class DatabaseCatalogTests
         Assert.False(DeckValidation.Validate(tooMany, catalog).IsValid);
         var unknown = new DeckList();
         Assert.True(unknown.AddCard(TestCardIDs.FromInt(999), 60));
-        Assert.Contains(
-            DeckValidation.Validate(unknown, catalog).Errors,
-            error => error.Contains("unknown CardID", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(DeckValidation.Validate(unknown, catalog).Errors, error => error.Contains("unknown CardID", StringComparison.OrdinalIgnoreCase));
     }
-
     [Fact(DisplayName = "Reader accepts valid schema 3 and maps dinosaur data")]
     public void ReaderAcceptsSchema3AndMapsDinosaurData()
     {
@@ -126,7 +118,6 @@ public sealed class DatabaseCatalogTests
         Assert.Equal("Allosaurs", definition.TribeName);
         Assert.Contains(definition.Features, feature => feature.Name == "Apex");
     }
-
     [Fact(DisplayName = "Reader rejects malformed schema and card identity")]
     public void ReaderRejectsMalformedSchemaAndCardIdentity()
     {
@@ -147,7 +138,6 @@ public sealed class DatabaseCatalogTests
         })));
         Assert.Throws<InvalidDataException>(() => reader.LoadFromJson(SnapshotWithRawCardID("not-a-guid")));
     }
-
     [Fact(DisplayName = "Reader rejects malformed card and dinosaur definitions")]
     public void ReaderRejectsMalformedCardAndDinosaurDefinitions()
     {
@@ -172,12 +162,8 @@ public sealed class DatabaseCatalogTests
         {
             Card(FirstID, "instant", "Instant", "instant", dinosaur: new { hp = 1, atk = 1, def = 1, size = 1, species = "Unknown" })
         })));
-        Assert.Throws<InvalidDataException>(() => reader.LoadFromJson(Snapshot(
-            new[] { Card(FirstID, "dino", "Dino", "dinosaur", dinosaur: new { hp = 1, atk = 1, def = 1, size = 1, species = "Missing" }) },
-            species: new[] { new { name = "Missing", speciesFamily = "Unknown" } },
-            families: new[] { new { name = "Known" } })));
+        Assert.Throws<InvalidDataException>(() => reader.LoadFromJson(Snapshot(new[] { Card(FirstID, "dino", "Dino", "dinosaur", dinosaur: new { hp = 1, atk = 1, def = 1, size = 1, species = "Missing" }) }, species: new[] { new { name = "Missing", speciesFamily = "Unknown" } }, families: new[] { new { name = "Known" } })));
     }
-
     [Fact(DisplayName = "Reader maps and validates feature definitions")]
     public void ReaderMapsAndValidatesFeatures()
     {
@@ -201,17 +187,10 @@ public sealed class DatabaseCatalogTests
         Assert.Equal(2, definition.Features[0].Value);
         Assert.Null(definition.Features[1].Value);
 
-        Assert.Throws<InvalidDataException>(() => new DatabaseCardReader().LoadFromJson(Snapshot(
-            new[] { Card(FirstID, "unknown", "Unknown", "instant", features: new[] { new { slug = "missing", value = (int?)null } }) },
-            features: FeatureDefinitions())));
-        Assert.Throws<InvalidDataException>(() => new DatabaseCardReader().LoadFromJson(Snapshot(
-            new[] { Card(FirstID, "duplicate", "Duplicate", "instant", features: new[] { new { slug = "bleed", value = 1 }, new { slug = "bleed", value = 2 } }) },
-            features: FeatureDefinitions())));
-        Assert.Throws<InvalidDataException>(() => new DatabaseCardReader().LoadFromJson(Snapshot(
-            new[] { Card(FirstID, "bad-kind", "Bad Kind", "instant") },
-            features: new[] { new { slug = "bad", name = "Bad", kind = "invalid", valueSupported = false } })));
+        Assert.Throws<InvalidDataException>(() => new DatabaseCardReader().LoadFromJson(Snapshot(new[] { Card(FirstID, "unknown", "Unknown", "instant", features: new[] { new { slug = "missing", value = (int?)null } }) }, features: FeatureDefinitions())));
+        Assert.Throws<InvalidDataException>(() => new DatabaseCardReader().LoadFromJson(Snapshot(new[] { Card(FirstID, "duplicate", "Duplicate", "instant", features: new[] { new { slug = "bleed", value = 1 }, new { slug = "bleed", value = 2 } }) }, features: FeatureDefinitions())));
+        Assert.Throws<InvalidDataException>(() => new DatabaseCardReader().LoadFromJson(Snapshot(new[] { Card(FirstID, "bad-kind", "Bad Kind", "instant") }, features: new[] { new { slug = "bad", name = "Bad", kind = "invalid", valueSupported = false } })));
     }
-
     [Fact(DisplayName = "GUID deck validation preserves size, copy, and card-type rules")]
     public void GuidDeckValidationPreservesSizeCopyAndCardTypeRules()
     {
@@ -254,10 +233,8 @@ public sealed class DatabaseCatalogTests
 
         var instantCopies = new DeckList();
         Assert.True(instantCopies.AddCard(SecondID, 2));
-        Assert.Contains(DeckValidation.Validate(instantCopies, fullCatalog).Errors,
-            error => error.Contains("at most 1", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(DeckValidation.Validate(instantCopies, fullCatalog).Errors, error => error.Contains("at most 1", StringComparison.OrdinalIgnoreCase));
     }
-
     [Fact(DisplayName = "Reader feature mappings survive CardFactory creation")]
     public void ReaderFeatureMappingsSurviveCardFactoryCreation()
     {
@@ -286,7 +263,6 @@ public sealed class DatabaseCatalogTests
         Assert.Equal("species", card.GetSpeciesKey());
         Assert.Equal((int)TribeType.Tyrannosaurs, card.GetTribeID());
     }
-
     [Fact(DisplayName = "Reader rejects duplicate species and family mappings")]
     public void ReaderRejectsDuplicateSpeciesAndFamilyMappings()
     {
@@ -306,7 +282,6 @@ public sealed class DatabaseCatalogTests
                 new { name = "Tyrannosaurs" }
             })));
     }
-
     [Fact(DisplayName = "Two GUID-built decks contain independent physical cards")]
     public void TwoGuidBuiltDecksContainIndependentPhysicalCards()
     {
@@ -331,13 +306,11 @@ public sealed class DatabaseCatalogTests
         var secondIDs = second.Deck!.GetCards().Select(card => card.GetInstanceID()).ToHashSet();
         Assert.Empty(firstIDs.Intersect(secondIDs));
         var definitionIDs = definitions.Select(definition => definition.CardID).ToHashSet();
-        Assert.All(first.Deck.GetCards().Concat(second.Deck.GetCards()),
-            card => Assert.Contains(CardDataID(card), definitionIDs));
+        Assert.All(first.Deck.GetCards().Concat(second.Deck.GetCards()), card => Assert.Contains(CardDataID(card), definitionIDs));
 
         var game = new GameInstance(new PlayerState(first.Deck), new PlayerState(second.Deck), generator);
         Assert.True(game.StartGame());
     }
-
     [Fact(DisplayName = "GameEngine handles catalog startup boundaries")]
     public void GameEngineHandlesCatalogStartupBoundaries()
     {
@@ -371,22 +344,11 @@ public sealed class DatabaseCatalogTests
             Console.SetOut(previous);
         }
     }
-
     [Fact(DisplayName = "GameEngine starts from a valid database-backed catalog")]
     public void GameEngineStartsFromValidDatabaseBackedCatalog()
     {
         string path = Path.Combine(Path.GetTempPath(), $"dino-catalog-{Guid.NewGuid():N}.json");
-        File.WriteAllText(path, Snapshot(
-            Enumerable.Range(1, 15).Select(number =>
-                Card(
-                    TestCardIDs.FromInt(number),
-                    $"dinosaur-{number}",
-                    $"Dinosaur {number}",
-                    "dinosaur",
-                    dinosaur: new { hp = 5, atk = 3, def = 2, size = 2, species = $"Species {number}" }))
-                .ToArray(),
-            species: Enumerable.Range(1, 15).Select(number => new { name = $"Species {number}", speciesFamily = "Tyrannosaurs" }).ToArray(),
-            families: new[] { new { name = "Tyrannosaurs" } }));
+        File.WriteAllText(path, Snapshot(Enumerable.Range(1, 15).Select(number => Card(TestCardIDs.FromInt(number), $"dinosaur-{number}", $"Dinosaur {number}", "dinosaur", dinosaur: new { hp = 5, atk = 3, def = 2, size = 2, species = $"Species {number}" })).ToArray(), species: Enumerable.Range(1, 15).Select(number => new { name = $"Species {number}", speciesFamily = "Tyrannosaurs" }).ToArray(), families: new[] { new { name = "Tyrannosaurs" } }));
 
         try
         {
@@ -410,7 +372,6 @@ public sealed class DatabaseCatalogTests
             File.Delete(path);
         }
     }
-
     [CatalogSnapshotFact]
     public void RealSchema3SnapshotLoads192Definitions()
     {
@@ -426,7 +387,6 @@ public sealed class DatabaseCatalogTests
             Assert.Same(definition, found);
         });
     }
-
     private static DatabaseCardDefinition Definition(Guid id, string name)
     {
         return new DatabaseCardDefinition
@@ -444,22 +404,12 @@ public sealed class DatabaseCatalogTests
             TribeName = "Tyrannosaurs"
         };
     }
-
     private static Guid CardDataID(CardInstance card)
     {
-        FieldInfo field = typeof(CardInstance).GetField(
-            "_cardData",
-            BindingFlags.Instance | BindingFlags.NonPublic)!;
+        FieldInfo field = typeof(CardInstance).GetField("_cardData", BindingFlags.Instance | BindingFlags.NonPublic)!;
         return ((cardData)field.GetValue(card)!).CardID;
     }
-
-    private static object Card(
-        Guid id,
-        string slug,
-        string name,
-        string cardType,
-        object? dinosaur = null,
-        object[]? features = null)
+    private static object Card(Guid id, string slug, string name, string cardType, object? dinosaur = null, object[]? features = null)
     {
         return new
         {
@@ -474,13 +424,7 @@ public sealed class DatabaseCatalogTests
             features = features ?? Array.Empty<object>()
         };
     }
-
-    private static string Snapshot(
-        object[] cards,
-        object[]? species = null,
-        object[]? families = null,
-        object[]? features = null,
-        int schemaVersion = 3)
+    private static string Snapshot(object[] cards, object[]? species = null, object[]? families = null, object[]? features = null, int schemaVersion = 3)
     {
         return JsonSerializer.Serialize(new
         {
@@ -492,12 +436,10 @@ public sealed class DatabaseCatalogTests
             cards
         });
     }
-
     private static string SnapshotWithRawCardID(string id)
     {
         return $"{{\"schemaVersion\":3,\"features\":[],\"speciesFamilies\":[],\"species\":[],\"cards\":[{{\"id\":\"{id}\",\"slug\":\"card\",\"name\":\"Card\",\"biomassCost\":1,\"cardType\":\"instant\",\"features\":[]}}]}}";
     }
-
     private static object[] FeatureDefinitions()
     {
         return new object[]

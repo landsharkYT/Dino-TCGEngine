@@ -6,7 +6,6 @@ public sealed class EmergencyCompostingInstantEffect : InstantEffect
         ArgumentNullException.ThrowIfNull(selectedCard);
         SelectedCard = selectedCard;
     }
-
     public override bool CanPlay(GameInstance game)
     {
         ArgumentNullException.ThrowIfNull(game);
@@ -20,7 +19,6 @@ public sealed class EmergencyCompostingInstantEffect : InstantEffect
         }
         return TryGetSelectedCardSource(out _, out _);
     }
-
     protected override bool ResolveInstant(GameInstance game)
     {
         if (!TryGetSelectedCardSource(out Deck source, out bool selectedFromHand))
@@ -53,7 +51,6 @@ public sealed class EmergencyCompostingInstantEffect : InstantEffect
         }
         return true;
     }
-
     private bool TryGetSelectedCardSource(out Deck source, out bool selectedFromHand)
     {
         source = Controller.Hand;
@@ -79,7 +76,6 @@ public sealed class EmergencyCompostingInstantEffect : InstantEffect
         source = Controller.Tarpits;
         return true;
     }
-
     private bool RestoreSelectedCard(CardInstance card, Deck source, bool selectedFromHand)
     {
         bool restoredToOriginalZone;

@@ -78,7 +78,6 @@ public class CombatState
     {
         Step = GameInstance.CombatStep.DeclareBlockers;
     }
-
     public bool MarkRemovedFromCombat(CardInstance card)
     {
         if (card == null)
@@ -88,7 +87,6 @@ public class CombatState
         _removedFromCombat.Add(card);
         return true;
     }
-
     public bool IsRemovedFromCombat(CardInstance? card)
     {
         if (card == null)
@@ -97,5 +95,4 @@ public class CombatState
         }
         return _removedFromCombat.Contains(card);
     }
-
 }

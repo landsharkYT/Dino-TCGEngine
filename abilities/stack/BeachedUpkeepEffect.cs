@@ -8,7 +8,10 @@ public sealed class BeachedUpkeepEffect : PendingEffect
         ArgumentNullException.ThrowIfNull(controller);
         _dinosaur = dinosaur;
     }
-
+    public override string GetDisplaySummary()
+    {
+        return "If still Beached, this dinosaur loses 1 HP.";
+    }
     public override bool Resolve(GameInstance game)
     {
         ArgumentNullException.ThrowIfNull(game);

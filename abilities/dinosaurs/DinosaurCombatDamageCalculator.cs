@@ -1,6 +1,7 @@
 public sealed class DinosaurCombatDamageCalculator
 {
     private const string AcrocanthosaurusAbilityKey = "acrocanthosaurus-effect";
+    private const string AquilopsAbilityKey = "aquilops-effect";
     private const string BeelzubufoAbilityKey = "beelzubufo-effect";
     private const string ElasmosaurusAbilityKey = "elasmosaurus-effect";
     private const string HatzegopteryxAbilityKey = "hatzegopteryx-effect";
@@ -27,13 +28,45 @@ public sealed class DinosaurCombatDamageCalculator
         ArgumentNullException.ThrowIfNull(board);
         _board = board;
     }
+    public int GetAttackingAttack(CardInstance attacker)
+    {
+        if (attacker == null || attacker.GetCardType() != CardType.Dino || !_board.IsCardInPlay(attacker))
+        {
+            return 0;
+        }
+        return Math.Max(0, _board.GetEffectiveAttack(attacker) + GetAquilopsAttackBonus(attacker));
+    }
+    private int GetAquilopsAttackBonus(CardInstance attacker)
+    {
+        if (!HasAbilityKey(attacker, AquilopsAbilityKey))
+        {
+            return 0;
+        }
+        PlayerState? controller = _board.GetController(attacker);
+        if (controller == null)
+        {
+            return 0;
+        }
+        foreach (CardInstance otherDinosaur in _board.GetCardsControlledBy(controller))
+        {
+            if (otherDinosaur == attacker || otherDinosaur.GetCardType() != CardType.Dino || !_board.IsCardInPlay(otherDinosaur))
+            {
+                continue;
+            }
+            if (otherDinosaur.GetCurrentBiome() == attacker.GetCurrentBiome() && otherDinosaur.HasTrait(Traits.Herbivore))
+            {
+                return 1;
+            }
+        }
+        return 0;
+    }
     public int GetCombatAttackAgainstBlockers(CardInstance source, List<CardInstance> blockers)
     {
         if (source == null || blockers == null)
         {
             return 0;
         }
-        int attack = _board.GetEffectiveAttack(source);
+        int attack = GetAttackingAttack(source);
         foreach (CardInstance blocker in blockers)
         {
             if (!IsValidDinosaurPair(source, blocker))

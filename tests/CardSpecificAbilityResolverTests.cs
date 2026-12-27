@@ -15,7 +15,6 @@ public sealed class CardSpecificAbilityResolverTests
         Assert.True(resolved);
         Assert.Equal(1, handler.CallCount);
     }
-
     [Fact]
     public void NonmatchingKeysDoNotInvokeAHandler()
     {
@@ -29,7 +28,6 @@ public sealed class CardSpecificAbilityResolverTests
         Assert.False(resolved);
         Assert.Equal(0, handler.CallCount);
     }
-
     [Fact]
     public void ACardWithTwoKeysCanInvokeTwoHandlers()
     {
@@ -45,21 +43,17 @@ public sealed class CardSpecificAbilityResolverTests
         Assert.Equal(1, repair.CallCount);
         Assert.Equal(1, runner.CallCount);
     }
-
     [Fact]
     public void UnknownKeysDoNotThrow()
     {
         (GameInstance game, PlayerState controller) = GameFixture();
         CardInstance source = SourceWithAbilities("not-registered");
-        var resolver = new CardSpecificAbilityResolver(
-            game,
-            new[] { new CountingHandler("repair", true) });
+        var resolver = new CardSpecificAbilityResolver(game, new[] { new CountingHandler("repair", true) });
 
         bool resolved = resolver.Resolve(EventFor(source, controller));
 
         Assert.False(resolved);
     }
-
     [Fact]
     public void DuplicateHandlerKeysAreRejected()
     {
@@ -73,15 +67,12 @@ public sealed class CardSpecificAbilityResolverTests
                 new CountingHandler(" REPAIR ", true)
             }));
     }
-
     [Fact]
     public void NullOrIncompleteEventsReturnFalse()
     {
         (GameInstance game, PlayerState controller) = GameFixture();
         CardInstance source = SourceWithAbilities("repair");
-        var resolver = new CardSpecificAbilityResolver(
-            game,
-            new[] { new CountingHandler("repair", true) });
+        var resolver = new CardSpecificAbilityResolver(game, new[] { new CountingHandler("repair", true) });
 
         Assert.False(resolver.Resolve(null!));
         Assert.False(resolver.Resolve(new CardEnteredPlayEvent
@@ -93,7 +84,6 @@ public sealed class CardSpecificAbilityResolverTests
             Source = source
         }));
     }
-
     [Fact]
     public void EachHandlerRunsAtMostOncePerEvent()
     {
@@ -107,7 +97,6 @@ public sealed class CardSpecificAbilityResolverTests
         Assert.True(resolved);
         Assert.Equal(1, handler.CallCount);
     }
-
     private static (GameInstance Game, PlayerState Controller) GameFixture()
     {
         var first = new PlayerState(new Deck());
@@ -116,24 +105,15 @@ public sealed class CardSpecificAbilityResolverTests
             new GameInstance(first, second, new CardInstanceIDGenerator()),
             first);
     }
-
     private static CardInstance SourceWithAbilities(params string[] abilityKeys)
     {
-        var data = new EffectCardData(
-            "Ability Source",
-            TestCardIDs.FromInt(62301),
-            0,
-            -1,
-            CardType.Instant)
+        var data = new EffectCardData("Ability Source", TestCardIDs.FromInt(62301), 0, -1, CardType.Instant)
         {
             AbilityKeys = abilityKeys
         };
         return new CardInstance(data, 62301);
     }
-
-    private static CardEnteredPlayEvent EventFor(
-        CardInstance source,
-        PlayerState controller)
+    private static CardEnteredPlayEvent EventFor(CardInstance source, PlayerState controller)
     {
         return new CardEnteredPlayEvent
         {

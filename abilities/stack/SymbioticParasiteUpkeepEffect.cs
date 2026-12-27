@@ -1,6 +1,8 @@
-public sealed class SymbioticParasiteUpkeepEffect : PendingEffect
+public sealed class SymbioticParasiteUpkeepEffect : PendingEffect, ITargetedPendingEffect
 {
     private readonly CardInstance _host;
+    public CardInstance Target => _host;
+    bool ITargetedPendingEffect.HasDeclaredTarget => false;
     public SymbioticParasiteUpkeepEffect(CardInstance adaptation, CardInstance host, PlayerState controller) : base(adaptation, controller)
     {
         ArgumentNullException.ThrowIfNull(adaptation);
@@ -8,7 +10,10 @@ public sealed class SymbioticParasiteUpkeepEffect : PendingEffect
         ArgumentNullException.ThrowIfNull(controller);
         _host = host;
     }
-
+    public override string GetDisplaySummary()
+    {
+        return "Symbiotic Parasite: the host loses 1 HP if present, then its controller draws a card.";
+    }
     public override bool Resolve(GameInstance game)
     {
         ArgumentNullException.ThrowIfNull(game);

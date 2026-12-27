@@ -9,7 +9,6 @@ internal static partial class SmokeTests
         Check(!player.SpendBiomass(2), "Overspending should fail.");
         Check(player.AddCardToBiomass(card) && !player.CanPlaceBiomass(), "Normal biomass placement should be once per turn.");
     }
-
     private static void PlayerTurnSmoke()
     {
         var Deck = new Deck(); Deck.Push(Instance(1)); Deck.Push(Instance(2)); var player = new PlayerState(Deck);

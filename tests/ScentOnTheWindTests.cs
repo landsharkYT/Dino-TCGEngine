@@ -18,7 +18,6 @@ public sealed class ScentOnTheWindTests
         Assert.False(factory.TryCreate(instant, controller, target, out InstantEffect? targetedEffect));
         Assert.Null(targetedEffect);
     }
-
     [Fact]
     public void ScentChoiceShowsTopFourInOrderAndLeavesDeckUnchangedUntilSubmission()
     {
@@ -43,7 +42,6 @@ public sealed class ScentOnTheWindTests
         Assert.Equal(4, scenario.Active.GetCurrentBiomass());
         Assert.Equal(CardZones.Stack, scenario.Instant.GetCurrentZoneName());
     }
-
     [Fact]
     public void ChoosingCarnivorePutsItInHandAndOtherLookedAtCardsInTarpits()
     {
@@ -76,7 +74,6 @@ public sealed class ScentOnTheWindTests
         Assert.False(scenario.Game.IsResponseWindowOpen());
         Assert.All(lookedAt, card => Assert.Equal(1, CountInPlayerZones(scenario.Active, card)));
     }
-
     [Fact]
     public void DecliningScentChoiceSendsAllLookedAtCardsToTarpits()
     {
@@ -103,7 +100,6 @@ public sealed class ScentOnTheWindTests
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
         Assert.False(scenario.Game.HasPendingEffects());
     }
-
     [Fact]
     public void ScentWithNoCarnivoresNeedsNoChoiceAndTarpitsAllFour()
     {
@@ -126,7 +122,6 @@ public sealed class ScentOnTheWindTests
         Assert.False(scenario.Game.HasPendingEffects());
         Assert.Equal(GameInstance.GameStatus.active, scenario.Game.GetCurrentGameStatus);
     }
-
     [Fact]
     public void ScentHandlesShortDeckWithoutMovingCardsBelowLookedAtSet()
     {
@@ -143,12 +138,10 @@ public sealed class ScentOnTheWindTests
         Assert.True(scenario.Game.SubmitPendingCardChoice(scenario.Active, topToBottom[0]));
 
         Assert.Equal(CardZones.Hand, topToBottom[0].GetCurrentZoneName());
-        Assert.All(topToBottom.Skip(1), card =>
-            Assert.Equal(CardZones.Tarpits, card.GetCurrentZoneName()));
+        Assert.All(topToBottom.Skip(1), card => Assert.Equal(CardZones.Tarpits, card.GetCurrentZoneName()));
         Assert.Empty(scenario.Active.Deck.GetCards());
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
     }
-
     [Fact]
     public void ScentHandlesEmptyDeckWithoutFailingOrEndingGame()
     {
@@ -165,7 +158,6 @@ public sealed class ScentOnTheWindTests
         Assert.False(scenario.Game.HasPendingEffects());
         Assert.False(scenario.Game.IsResponseWindowOpen());
     }
-
     [Fact]
     public void InvalidScentChoiceLeavesChoiceAndCardsUnchanged()
     {
@@ -195,7 +187,6 @@ public sealed class ScentOnTheWindTests
         });
         Assert.Equal(CardZones.Deck, outsider.GetCurrentZoneName());
     }
-
     [Fact]
     public void ScentRejectsChoiceWhenLookedAtCardsAreNoLongerOnTop()
     {
@@ -228,7 +219,6 @@ public sealed class ScentOnTheWindTests
             Assert.False(scenario.Active.Hand.Contains(card));
         });
     }
-
     [Fact]
     public void ScentPaysOnceAndMovesEachLookedAtCardToExactlyOneZone()
     {
@@ -260,7 +250,6 @@ public sealed class ScentOnTheWindTests
         Assert.False(scenario.Game.HasPendingEffects());
         Assert.False(scenario.Game.IsResponseWindowOpen());
     }
-
     private static PendingCardChoice PlayUntilChoice(ScentScenario scenario)
     {
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
@@ -272,16 +261,12 @@ public sealed class ScentOnTheWindTests
         Assert.True(scenario.Game.IsResponseWindowOpen());
         return Assert.IsType<PendingCardChoice>(scenario.Game.GetPendingCardChoice(scenario.Active));
     }
-
     private static void ResolveScent(ScentScenario scenario)
     {
         Assert.True(scenario.Game.PassPriority(scenario.Opponent));
         Assert.True(scenario.Game.PassPriority(scenario.Active));
     }
-
-    private static ScentScenario ReadyScenario(
-        IReadOnlyList<CardInstance> topToBottom,
-        int biomass = 5)
+    private static ScentScenario ReadyScenario(IReadOnlyList<CardInstance> topToBottom, int biomass = 5)
     {
         PlayerState first = new PlayerState(CreateGameDeck(126500));
         PlayerState second = new PlayerState(CreateGameDeck(126600));
@@ -300,7 +285,6 @@ public sealed class ScentOnTheWindTests
         Assert.True(active.AddBiomass(biomass));
         return new ScentScenario(game, active, opponent, instant);
     }
-
     private static Deck DeckWithTopToBottom(IReadOnlyList<CardInstance> topToBottom)
     {
         Deck deck = new Deck();
@@ -310,7 +294,6 @@ public sealed class ScentOnTheWindTests
         }
         return deck;
     }
-
     private static Deck CreateGameDeck(int firstId)
     {
         Deck deck = new Deck();
@@ -320,48 +303,24 @@ public sealed class ScentOnTheWindTests
         }
         return deck;
     }
-
     private static CardInstance CreateScentInstant(long instanceId)
     {
-        EffectCardData data = new EffectCardData(
-            "Scent on the Wind",
-            TestCardIDs.FromInt((int)instanceId),
-            1,
-            -1,
-            CardType.Instant)
+        EffectCardData data = new EffectCardData("Scent on the Wind", TestCardIDs.FromInt((int)instanceId), 1, -1, CardType.Instant)
         {
             AbilityKeys = new List<string> { "scent-on-the-wind-effect" }
         };
         return new CardInstance(data, instanceId);
     }
-
     private static CardInstance CreateDinosaur(long instanceId, bool carnivore = false)
     {
-        DinoCardData data = new DinoCardData(
-            "Scent Selection Dinosaur",
-            TestCardIDs.FromInt((int)instanceId),
-            1,
-            5,
-            2,
-            1,
-            2,
-            -1,
-            "scent-selection-dinosaur",
-            (int)TribeType.Tyrannosaurs,
-            carnivore ? new List<string> { Traits.Carnivore } : new List<string> { Traits.Herbivore },
-            new List<KeywordType>());
+        DinoCardData data = new DinoCardData("Scent Selection Dinosaur", TestCardIDs.FromInt((int)instanceId), 1, 5, 2, 1, 2, -1, "scent-selection-dinosaur", (int)TribeType.Tyrannosaurs, carnivore ? new List<string> { Traits.Carnivore } : new List<string> { Traits.Herbivore }, new List<KeywordType>());
         return new CardInstance(data, instanceId);
     }
-
     private static int CountInPlayerZones(PlayerState player, CardInstance card)
     {
         return new[] { player.Deck, player.Hand, player.Tarpits, player.Exile, player.Biomass }
             .Count(zone => zone.Contains(card));
     }
 
-    private sealed record ScentScenario(
-        GameInstance Game,
-        PlayerState Active,
-        PlayerState Opponent,
-        CardInstance Instant);
+    private sealed record ScentScenario(GameInstance Game, PlayerState Active, PlayerState Opponent, CardInstance Instant);
 }

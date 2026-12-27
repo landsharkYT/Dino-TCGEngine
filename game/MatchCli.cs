@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -31,11 +30,8 @@ public sealed class MatchCli
             PrintUsage();
             return 2;
         }
-        DeckListFile playerOneDeckFile;
-        DeckListFile playerTwoDeckFile;
-        PlayerState playerOne;
-        PlayerState playerTwo;
-        GameInstance game;
+        MatchInputFiles inputFiles;
+        PreparedMatch match;
         try
         {
             string? mappingsFilePath = null;
@@ -43,59 +39,40 @@ public sealed class MatchCli
             {
                 mappingsFilePath = args[3];
             }
-            MatchInputFiles inputFiles = MatchInputLoader.Load(args[0], args[1], args[2], mappingsFilePath);
-            playerOneDeckFile = inputFiles.PlayerOneDeckFile;
-            playerTwoDeckFile = inputFiles.PlayerTwoDeckFile;
-            CardCatalog catalog = inputFiles.Catalog;
-            DeckList playerOneDeckList = playerOneDeckFile.ToDeckList();
-            DeckList playerTwoDeckList = playerTwoDeckFile.ToDeckList();
-            CardInstanceIDGenerator idGenerator = new CardInstanceIDGenerator();
-            if (!TryBuildDeck("Player 1", playerOneDeckList, catalog, idGenerator, out Deck? playerOneDeck))
+            inputFiles = MatchInputLoader.Load(args[0], args[1], args[2], mappingsFilePath);
+            MatchSetupResult setup = MatchSetup.Create(inputFiles.Catalog, inputFiles.PlayerOneDeckFile.ToDeckList(), inputFiles.PlayerTwoDeckFile.ToDeckList());
+            if (setup.Match == null)
             {
+                if (setup.FailedPlayer == 0)
+                {
+                    _output.WriteLine("Game failed to start.");
+                }
+                else
+                {
+                    _output.WriteLine($"Player {setup.FailedPlayer}'s deck failed validation.");
+                    foreach (string error in setup.Errors)
+                    {
+                        _output.WriteLine($"- {error}");
+                    }
+                }
                 return 1;
             }
-            if (!TryBuildDeck("Player 2", playerTwoDeckList, catalog, idGenerator, out Deck? playerTwoDeck))
-            {
-                return 1;
-            }
-            playerOne = new PlayerState(playerOneDeck);
-            playerTwo = new PlayerState(playerTwoDeck);
-            game = new GameInstance(playerOne, playerTwo, idGenerator);
-            if (!game.StartGame())
-            {
-                _output.WriteLine("Game failed to start.");
-                return 1;
-            }
+            match = setup.Match;
         }
         catch (Exception exception)
         {
             _output.WriteLine($"Match setup failed: {exception.Message}");
             return 2;
         }
-        _output.WriteLine($"Starting match: {playerOneDeckFile.Name} vs {playerTwoDeckFile.Name}");
-        GameEngine engine = new GameEngine(_playerOneCommandSource, _playerTwoCommandSource, _output);
-        MatchRunResult result = await engine.RunInteractiveMatchAsync(game, playerOne, playerTwo, cancellationToken);
+        _output.WriteLine($"Starting match: {inputFiles.PlayerOneDeckFile.Name} vs {inputFiles.PlayerTwoDeckFile.Name}");
+        GameCliRunner runner = new GameCliRunner(_playerOneCommandSource, _playerTwoCommandSource);
+        MatchRunResult result = await runner.RunAsync(match.Game, match.PlayerOne, match.PlayerTwo, cancellationToken);
         MatchResultPrinter.Print(result, _output);
         if (result.Outcome is MatchRunOutcome.PlayerOneWon or MatchRunOutcome.PlayerTwoWon or MatchRunOutcome.Draw)
         {
             return 0;
         }
         return 1;
-    }
-    private bool TryBuildDeck(string playerName, DeckList deckList, CardCatalog catalog, CardInstanceIDGenerator idGenerator, [NotNullWhen(true)] out Deck? deck)
-    {
-        DeckBuildResult result = DeckBuilder.Build(deckList, catalog, idGenerator);
-        deck = result.Deck;
-        if (result.IsSuccess && deck != null)
-        {
-            return true;
-        }
-        _output.WriteLine($"{playerName}'s deck failed validation.");
-        foreach (string error in result.Errors)
-        {
-            _output.WriteLine($"- {error}");
-        }
-        return false;
     }
     private void PrintUsage()
     {

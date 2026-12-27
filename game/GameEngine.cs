@@ -6,8 +6,6 @@ public sealed class GameEngine
     private readonly GameCliRunner _cliRunner;
     private readonly TextWriter _output;
 
-    private sealed record PreparedGame(GameInstance Game, PlayerState PlayerOne, PlayerState PlayerTwo);
-
     public GameEngine() : this(new ConsolePlayerCommandSource(), new ConsolePlayerCommandSource())
     {
     }
@@ -20,14 +18,6 @@ public sealed class GameEngine
         ArgumentNullException.ThrowIfNull(output);
         _output = output;
         _cliRunner = new GameCliRunner(playerOneCommandSource, playerTwoCommandSource);
-    }
-    private void PrintDeckErrors(string playerName, DeckBuildResult result)
-    {
-        _output.WriteLine($"{playerName} deck failed validation.");
-        foreach(string error in result.Errors)
-        {
-            _output.WriteLine($"- {error}");
-        }
     }
     private CardCatalog CreateSampleCatalog()
     {
@@ -82,7 +72,7 @@ public sealed class GameEngine
     }
     public void Run(string[] args)
     {
-        PreparedGame? preparedGame = PrepareGame(args, includeEffectCards: false);
+        PreparedMatch? preparedGame = PrepareGame(args, includeEffectCards: false);
         if (preparedGame == null)
         {
             return;
@@ -91,7 +81,7 @@ public sealed class GameEngine
     }
     public async Task RunInteractiveAsync(string[] args, CancellationToken cancellationToken = default)
     {
-        PreparedGame? preparedGame = PrepareGame(args, includeEffectCards: true);
+        PreparedMatch? preparedGame = PrepareGame(args, includeEffectCards: true);
         if (preparedGame == null)
         {
             return;
@@ -100,7 +90,7 @@ public sealed class GameEngine
         MatchRunResult result = await RunInteractiveMatchAsync(preparedGame.Game, preparedGame.PlayerOne, preparedGame.PlayerTwo, cancellationToken);
         MatchResultPrinter.Print(result, _output);
     }
-    private PreparedGame? PrepareGame(string[] args, bool includeEffectCards)
+    private PreparedMatch? PrepareGame(string[] args, bool includeEffectCards)
     {
         if (args.Length == 0)
         {
@@ -128,28 +118,24 @@ public sealed class GameEngine
         }
         _output.WriteLine($"Loaded {catalog.Count()} card definitions.");
         DeckList deckList = CreateSampleDeckList(catalog, includeEffectCards);
-        CardInstanceIDGenerator idGenerator = new CardInstanceIDGenerator();
-        DeckBuildResult playerOneBuild = DeckBuilder.Build(deckList, catalog, idGenerator);
-        DeckBuildResult playerTwoBuild = DeckBuilder.Build(deckList, catalog, idGenerator);
-        if (!playerOneBuild.IsSuccess || playerOneBuild.Deck == null)
+        MatchSetupResult setup = MatchSetup.Create(catalog, deckList, deckList);
+        if (setup.Match == null)
         {
-            PrintDeckErrors("Player 1", playerOneBuild);
+            if (setup.FailedPlayer == 0)
+            {
+                _output.WriteLine("Game failed to start.");
+            }
+            else
+            {
+                _output.WriteLine($"Player {setup.FailedPlayer} deck failed validation.");
+                foreach (string error in setup.Errors)
+                {
+                    _output.WriteLine($"- {error}");
+                }
+            }
             return null;
         }
-        if (!playerTwoBuild.IsSuccess || playerTwoBuild.Deck == null)
-        {
-            PrintDeckErrors("Player 2", playerTwoBuild);
-            return null;
-        }
-        PlayerState playerOne = new PlayerState(playerOneBuild.Deck);
-        PlayerState playerTwo = new PlayerState(playerTwoBuild.Deck);
-        GameInstance game = new GameInstance(playerOne, playerTwo, idGenerator);
-        if (!game.StartGame())
-        {
-            _output.WriteLine("Game failed to start.");
-            return null;
-        }
-        return new PreparedGame(game, playerOne, playerTwo);
+        return setup.Match;
     }
     internal Task<MatchRunResult> RunInteractiveMatchAsync(GameInstance game, PlayerState playerOne, PlayerState playerTwo, CancellationToken cancellationToken = default)
     {

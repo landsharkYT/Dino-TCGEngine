@@ -11,7 +11,10 @@ public class BoardState
     private readonly BoardLifecycleResolver _lifecycleResolver;
     private readonly DeathResolver _deathResolver;
     private readonly SymbiosisResolver _symbiosisResolver;
+    private readonly DinosaurLinkResolver _dinosaurLinkResolver;
+    private readonly DinosaurMigrationRules _dinosaurMigrationRules;
     private readonly PhenomenonResolver _phenomenonResolver;
+    internal event Action<IReadOnlyList<CardInstance>>? DimetrodonReassignmentRequested;
     public BoardState()
     {
         _statCalculator = new BoardStatCalculator(this);
@@ -20,9 +23,10 @@ public class BoardState
         _lifecycleResolver = new BoardLifecycleResolver(this);
         _deathResolver = new DeathResolver(this);
         _symbiosisResolver = new SymbiosisResolver(this);
+        _dinosaurLinkResolver = new DinosaurLinkResolver(this);
+        _dinosaurMigrationRules = new DinosaurMigrationRules(this);
         _phenomenonResolver = new PhenomenonResolver(this);
     }
-
     public PlayerState? GetController(CardInstance card)
     {
         if (card == null)
@@ -37,14 +41,12 @@ public class BoardState
 
         return null;
     }
-
     internal void SetController(CardInstance card, PlayerState controller)
     {
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(controller);
         _cardControllers[card.GetInstanceID()] = controller;
     }
-
     internal void RemoveController(CardInstance card)
     {
         ArgumentNullException.ThrowIfNull(card);
@@ -54,22 +56,18 @@ public class BoardState
     {
         return _phenomenonResolver.IsCurrentPhenomenon(card);
     }
-
     internal bool HasCurrentPhenomenonAbility(string abilityKey)
     {
         return _phenomenonResolver.HasCurrentPhenomenonAbility(abilityKey);
     }
-
     internal bool ApplyCurrentPhenomenonToDinosaur(CardInstance dinosaur)
     {
         return _phenomenonResolver.ApplyCurrentPhenomenonToDinosaur(dinosaur);
     }
-
     internal bool RemoveCurrentPhenomenonFromDinosaur(CardInstance dinosaur)
     {
         return _phenomenonResolver.RemoveCurrentPhenomenonFromDinosaur(dinosaur);
     }
-
     internal bool AddCardToPlay(CardInstance card)
     {
         if(card == null)
@@ -83,7 +81,6 @@ public class BoardState
         _cardsInPlay.Add(card);
         return true;
     }
-
     internal bool RemoveCardFromPlay(CardInstance card)
     {
         if (card == null)
@@ -92,58 +89,50 @@ public class BoardState
         }
         return _cardsInPlay.Remove(card);
     }
-
     public bool DestroyCurrentPhenomenon()
     {
         return _phenomenonResolver.DestroyCurrentPhenomenon();
     }
-
     public bool ResolveDevastate(CardInstance source, CardInstance target)
     {
         return _abilityResolver.ResolveDevastate(source, target);
     }
-
     public IReadOnlyList<CardInstance> GetCardsInPlay()
     {
         return _cardsInPlay.ToList().AsReadOnly();
     }
-
-
     public bool AddCardToBoard(PlayerState player, CardInstance card, BiomeType biome)
     {
         return _lifecycleResolver.AddCardToBoard(player, card, biome);
     }
-
     public bool MigrateCard(CardInstance card, BiomeType destination)
     {
         return _lifecycleResolver.MigrateCard(card, destination);
     }
-
+    internal bool CanMigrateIntoBiome(CardInstance card, BiomeType destinationBiome)
+    {
+        return _dinosaurMigrationRules.CanMigrateIntoBiome(card, destinationBiome);
+    }
     public bool MigrateCardByEffect(CardInstance card, BiomeType destination)
     {
         return _lifecycleResolver.MigrateCardByEffect(card, destination);
     }
-
     public List<CardInstance> GetCardsInBiome(BiomeType biome)
     {
         return CardsInPlay.Where(card => card.GetCurrentBiome() == biome).ToList(); // Find every card currently in play whose biome matches the requested biome. Convert the matching results into a new List<CardInstance>.
     }
-
     public bool RemoveCardFromBoard(CardInstance card)
     {
         return _lifecycleResolver.RemoveCardFromBoard(card);
     }
-
     public bool SendCardToTarpits(CardInstance card)
     {
         return _lifecycleResolver.SendCardToTarpits(card);
     }
-
     public bool ResolveUpkeep(PlayerState player)
     {
         return _lifecycleResolver.ResolveUpkeep(player);
     }
-
     public bool ExpireTemporaryStatModifiers(int currentTurn)
     {
         if(currentTurn < 0)
@@ -200,7 +189,6 @@ public class BoardState
         }
         return true;
     }
-
     public bool ExpireTemporaryKeywordModifiers(int currentTurn)
     {
         if (currentTurn < 0)
@@ -216,7 +204,6 @@ public class BoardState
         }
         return true;
     }
-
     public bool ExpireCombatPhaseTemporaryKeywordModifiers()
     {
         foreach (CardInstance card in CardsInPlay)
@@ -243,47 +230,38 @@ public class BoardState
     {
         return _lifecycleResolver.ResolveUntap(player);
     }
-
     public List<CardInstance> GetCardsControlledBy(PlayerState player)
     {
         return CardsInPlay.Where(card => GetController(card) == player).ToList();
     }
-
     public bool CollectCardsSentToTarpits()
     {
         return _lifecycleResolver.CollectCardsSentToTarpits();
     }
-
     public bool ResolveFeeder(PlayerState player)
     {
         return _lifecycleResolver.ResolveFeeder(player);
     }
-
     public bool MigrateWithRunner(PlayerState player, CardInstance card, BiomeType destination)
     {
         return _lifecycleResolver.MigrateWithRunner(player, card, destination);
     }
-
     public bool ResolveLethalCard(CardInstance card, CardInstance? combatSource = null)
     {
         return _deathResolver.ResolveLethalCard(card, combatSource);
     }
-
     public BiomeTemperature GetBiomeTemperature(BiomeType biome)
     {
         return _statCalculator.GetBiomeTemperature(biome);
     }
-
     public int GetEffectiveAttack(CardInstance card)
     {
         return _statCalculator.GetEffectiveAttack(card);
     }
-
     public int GetEffectiveDefense(CardInstance card)
     {
         return _statCalculator.GetEffectiveDefense(card);
     }
-
     public BiomeEnvironment GetBiomeEnvironment(BiomeType biome)
     {
         BiomeEnvironment baseEnvironment = _statCalculator.GetBiomeEnvironment(biome);
@@ -297,17 +275,14 @@ public class BoardState
     {
         return _statCalculator.GetBoneCollectorBonus(card);
     }
-
     internal bool ResolveDecompose(CardInstance card, PlayerState? controller)
     {
         return _deathResolver.ResolveDecompose(card, controller);
     }
-
     public bool IsCardInPlay(CardInstance? card)
     {
         return card != null && CardsInPlay.Contains(card) && card.IsInPlay();
     }
-
     public bool IsBeached(CardInstance? card)
     {
         if (!IsCardInPlay(card))
@@ -324,17 +299,14 @@ public class BoardState
         }
         return card.GetCurrentBiome() != BiomeType.Wetlands;
     }
-
     public int GetHerdBonus(CardInstance card)
     {
         return _statCalculator.GetHerdBonus(card);
     }
-
     public int GetPackAnimalBonus(CardInstance card)
     {
         return _statCalculator.GetPackAnimalBonus(card);
     }
-
     public bool ResolveNesting(PlayerState player, CardInstanceIDGenerator idGenerator)
     {
         return _abilityResolver.ResolveNesting(player, idGenerator);
@@ -347,7 +319,6 @@ public class BoardState
     {
         return _abilityResolver.ResolveSwallowWhole(source, target);
     }
-
     public bool ResolveIntimidate(CardInstance source, CardInstance target, int currentTurn)
     {
         return _abilityResolver.ResolveIntimidate(source, target, currentTurn);
@@ -364,32 +335,26 @@ public class BoardState
     {
         return _abilityResolver.ResolveGrappler(source, target, currentTurn);
     }
-
     public bool AttachAdaptation(PlayerState owner, CardInstance host, CardInstance adaptation)
     {
         return _attachmentResolver.AttachAdaptation(owner, host, adaptation);
     }
-
     public bool CanAttachAdaptation(PlayerState owner, CardInstance host, CardInstance adaptation)
     {
         return _attachmentResolver.CanAttachAdaptation(owner, host, adaptation);
     }
-
     public bool AttachAdaptationFromStack(PlayerState owner, CardInstance host, CardInstance adaptation)
     {
         return _attachmentResolver.AttachAdaptationFromStack(owner, host, adaptation);
     }
-
     public bool DestroyAttachedAdaptations(CardInstance host)
     {
         return _attachmentResolver.DestroyAttachedAdaptations(host);
     }
-
     public bool AddPhenomenonToBoard(PlayerState player, CardInstance phenomenon)
     {
         return _phenomenonResolver.AddPhenomenonToBoard(player, phenomenon);
     }
-
     internal bool AreOpposingCardsInSameBiome(CardInstance source, CardInstance target)
     {
         if (!IsCardInPlay(source) || !IsCardInPlay(target))
@@ -412,36 +377,57 @@ public class BoardState
         }
         return source.GetCurrentBiome() == target.GetCurrentBiome();
     }
-
     public bool CanTargetCard(CardInstance source, CardInstance target)
     {
         return _abilityResolver.CanTargetCard(source, target);
     }
-
     public bool ResolveSymbiosisEntry(PlayerState player, CardInstance symbiote, CardInstance host)
     {
         return _symbiosisResolver.ResolveSymbiosisEntry(player, symbiote, host);
     }
-
     public bool CanChooseSymbiosisHost(PlayerState player, CardInstance symbiote, CardInstance host, BiomeType entryBiome)
     {
         return _symbiosisResolver.CanChooseSymbiosisHost(player, symbiote, host, entryBiome);
     }
-
     public bool ResolveSymbiosisUpkeep(PlayerState player)
     {
         return _symbiosisResolver.ResolveSymbiosisUpkeep(player);
     }
-
-
     internal void ResolveSymbiosisHostLeaving(CardInstance leavingCard)
     {
         _symbiosisResolver.ResolveSymbiosisHostLeaving(leavingCard);
     }
-
     public CardInstance? GetSymbiosisHost(CardInstance symbiote)
     {
         return _symbiosisResolver.GetSymbiosisHost(symbiote);
+    }
+    internal bool CanChooseDimetrodonTarget(CardInstance dimetrodon, CardInstance target, BiomeType entryBiome)
+    {
+        return _dinosaurLinkResolver.CanChooseDimetrodonTarget(dimetrodon, target, entryBiome);
+    }
+    internal bool AssignDimetrodon(CardInstance dimetrodon, CardInstance target)
+    {
+        return _dinosaurLinkResolver.AssignDimetrodon(dimetrodon, target);
+    }
+    internal IReadOnlyList<CardInstance> InvalidateDimetrodonLinksForMigration(CardInstance migratedCard)
+    {
+        return _dinosaurLinkResolver.InvalidateLinksForMigration(migratedCard);
+    }
+    internal IReadOnlyList<CardInstance> InvalidateDimetrodonLinksForLeavingPlay(CardInstance leavingCard)
+    {
+        return _dinosaurLinkResolver.InvalidateLinksForLeavingPlay(leavingCard);
+    }
+    internal IReadOnlyList<CardInstance> GetValidDimetrodonTargets(CardInstance dimetrodon)
+    {
+        return _dinosaurLinkResolver.GetValidDimetrodonTargets(dimetrodon);
+    }
+    internal void RequestDimetrodonReassignment(IReadOnlyList<CardInstance> dimetrodons)
+    {
+        if (dimetrodons == null || dimetrodons.Count == 0)
+        {
+            return;
+        }
+        DimetrodonReassignmentRequested?.Invoke(dimetrodons);
     }
     public bool CanUsePhenomenonBiomassBonus(PlayerState player)
     {

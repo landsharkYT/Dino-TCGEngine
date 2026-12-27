@@ -22,12 +22,10 @@ public sealed class TemporaryStatModifierInstantEffect : TargetedInstantEffect
         _amount = amount;
         _operation = operation;
     }
-
     protected override bool IsTargetLegal(GameInstance game, CardInstance target)
     {
         return TryGetLegalLivingDinosaurController(game, target, out _);
     }
-
     protected override bool ResolveAgainstTarget(GameInstance game, CardInstance target)
     {
         int currentTurn = game.GetTurnCount;

@@ -31,7 +31,6 @@ public record Biome
             _ => false // C# wildcard
         };
     }
-
     public static BiomeTemperature GetBiomeTemperature(BiomeType biome)
     {
         return biome switch
@@ -41,7 +40,6 @@ public record Biome
             _ => BiomeTemperature.Neutral
         };
     }
-
     public static BiomeEnvironment GetBaseEnvironment(BiomeType biome)
     {
         return biome switch

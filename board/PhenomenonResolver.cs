@@ -16,7 +16,6 @@ public class PhenomenonResolver
     {
         return _phenomenonState.IsCurrentPhenomenon(card);
     }
-
     public bool HasCurrentPhenomenonAbility(string abilityKey)
     {
         if (string.IsNullOrWhiteSpace(abilityKey))
@@ -37,7 +36,6 @@ public class PhenomenonResolver
         }
         return false;
     }
-
     public bool AddPhenomenonToBoard(PlayerState player, CardInstance phenomenon)
     {
         if (player == null || !CanEnterPhenomenon(phenomenon))
@@ -81,7 +79,6 @@ public class PhenomenonResolver
         }
         return true;
     }
-
     public bool DestroyCurrentPhenomenon()
     {
         CardInstance phenomenon = CurrentPhenomenon;
@@ -111,7 +108,6 @@ public class PhenomenonResolver
         _phenomenonState.ClearCurrentPhenomenon();
         return true;
     }
-
     public bool ApplyCurrentPhenomenonToDinosaur(CardInstance dinosaur)
     {
         if (dinosaur == null)
@@ -129,7 +125,6 @@ public class PhenomenonResolver
         }
         return ApplyPhenomenonModifiers(phenomenon, dinosaur);
     }
-
     public bool RemoveCurrentPhenomenonFromDinosaur(CardInstance dinosaur)
     {
         if (dinosaur == null)
@@ -149,7 +144,6 @@ public class PhenomenonResolver
         bool removedAbilityGrants = dinosaur.RemoveOngoingAbilityGrants(phenomenon.GetInstanceID());
         return removedStatModifiers && removedAbilityGrants;
     }
-
     private bool ApplyPhenomenonModifiers(CardInstance phenomenon, CardInstance dinosaur)
     {
         if (!ApplyPhenomenonAbilityGrants(phenomenon, dinosaur))
@@ -187,7 +181,6 @@ public class PhenomenonResolver
         }
         return true;
     }
-
     private bool DoesAbilityGrantApplyToDinosaur(PhenomenonAbilityGrantDefinition definition, CardInstance dinosaur)
     {
         if (definition.RequiredTrait == null)
@@ -196,7 +189,6 @@ public class PhenomenonResolver
         }
         return dinosaur.HasTrait(definition.RequiredTrait);
     }
-
     private bool ApplyPhenomenonStatBonuses(CardInstance phenomenon, CardInstance dinosaur)
     {
         foreach (TemporaryStat stat in Enum.GetValues<TemporaryStat>())
@@ -217,7 +209,6 @@ public class PhenomenonResolver
         }
         return true;
     }
-
     private bool RemovePhenomenonModifiersFromBoard(CardInstance phenomenon)
     {
         foreach (CardInstance dinosaur in _board.CardsInPlay)
@@ -237,12 +228,15 @@ public class PhenomenonResolver
         }
         return true;
     }
-
     private int GetPhenomenonStatBonus(CardInstance phenomenon, CardInstance dinosaur, TemporaryStat stat)
     {
         int totalBonus = 0;
         foreach (string abilityKey in phenomenon.GetCurrentAbilityKeys())
         {
+            if (DinosaurPhenomenonImmunity.IgnoresEffect(dinosaur, abilityKey))
+            {
+                continue;
+            }
             if (!BuiltInPhenomenonEffectRegistry.TryGetPassiveEffect(abilityKey, out PhenomenonPassiveDefinition? definition))
             {
                 continue;
@@ -266,7 +260,6 @@ public class PhenomenonResolver
         }
         return totalBonus;
     }
-
     private bool DoesStatBonusApplyToDinosaur(PhenomenonStatBonus bonus, CardInstance dinosaur)
     {
         if (bonus.RequiredBiome.HasValue &&
@@ -289,7 +282,6 @@ public class PhenomenonResolver
         }
         return true;
     }
-
     private bool CanEnterPhenomenon(CardInstance phenomenon)
     {
         if (phenomenon == null)
@@ -310,7 +302,6 @@ public class PhenomenonResolver
         }
         return true;
     }
-
     public bool CanUsePhenomenonBiomassBonus(PlayerState player)
     {
         if (player == null)
@@ -364,7 +355,6 @@ public class PhenomenonResolver
         }
         return false;
     }
-
     private bool ResolvePhenomenonEntryEffects(CardInstance phenomenon)
     {
         foreach (string abilityKey in phenomenon.GetCurrentAbilityKeys())

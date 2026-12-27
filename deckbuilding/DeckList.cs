@@ -17,7 +17,6 @@ public sealed class DeckList
         }
         return true;
     }
-
     public int GetQuantity(Guid cardID)
     {
         if (!_quantities.ContainsKey(cardID))
@@ -26,7 +25,6 @@ public sealed class DeckList
         }
         return _quantities[cardID];
     }
-
     public int GetTotalCards()
     {
         int total = 0;

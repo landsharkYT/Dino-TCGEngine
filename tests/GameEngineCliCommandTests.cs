@@ -423,7 +423,7 @@ public sealed class GameEngineCliCommandTests
 
         string output = GameEngineCliHarness.RunMatch(fixture, "attack none", "block-done", "resolve", "quit");
 
-        Assert.Contains("type block <attackerID> <blockerID> [grappler <targetID>], block-done, or quit.", output);
+        Assert.Contains("type block <attackerID> <blockerID> [grappler <targetID>] [tenontosaurus <sourceID> ...] [trilobite <blockerID>], block-done, or quit.", output);
         Assert.Equal(GameInstance.CombatStep.None, fixture.Game.CombatState.Step);
         Assert.Equal(40, fixture.Opponent.GetHealth());
     }
@@ -497,7 +497,7 @@ public sealed class GameEngineCliCommandTests
 
         string output = GameEngineCliHarness.RunMatch(fixture, $"attack {attacker.GetInstanceID()}", $"block {attacker.GetInstanceID()} {wrongBlocker.GetInstanceID()}", "quit");
 
-        Assert.Contains("That block was rejected.", output);
+        Assert.Contains("That block or optional ability choice was rejected.", output);
         Assert.Equal(GameInstance.CombatStep.DeclareBlockers, fixture.Game.CombatState.Step);
         Assert.Empty(fixture.Game.CombatState.Blockers[attacker]);
     }

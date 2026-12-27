@@ -28,7 +28,6 @@ internal static partial class SmokeTests
         }
         Check(secondNullRejected, "GameInstance should reject a null second player with ArgumentNullException.");
     }
-
     private static void CombatResolverValidationSmoke()
     {
         var nullBoardRejected = false;
@@ -67,7 +66,6 @@ internal static partial class SmokeTests
         }
         Check(nullCombatStateRejected, "ResolveFirstCombatHit should reject a null CombatState with ArgumentNullException.");
     }
-
     private static void FinishBlockerDeclarationLifecycleSmoke()
     {
         var firstPlayer = new PlayerState(DeckWithCards(60, 100));
@@ -83,7 +81,6 @@ internal static partial class SmokeTests
         Check(game.DeclareAttackers(active, new List<CardInstance>()), "A valid combat should still begin after setup rejection.");
         Check(game.FinishBlockerDeclaration(), "The combat step should remain valid after setup rejection.");
     }
-
     private static void FinishBlockerDeclarationEndedGameSmoke()
     {
         var firstPlayer = new PlayerState(DeckWithCards(60, 100));
@@ -94,7 +91,6 @@ internal static partial class SmokeTests
         Check(!game.AdvancePhase() && game.GetCurrentGameStatus == GameInstance.GameStatus.won, "A lethal player should end the game.");
         Check(!game.FinishBlockerDeclaration(), "FinishBlockerDeclaration should reject an ended game.");
     }
-
     private static void NullAttackerRejectionSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
@@ -104,7 +100,6 @@ internal static partial class SmokeTests
         Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }), "A valid attacker should still work after null-card rejection.");
         Check(game.DeclareBlocker(defenderPlayer, attacker, blocker), "The valid attacker should be present in combat after null-card rejection.");
     }
-
     private static void CardZoneConstantsSmoke()
     {
         Check(CardZones.Tarpits == "tarpits", "CardZones.Tarpits should equal tarpits.");

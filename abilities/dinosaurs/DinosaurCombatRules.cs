@@ -13,6 +13,8 @@ public sealed class DinosaurCombatRules
     private const string KaprosuchusAbilityKey = "kaprosuchus-effect";
     private const string KronosaurusAbilityKey = "kronosaurus-effect";
     private const string LeedsichthysAbilityKey = "leedsichthys-effect";
+    private const string OpisthomyzonAbilityKey = "opisthomyzon-effect";
+    private const string OxalaiaAbilityKey = "oxalaia-effect";
     private const string TitanoboaAbilityKey = "titanoboa-effect";
 
     private readonly BoardState _board;
@@ -37,6 +39,14 @@ public sealed class DinosaurCombatRules
     public bool IgnoresApexWhileBlocking(CardInstance blocker)
     {
         return HasAbilityKey(blocker, GiganotosaurusAbilityKey);
+    }
+    public bool HasOxalaiaReach(CardInstance dinosaur)
+    {
+        if (dinosaur == null || !HasAbilityKey(dinosaur, OxalaiaAbilityKey))
+        {
+            return false;
+        }
+        return _board.GetBiomeEnvironment(dinosaur.GetCurrentBiome()).AppliesAquaticCombatRestrictions;
     }
     public bool IsProtectedFromHasteOrProwler(CardInstance source, CardInstance target)
     {
@@ -115,7 +125,7 @@ public sealed class DinosaurCombatRules
         {
             return false;
         }
-        if (HasAbilityKey(target, CarbonemysAbilityKey) || HasAbilityKey(target, DiplocaulusAbilityKey) || HasAbilityKey(target, GigantspinosaurusAbilityKey))
+        if (HasAbilityKey(target, CarbonemysAbilityKey) || HasAbilityKey(target, DiplocaulusAbilityKey) || HasAbilityKey(target, GigantspinosaurusAbilityKey) || HasAbilityKey(target, OpisthomyzonAbilityKey))
         {
             return true;
         }

@@ -8,12 +8,9 @@ public sealed class DinosaurAbilityEdgeTests
         BoardState board = new BoardState();
         PlayerState owner = new PlayerState(new Deck());
         PlayerState opponent = new PlayerState(new Deck());
-        CardInstance first = Place(board, owner, BiomeType.Tundra,
-            abilities: new[] { "yutyrannus-effect" });
-        CardInstance second = Place(board, owner, BiomeType.Tundra,
-            abilities: new[] { "yutyrannus-effect" });
-        CardInstance outside = Place(board, owner, BiomeType.Plains,
-            abilities: new[] { "yutyrannus-effect" });
+        CardInstance first = Place(board, owner, BiomeType.Tundra, abilities: new[] { "yutyrannus-effect" });
+        CardInstance second = Place(board, owner, BiomeType.Tundra, abilities: new[] { "yutyrannus-effect" });
+        CardInstance outside = Place(board, owner, BiomeType.Plains, abilities: new[] { "yutyrannus-effect" });
         CardInstance ally = Place(board, owner, BiomeType.Wetlands);
         CardInstance enemy = Place(board, opponent, BiomeType.Tundra);
 
@@ -31,17 +28,14 @@ public sealed class DinosaurAbilityEdgeTests
         Assert.Equal(2, board.GetEffectiveDefense(ally));
         Assert.Equal(2, board.GetEffectiveDefense(outside));
     }
-
     [Fact]
     public void CamarasaurusBonusTracksItsHerdCompanionAndRequiresItsAbilityKey()
     {
         BoardState board = new BoardState();
         PlayerState owner = new PlayerState(new Deck());
-        CardInstance source = Place(board, owner, BiomeType.Tundra,
-            abilities: new[] { "camarasaurus-effect" });
+        CardInstance source = Place(board, owner, BiomeType.Tundra, abilities: new[] { "camarasaurus-effect" });
         CardInstance noKey = Place(board, owner, BiomeType.Tundra);
-        CardInstance herd = Place(board, owner, BiomeType.Tundra,
-            keywords: new[] { Keywords.Herd });
+        CardInstance herd = Place(board, owner, BiomeType.Tundra, keywords: new[] { Keywords.Herd });
 
         Assert.Equal(3, board.GetEffectiveDefense(source));
         Assert.Equal(2, board.GetEffectiveDefense(noKey));
@@ -53,19 +47,14 @@ public sealed class DinosaurAbilityEdgeTests
         Assert.Equal(2, board.GetEffectiveDefense(source));
         Assert.Equal(2, board.GetEffectiveDefense(noKey));
     }
-
     [Fact]
     public void ParasaurolophusAuraUpdatesWhenItsSourceMigratesOrLeavesPlay()
     {
         BoardState board = new BoardState();
         PlayerState owner = new PlayerState(new Deck());
-        CardInstance source = Place(board, owner, BiomeType.Tundra,
-            abilities: new[] { "parasaurolophus-effect" },
-            keywords: new[] { Keywords.Herd });
-        Place(board, owner, BiomeType.Tundra,
-            keywords: new[] { Keywords.Herd });
-        CardInstance herbivore = Place(board, owner, BiomeType.Wetlands,
-            traits: new[] { Traits.Herbivore });
+        CardInstance source = Place(board, owner, BiomeType.Tundra, abilities: new[] { "parasaurolophus-effect" }, keywords: new[] { Keywords.Herd });
+        Place(board, owner, BiomeType.Tundra, keywords: new[] { Keywords.Herd });
+        CardInstance herbivore = Place(board, owner, BiomeType.Wetlands, traits: new[] { Traits.Herbivore });
         CardInstance noDiet = Place(board, owner, BiomeType.Wetlands);
 
         Assert.Equal(3, board.GetEffectiveDefense(herbivore));
@@ -77,12 +66,10 @@ public sealed class DinosaurAbilityEdgeTests
         Assert.True(board.SendCardToTarpits(source));
         Assert.Equal(2, board.GetEffectiveDefense(herbivore));
     }
-
     [Fact]
     public void RejectedMigrationDoesNotTriggerAttackBiomassOrDestinationDamage()
     {
-        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active,
-            out PlayerState opponent);
+        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out PlayerState opponent);
         CardInstance source = Place(game.Board, active, BiomeType.Tundra,
             abilities: new[] { "metriacanthosaurus-effect",
                 "nigersaurus-effect", "hibbertopterus-scouleri-effect" });
@@ -98,19 +85,16 @@ public sealed class DinosaurAbilityEdgeTests
         Assert.Equal(before, active.GetCurrentBiomass());
         Assert.Equal(5, enemy.GetCurrentHealth());
     }
-
     [Fact]
     public void DesperateMigrationRunsEachSuccessfulDinosaurAbilityOnce()
     {
-        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active,
-            out PlayerState opponent);
+        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out PlayerState opponent);
         CardInstance source = Place(game.Board, active, BiomeType.Tundra,
             abilities: new[] { "metriacanthosaurus-effect",
                 "nigersaurus-effect", "hibbertopterus-scouleri-effect",
                 "ichthyovenator-effect" });
         CardInstance enemy = Place(game.Board, opponent, BiomeType.Wetlands);
-        CardInstance instant = AddInstant(active, "Desperate Migration",
-            "desperate-migration-effect", 2);
+        CardInstance instant = AddInstant(active, "Desperate Migration", "desperate-migration-effect", 2);
         Assert.True(active.AddBiomass(5));
 
         Assert.True(game.OpenResponseWindow(active));
@@ -136,20 +120,15 @@ public sealed class DinosaurAbilityEdgeTests
         Assert.Equal(4, enemy.GetCurrentHealth());
         Assert.Equal(4, active.GetCurrentBiomass());
     }
-
     [Fact]
     public void EvasiveMigrationBenefitsTheMovedOpponentsController()
     {
-        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState caster,
-            out PlayerState movedController);
-        CardInstance moved = Place(game.Board, movedController, BiomeType.Tundra,
-            abilities: new[] { "nigersaurus-effect", "ichthyovenator-effect" });
+        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState caster, out PlayerState movedController);
+        CardInstance moved = Place(game.Board, movedController, BiomeType.Tundra, abilities: new[] { "nigersaurus-effect", "ichthyovenator-effect" });
         CardInstance casterDinosaur = Place(game.Board, caster, BiomeType.Wetlands);
         CardInstance movedAlly = Place(game.Board, movedController, BiomeType.Wetlands);
-        CardInstance reinforce = AddInstant(movedController, "Reinforce",
-            "reinforce-effect", 2);
-        CardInstance evasive = AddInstant(caster, "Evasive Maneuver",
-            "evasive-maneuver-effect", 2);
+        CardInstance reinforce = AddInstant(movedController, "Reinforce", "reinforce-effect", 2);
+        CardInstance evasive = AddInstant(caster, "Evasive Maneuver", "evasive-maneuver-effect", 2);
         Assert.True(moved.ApplyArmorDamage(1));
         Assert.True(movedController.AddBiomass(2));
         Assert.True(caster.AddBiomass(2));
@@ -157,8 +136,7 @@ public sealed class DinosaurAbilityEdgeTests
         Assert.True(game.OpenResponseWindow(movedController));
         Assert.True(game.PlayMappedInstant(movedController, reinforce, moved));
         Assert.Same(caster, game.GetPriorityPlayer());
-        Assert.True(game.PlayMappedInstant(caster, evasive, moved,
-            selectedBiome: BiomeType.Wetlands));
+        Assert.True(game.PlayMappedInstant(caster, evasive, moved, selectedBiome: BiomeType.Wetlands));
 
         BeachedTestFixtures.ResolveTopEffect(game);
 
@@ -174,14 +152,11 @@ public sealed class DinosaurAbilityEdgeTests
         Assert.Equal(1, movedController.GetCurrentBiomass());
         Assert.Equal(2, casterDinosaur.GetCurrentAttack());
     }
-
     [Fact]
     public void PelagornisFreeWetlandsMoveConsumesItsNormalMigration()
     {
-        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active,
-            out _);
-        CardInstance pelagornis = Place(game.Board, active, BiomeType.Tundra,
-            abilities: new[] { "pelagornis-effect" });
+        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out _);
+        CardInstance pelagornis = Place(game.Board, active, BiomeType.Tundra, abilities: new[] { "pelagornis-effect" });
         Assert.True(active.AddBiomass(1));
 
         Assert.True(game.MigrateCard(active, pelagornis, BiomeType.Wetlands));
@@ -192,17 +167,12 @@ public sealed class DinosaurAbilityEdgeTests
         Assert.Equal(BiomeType.Wetlands, pelagornis.GetCurrentBiome());
         Assert.Equal(4, pelagornis.GetCurrentAttack());
     }
-
     [Fact]
     public void PelagornisEffectAndRunnerMovesDoNotDiscountLaterLandMigration()
     {
-        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active,
-            out _);
-        CardInstance effectMover = Place(game.Board, active, BiomeType.Tundra,
-            abilities: new[] { "pelagornis-effect" });
-        CardInstance runner = Place(game.Board, active, BiomeType.Plains,
-            abilities: new[] { "pelagornis-effect" },
-            keywords: new[] { Keywords.Runner });
+        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out _);
+        CardInstance effectMover = Place(game.Board, active, BiomeType.Tundra, abilities: new[] { "pelagornis-effect" });
+        CardInstance runner = Place(game.Board, active, BiomeType.Plains, abilities: new[] { "pelagornis-effect" }, keywords: new[] { Keywords.Runner });
         Assert.True(runner.UntapCard());
         Assert.True(active.AddBiomass(2));
 
@@ -215,16 +185,12 @@ public sealed class DinosaurAbilityEdgeTests
         Assert.Equal(5, effectMover.GetCurrentAttack());
         Assert.Equal(5, runner.GetCurrentAttack());
     }
-
     [Fact]
     public void HibbertopterusLethalMigrationDamageAllowsRegeneration()
     {
-        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active,
-            out PlayerState opponent);
-        CardInstance source = Place(game.Board, active, BiomeType.Tundra,
-            abilities: new[] { "hibbertopterus-scouleri-effect" });
-        CardInstance target = Place(game.Board, opponent, BiomeType.Wetlands,
-            keywords: new[] { Keywords.Regeneration });
+        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out PlayerState opponent);
+        CardInstance source = Place(game.Board, active, BiomeType.Tundra, abilities: new[] { "hibbertopterus-scouleri-effect" });
+        CardInstance target = Place(game.Board, opponent, BiomeType.Wetlands, keywords: new[] { Keywords.Regeneration });
         Assert.True(target.UntapCard());
         Assert.True(target.ModifyCurrentHealthWithoutDeathResolution(-4, false));
         Assert.True(opponent.AddBiomass(2));
@@ -238,16 +204,12 @@ public sealed class DinosaurAbilityEdgeTests
         Assert.Equal(0, opponent.GetCurrentBiomass());
         Assert.Empty(opponent.Tarpits.GetCards());
     }
-
     [Fact]
     public void HibbertopterusMigrationDamageDoesNotTriggerDeathThroes()
     {
-        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active,
-            out PlayerState opponent);
-        CardInstance source = Place(game.Board, active, BiomeType.Tundra,
-            abilities: new[] { "hibbertopterus-scouleri-effect" });
-        CardInstance target = Place(game.Board, opponent, BiomeType.Wetlands,
-            keywords: new[] { Keywords.DeathThroes });
+        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out PlayerState opponent);
+        CardInstance source = Place(game.Board, active, BiomeType.Tundra, abilities: new[] { "hibbertopterus-scouleri-effect" });
+        CardInstance target = Place(game.Board, opponent, BiomeType.Wetlands, keywords: new[] { Keywords.DeathThroes });
         Assert.True(target.ModifyCurrentHealthWithoutDeathResolution(-4, false));
 
         Assert.True(game.CardEffects.MigrateCard(source, BiomeType.Wetlands));
@@ -259,14 +221,11 @@ public sealed class DinosaurAbilityEdgeTests
         Assert.Equal(5, source.GetCurrentHealth());
         Assert.True(game.Board.IsCardInPlay(source));
     }
-
     [Fact]
     public void IchthyovenatorPenaltiesStackOnRepeatedMovesAndExpireAtCleanup()
     {
-        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active,
-            out PlayerState opponent);
-        CardInstance source = Place(game.Board, active, BiomeType.Tundra,
-            abilities: new[] { "ichthyovenator-effect" });
+        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out PlayerState opponent);
+        CardInstance source = Place(game.Board, active, BiomeType.Tundra, abilities: new[] { "ichthyovenator-effect" });
         CardInstance enemy = Place(game.Board, opponent, BiomeType.Wetlands);
 
         Assert.True(game.CardEffects.MigrateCard(source, BiomeType.Wetlands));
@@ -278,18 +237,15 @@ public sealed class DinosaurAbilityEdgeTests
         FinishTurn(game, active);
         Assert.Equal(3, enemy.GetCurrentAttack());
     }
-
     [Fact]
     public void MigrationAttackBonusAndPenaltyChangeLaterCombatDamage()
     {
-        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active,
-            out PlayerState opponent);
+        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out PlayerState opponent);
         CardInstance attacker = Place(game.Board, active, BiomeType.Tundra,
             abilities: new[] { "metriacanthosaurus-effect",
                 "ichthyovenator-effect" },
             keywords: new[] { Keywords.Haste });
-        CardInstance blocker = Place(game.Board, opponent, BiomeType.Wetlands,
-            keywords: new[] { Keywords.Haste });
+        CardInstance blocker = Place(game.Board, opponent, BiomeType.Wetlands, keywords: new[] { Keywords.Haste });
         Assert.True(game.CardEffects.MigrateCard(attacker, BiomeType.Wetlands));
         Assert.Equal(5, game.Board.GetEffectiveAttack(attacker));
         Assert.Equal(2, game.Board.GetEffectiveAttack(blocker));
@@ -307,17 +263,10 @@ public sealed class DinosaurAbilityEdgeTests
         Assert.Equal(5, attacker.GetCurrentHealth());
         Assert.Equal(40, opponent.GetHealth());
     }
-
-    private static CardInstance Place(BoardState board, PlayerState controller,
-        BiomeType biome, string[]? abilities = null, string[]? traits = null,
-        KeywordType[]? keywords = null)
+    private static CardInstance Place(BoardState board, PlayerState controller, BiomeType biome, string[]? abilities = null, string[]? traits = null, KeywordType[]? keywords = null)
     {
         long id = BeachedTestFixtures.NextInstanceId();
-        DinoCardData data = new DinoCardData(
-            "Ability edge dinosaur", TestCardIDs.FromInt((int)id), 0,
-            5, 3, 2, 2, -1, "ability-edge-dinosaur",
-            (int)TribeType.Tyrannosaurs, traits?.ToList() ?? new List<string>(),
-            keywords?.ToList() ?? new List<KeywordType>())
+        DinoCardData data = new DinoCardData("Ability edge dinosaur", TestCardIDs.FromInt((int)id), 0, 5, 3, 2, 2, -1, "ability-edge-dinosaur", (int)TribeType.Tyrannosaurs, traits?.ToList() ?? new List<string>(), keywords?.ToList() ?? new List<KeywordType>())
         {
             AbilityKeys = abilities ?? Array.Empty<string>()
         };
@@ -325,13 +274,10 @@ public sealed class DinosaurAbilityEdgeTests
         Assert.True(board.AddCardToBoard(controller, card, biome));
         return card;
     }
-
-    private static CardInstance AddInstant(PlayerState owner, string name,
-        string abilityKey, int cost)
+    private static CardInstance AddInstant(PlayerState owner, string name, string abilityKey, int cost)
     {
         long id = BeachedTestFixtures.NextInstanceId();
-        EffectCardData data = new EffectCardData(name,
-            TestCardIDs.FromInt((int)id), cost, -1, CardType.Instant)
+        EffectCardData data = new EffectCardData(name, TestCardIDs.FromInt((int)id), cost, -1, CardType.Instant)
         {
             AbilityKeys = new[] { abilityKey }
         };
@@ -340,17 +286,14 @@ public sealed class DinosaurAbilityEdgeTests
         Assert.True(owner.Hand.Push(card));
         return card;
     }
-
     private static void FinishTurn(GameInstance game, PlayerState active)
     {
         Assert.True(game.AdvancePhase());
-        Assert.True(game.DeclareAttackers(active,
-            new List<CardInstance>()));
+        Assert.True(game.DeclareAttackers(active, new List<CardInstance>()));
         Assert.True(game.FinishBlockerDeclaration());
         Assert.True(game.ResolveCombat());
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());
     }
-
 }

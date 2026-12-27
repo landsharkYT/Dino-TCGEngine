@@ -7,6 +7,7 @@ public static class BuiltInPhenomenonEffectRegistry
     public const string OvergrowthAbilityKey = "overgrowth-effect";
     public const string LavaEruptionAbilityKey = "lava-eruption-effect";
     public const string MonsoonAbilityKey = "monsoon-effect";
+    public const string HeatwaveAbilityKey = "heatwave-effect";
     public const string IceAgeAbilityKey = "ice-age-effect";
     public const string WaterspoutAbilityKey = "waterspout-effect";
     private static readonly Dictionary<string, PhenomenonPassiveDefinition> PassiveEffects = new(StringComparer.OrdinalIgnoreCase)
@@ -21,7 +22,7 @@ public static class BuiltInPhenomenonEffectRegistry
             {
                 new(TemporaryStat.Size, -1)
             }.AsReadOnly()),
-        ["heatwave-effect"] = new(
+        [HeatwaveAbilityKey] = new(
             StatBonuses: new List<PhenomenonStatBonus>
             {
                 new(TemporaryStat.MaxHealth, -1, ExcludedBiome: BiomeType.Wetlands),
@@ -75,10 +76,7 @@ public static class BuiltInPhenomenonEffectRegistry
 
     private static readonly Dictionary<string, PhenomenonAbilityGrantDefinition> AbilityGrantEffects = new(StringComparer.OrdinalIgnoreCase)
     {
-        [WaterspoutAbilityKey] = new(
-            GrantedTraits: Array.Empty<string>(),
-            GrantedKeywords: new List<KeywordType>{Keywords.Amphibious, Keywords.Reach}.AsReadOnly(),
-            RequiredTrait: Traits.Aquatic)
+        [WaterspoutAbilityKey] = new(GrantedTraits: Array.Empty<string>(), GrantedKeywords: new List<KeywordType>{Keywords.Amphibious, Keywords.Reach}.AsReadOnly(), RequiredTrait: Traits.Aquatic)
     };
 
     public static bool TryGetAbilityGrantEffect(string abilityKey, out PhenomenonAbilityGrantDefinition? definition)

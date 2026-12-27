@@ -5,7 +5,6 @@ public sealed class CorneredBeastInstantEffect : TargetedInstantEffect
     {
         return TryGetLegalLivingDinosaurController(game, target, out _);
     }
-
     protected override bool ResolveAgainstTarget(GameInstance game, CardInstance target)
     {
         if (target.GetCurrentHealth() > 2)

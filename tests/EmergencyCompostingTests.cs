@@ -13,7 +13,6 @@ public sealed class EmergencyCompostingTests
 
         AssertSuccessfulResolution(scenario, selected, startingBiomass: 5);
     }
-
     [Fact]
     public void EmergencyCompostingAcceptsTarpitsCardWithNoTarget()
     {
@@ -25,14 +24,12 @@ public sealed class EmergencyCompostingTests
 
         AssertSuccessfulResolution(scenario, selected, startingBiomass: 5);
     }
-
     [Fact]
     public void EmergencyCompostingRejectsMissingSelectedCardBeforePayment()
     {
         EmergencyScenario scenario = ReadyScenario();
         AssertRejected(scenario, selected: null);
     }
-
     [Fact]
     public void EmergencyCompostingRejectsNonNullTargetBeforePayment()
     {
@@ -43,7 +40,6 @@ public sealed class EmergencyCompostingTests
 
         AssertRejected(scenario, selected, target);
     }
-
     [Fact]
     public void EmergencyCompostingRejectsSelectingItsOwnInstant()
     {
@@ -51,7 +47,6 @@ public sealed class EmergencyCompostingTests
 
         AssertRejected(scenario, scenario.Instant);
     }
-
     [Fact]
     public void EmergencyCompostingRejectsCardsOnlyInOtherCasterZones()
     {
@@ -70,17 +65,13 @@ public sealed class EmergencyCompostingTests
         Assert.True(scenario.Active.Biomass.Push(biomassCard));
 
         CardInstance inPlayCard = CreateCard(970008);
-        Assert.True(scenario.Game.Board.AddCardToBoard(
-            scenario.Active,
-            inPlayCard,
-            BiomeType.Tundra));
+        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, inPlayCard, BiomeType.Tundra));
 
         AssertRejected(scenario, deckCard);
         AssertRejected(scenario, exileCard);
         AssertRejected(scenario, biomassCard);
         AssertRejected(scenario, inPlayCard);
     }
-
     [Fact]
     public void EmergencyCompostingRejectsCardsInOpponentsHandOrTarpits()
     {
@@ -95,7 +86,6 @@ public sealed class EmergencyCompostingTests
         AssertRejected(scenario, opponentHandCard);
         AssertRejected(scenario, opponentTarpitsCard);
     }
-
     [Fact]
     public void EmergencyCompostingRejectsHandOrTarpitsZoneWithoutCollectionMembership()
     {
@@ -110,7 +100,6 @@ public sealed class EmergencyCompostingTests
         AssertRejected(scenario, missingFromHand);
         AssertRejected(scenario, missingFromTarpits);
     }
-
     [Fact]
     public void EmergencyCompostingRejectsCardDuplicatedAcrossHandAndTarpits()
     {
@@ -125,7 +114,6 @@ public sealed class EmergencyCompostingTests
         Assert.True(scenario.Active.Tarpits.Contains(selected));
         Assert.Equal(CardZones.Hand, selected.GetCurrentZoneName());
     }
-
     [Fact]
     public void EmergencyCompostingAddsTwoBiomassAndExilesOnlyHandSelection()
     {
@@ -138,7 +126,6 @@ public sealed class EmergencyCompostingTests
 
         AssertSuccessfulResolution(scenario, selected, biomassBeforePlay);
     }
-
     [Fact]
     public void EmergencyCompostingAddsTwoBiomassAndExilesOnlyTarpitsSelection()
     {
@@ -151,7 +138,6 @@ public sealed class EmergencyCompostingTests
 
         AssertSuccessfulResolution(scenario, selected, biomassBeforePlay);
     }
-
     [Fact]
     public void EmergencyCompostingBiomassExpiresAtTurnCleanup()
     {
@@ -163,9 +149,7 @@ public sealed class EmergencyCompostingTests
 
         Assert.Equal(6, scenario.Active.GetCurrentBiomass());
         Assert.True(scenario.Game.AdvancePhase()); // Main -> Combat
-        Assert.True(scenario.Game.DeclareAttackers(
-            scenario.Active,
-            new List<CardInstance>()));
+        Assert.True(scenario.Game.DeclareAttackers(scenario.Active, new List<CardInstance>()));
         Assert.True(scenario.Game.FinishBlockerDeclaration());
         Assert.True(scenario.Game.ResolveCombat());
         Assert.True(scenario.Game.AdvancePhase()); // Combat -> End
@@ -175,7 +159,6 @@ public sealed class EmergencyCompostingTests
         Assert.NotSame(scenario.Active, scenario.Game.GetActivePlayer());
         Assert.Equal(0, scenario.Active.GetCurrentBiomass());
     }
-
     [Fact]
     public void EmergencyCompostingDoesNothingIfSelectionLeavesHandAndTarpitsWhilePending()
     {
@@ -198,7 +181,6 @@ public sealed class EmergencyCompostingTests
         Assert.False(scenario.Active.Tarpits.Contains(selected));
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
     }
-
     [Fact]
     public void EmergencyCompostingStillAcceptsSelectionMovedFromHandToTarpitsWhilePending()
     {
@@ -219,7 +201,6 @@ public sealed class EmergencyCompostingTests
         Assert.False(scenario.Active.Hand.Contains(selected));
         Assert.False(scenario.Active.Tarpits.Contains(selected));
     }
-
     [Fact]
     public void EmergencyCompostingStillAcceptsSelectionMovedFromTarpitsToHandWhilePending()
     {
@@ -240,7 +221,6 @@ public sealed class EmergencyCompostingTests
         Assert.False(scenario.Active.Hand.Contains(selected));
         Assert.False(scenario.Active.Tarpits.Contains(selected));
     }
-
     [Fact]
     public void EmergencyCompostingEffectCannotGrantBiomassOrExileTwice()
     {
@@ -251,20 +231,12 @@ public sealed class EmergencyCompostingTests
         PutInTarpits(scenario.Active, otherCard);
 
         CardAbilityEffectFactory factory = BuiltInInstantEffectRegistry.Create();
-        Assert.True(factory.TryCreate(
-            scenario.Instant,
-            scenario.Active,
-            null,
-            selected,
-            out InstantEffect? createdEffect));
+        Assert.True(factory.TryCreate(scenario.Instant, scenario.Active, null, selected, out InstantEffect? createdEffect));
         EmergencyCompostingInstantEffect effect =
             Assert.IsType<EmergencyCompostingInstantEffect>(createdEffect);
 
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.True(scenario.Game.PlayInstant(
-            scenario.Active,
-            scenario.Instant,
-            effect));
+        Assert.True(scenario.Game.PlayInstant(scenario.Active, scenario.Instant, effect));
         ResolvePlayed(scenario);
 
         int biomassAfterFirstResolution = scenario.Active.GetCurrentBiomass();
@@ -277,7 +249,6 @@ public sealed class EmergencyCompostingTests
         Assert.True(scenario.Active.Tarpits.Contains(otherCard));
         Assert.Single(scenario.Active.Tarpits.GetCards(), card => card == scenario.Instant);
     }
-
     [Fact]
     public async Task ConcurrentEmergencyCompostingPriorityPassesResolveAtMostOnce()
     {
@@ -285,16 +256,10 @@ public sealed class EmergencyCompostingTests
         CardInstance selected = CreateCard(970022);
         PutInHand(scenario.Active, selected);
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            null,
-            selected));
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, null, selected));
         Assert.True(scenario.Game.PassPriority(scenario.Opponent));
 
-        bool[] finalPasses = await Task.WhenAll(
-            Task.Run(() => scenario.Game.PassPriority(scenario.Active)),
-            Task.Run(() => scenario.Game.PassPriority(scenario.Active)));
+        bool[] finalPasses = await Task.WhenAll(Task.Run(() => scenario.Game.PassPriority(scenario.Active)), Task.Run(() => scenario.Game.PassPriority(scenario.Active)));
 
         Assert.True(finalPasses.Count(result => result) <= 1);
         Assert.Equal(6, scenario.Active.GetCurrentBiomass());
@@ -305,11 +270,7 @@ public sealed class EmergencyCompostingTests
         Assert.False(scenario.Game.HasPendingEffects());
         Assert.False(scenario.Game.IsResponseWindowOpen());
     }
-
-    private static void AssertRejected(
-        EmergencyScenario scenario,
-        CardInstance? selected,
-        CardInstance? target = null)
+    private static void AssertRejected(EmergencyScenario scenario, CardInstance? selected, CardInstance? target = null)
     {
         if (!scenario.Game.IsResponseWindowOpen())
         {
@@ -326,11 +287,7 @@ public sealed class EmergencyCompostingTests
         bool responseOpenBefore = scenario.Game.IsResponseWindowOpen();
         PlayerState? priorityBefore = scenario.Game.GetPriorityPlayer();
 
-        Assert.False(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            target,
-            selected));
+        Assert.False(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, target, selected));
 
         Assert.Equal(biomassBefore, scenario.Active.GetCurrentBiomass());
         Assert.Equal(instantZoneBefore, scenario.Instant.GetCurrentZoneName());
@@ -345,10 +302,7 @@ public sealed class EmergencyCompostingTests
         Assert.Same(priorityBefore, scenario.Game.GetPriorityPlayer());
         Assert.False(scenario.Game.HasPendingEffects());
     }
-
-    private static bool[] SnapshotMembership(
-        EmergencyScenario scenario,
-        CardInstance card)
+    private static bool[] SnapshotMembership(EmergencyScenario scenario, CardInstance card)
     {
         return new[]
         {
@@ -365,11 +319,7 @@ public sealed class EmergencyCompostingTests
             scenario.Game.Board.IsCardInPlay(card)
         };
     }
-
-    private static void AssertSuccessfulResolution(
-        EmergencyScenario scenario,
-        CardInstance selected,
-        int startingBiomass)
+    private static void AssertSuccessfulResolution(EmergencyScenario scenario, CardInstance selected, int startingBiomass)
     {
         Assert.Equal(startingBiomass - 1 + 2, scenario.Active.GetCurrentBiomass());
         Assert.Equal("exile", selected.GetCurrentZoneName());
@@ -381,60 +331,43 @@ public sealed class EmergencyCompostingTests
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
         Assert.Single(scenario.Active.Tarpits.GetCards(), card => card == scenario.Instant);
     }
-
-    private static void PlayAndResolve(
-        EmergencyScenario scenario,
-        CardInstance selected)
+    private static void PlayAndResolve(EmergencyScenario scenario, CardInstance selected)
     {
         PlayWithoutResolving(scenario, selected);
         ResolvePlayed(scenario);
     }
-
-    private static void PlayWithoutResolving(
-        EmergencyScenario scenario,
-        CardInstance selected)
+    private static void PlayWithoutResolving(EmergencyScenario scenario, CardInstance selected)
     {
         string selectedZoneBefore = selected.GetCurrentZoneName();
         bool selectedInHandBefore = scenario.Active.Hand.Contains(selected);
         bool selectedInTarpitsBefore = scenario.Active.Tarpits.Contains(selected);
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            null,
-            selected));
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, null, selected));
         Assert.Equal(CardZones.Stack, scenario.Instant.GetCurrentZoneName());
         Assert.Equal(selectedZoneBefore, selected.GetCurrentZoneName());
         Assert.Equal(selectedInHandBefore, scenario.Active.Hand.Contains(selected));
         Assert.Equal(selectedInTarpitsBefore, scenario.Active.Tarpits.Contains(selected));
     }
-
     private static void ResolvePlayed(EmergencyScenario scenario)
     {
         Assert.True(scenario.Game.PassPriority(scenario.Opponent));
         Assert.True(scenario.Game.PassPriority(scenario.Active));
     }
-
     private static void PutInHand(PlayerState player, CardInstance card)
     {
         Assert.True(card.SendToHand());
         Assert.True(player.Hand.Push(card));
     }
-
     private static void PutInTarpits(PlayerState player, CardInstance card)
     {
         Assert.True(card.SendToTarpits());
         Assert.True(player.Tarpits.Push(card));
     }
-
     private static EmergencyScenario ReadyScenario(int biomass = 5)
     {
         PlayerState first = new PlayerState(CreateDeck(971000));
         PlayerState second = new PlayerState(CreateDeck(972000));
-        GameInstance game = new GameInstance(
-            first,
-            second,
-            new CardInstanceIDGenerator());
+        GameInstance game = new GameInstance(first, second, new CardInstanceIDGenerator());
         Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());
@@ -443,12 +376,7 @@ public sealed class EmergencyCompostingTests
         PlayerState active = game.GetActivePlayer()!;
         PlayerState opponent = active == first ? second : first;
         CardInstance instant = new CardInstance(
-            new EffectCardData(
-                "Emergency Composting",
-                TestCardIDs.FromInt(970100),
-                1,
-                -1,
-                CardType.Instant)
+            new EffectCardData("Emergency Composting", TestCardIDs.FromInt(970100), 1, -1, CardType.Instant)
             {
                 AbilityKeys = new List<string>
                 {
@@ -461,25 +389,11 @@ public sealed class EmergencyCompostingTests
 
         return new EmergencyScenario(game, active, opponent, instant);
     }
-
     private static CardInstance CreateCard(long instanceID)
     {
-        DinoCardData data = new DinoCardData(
-            "Emergency Composting Selected Card",
-            TestCardIDs.FromInt((int)instanceID),
-            1,
-            5,
-            3,
-            2,
-            2,
-            -1,
-            "emergency-composting-selected-card",
-            (int)TribeType.Tyrannosaurs,
-            new List<string>(),
-            new List<KeywordType>());
+        DinoCardData data = new DinoCardData("Emergency Composting Selected Card", TestCardIDs.FromInt((int)instanceID), 1, 5, 3, 2, 2, -1, "emergency-composting-selected-card", (int)TribeType.Tyrannosaurs, new List<string>(), new List<KeywordType>());
         return new CardInstance(data, instanceID);
     }
-
     private static Deck CreateDeck(int firstInstanceID)
     {
         Deck deck = new Deck();
@@ -490,9 +404,5 @@ public sealed class EmergencyCompostingTests
         return deck;
     }
 
-    private sealed record EmergencyScenario(
-        GameInstance Game,
-        PlayerState Active,
-        PlayerState Opponent,
-        CardInstance Instant);
+    private sealed record EmergencyScenario(GameInstance Game, PlayerState Active, PlayerState Opponent, CardInstance Instant);
 }

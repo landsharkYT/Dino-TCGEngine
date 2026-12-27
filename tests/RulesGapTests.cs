@@ -18,24 +18,9 @@ public sealed class RulesGapTests
         opponent = game.GetNonActivePlayer()!;
         return game;
     }
-
     private static CardInstance Card(long id, int attack = 3, int health = 5, int defense = 2, params KeywordType[] keywords)
     {
-        return new CardInstance(
-            new DinoCardData(
-                "Rules gap dinosaur",
-                TestCardIDs.FromInt((int)id),
-                0,
-                health,
-                attack,
-                defense,
-                2,
-                7,
-                "rules-gap-species",
-                (int)TribeType.Tyrannosaurs,
-                new List<string>(),
-                keywords.ToList()),
-            id);
+        return new CardInstance(new DinoCardData("Rules gap dinosaur", TestCardIDs.FromInt((int)id), 0, health, attack, defense, 2, 7, "rules-gap-species", (int)TribeType.Tyrannosaurs, new List<string>(), keywords.ToList()), id);
     }
 
     private sealed class PlayerDamageEffect : PendingEffect
@@ -49,7 +34,6 @@ public sealed class RulesGapTests
             _target = target;
             _damage = damage;
         }
-
         public override bool Resolve(GameInstance game)
         {
             _target.TakeDamage(_damage);
@@ -57,9 +41,7 @@ public sealed class RulesGapTests
         }
     }
 
-    private static (BoardState board, CombatResolver resolver, PlayerState attackerPlayer, PlayerState defenderPlayer, CardInstance attacker, CardInstance blocker, CombatState combat) DirectCombat(
-        CardInstance attacker,
-        CardInstance blocker)
+    private static (BoardState board, CombatResolver resolver, PlayerState attackerPlayer, PlayerState defenderPlayer, CardInstance attacker, CardInstance blocker, CombatState combat) DirectCombat(CardInstance attacker, CardInstance blocker)
     {
         var board = new BoardState();
         var resolver = new CombatResolver(board);
@@ -75,7 +57,6 @@ public sealed class RulesGapTests
         combat.BeginDamageStep();
         return (board, resolver, attackerPlayer, defenderPlayer, attacker, blocker, combat);
     }
-
     [Fact]
     public void FearsomeUnassignedBlockerStillDealsCombatDamage()
     {
@@ -105,7 +86,6 @@ public sealed class RulesGapTests
         Assert.Equal(4, first.GetCurrentHealth());
         Assert.Equal(5, second.GetCurrentHealth());
     }
-
     [Fact]
     public void StampedeDoesNotRepeatAfterADeadDoubleStrikeBlocker()
     {
@@ -121,7 +101,6 @@ public sealed class RulesGapTests
         Assert.True(blocker.IsInTarpits());
         Assert.Equal(37, fixture.defenderPlayer.GetHealth());
     }
-
     [Fact]
     public void MigratedAttackerDealsNoFurtherCombatDamage()
     {
@@ -136,7 +115,6 @@ public sealed class RulesGapTests
 
         Assert.Equal(40, fixture.defenderPlayer.GetHealth());
     }
-
     [Fact]
     public void LethalResolvedInstantImmediatelyEndsTheGame()
     {
@@ -225,7 +203,6 @@ public sealed class RulesGapTests
         Assert.True(game.IsResponseWindowOpen());
         Assert.Same(opponent, game.GetPriorityPlayer());
     }
-
     [Fact]
     public void PendingEffectsPreventMigrationWithoutSpendingBiomass()
     {
@@ -243,7 +220,6 @@ public sealed class RulesGapTests
         Assert.Equal(before, active.GetCurrentBiomass());
         Assert.Equal(biome, card.GetCurrentBiome());
     }
-
     [Fact]
     public void PendingEffectsPreventBiomassPlacement()
     {
@@ -256,7 +232,6 @@ public sealed class RulesGapTests
         Assert.True(active.Hand.Contains(card));
         Assert.Equal(CardZones.Hand, card.GetCurrentZoneName());
     }
-
     [Fact]
     public void PendingEffectsPreventUnearthedPlay()
     {
@@ -273,7 +248,6 @@ public sealed class RulesGapTests
         Assert.Equal(before, active.GetCurrentBiomass());
         Assert.True(active.Tarpits.Contains(card));
     }
-
     [Fact]
     public void PendingEffectsPreventCombatDamageResolution()
     {
@@ -358,7 +332,6 @@ public sealed class RulesGapTests
         Assert.True(board.CollectCardsSentToTarpits());
         Assert.Equal(3, owner.Tarpits.Size());
     }
-
     [Fact]
     public async Task ConcurrentCombatResolutionDealsDamageOnce()
     {
@@ -376,7 +349,6 @@ public sealed class RulesGapTests
         Assert.Equal(1, results.Count(result => result));
         Assert.Equal(37, defender.GetHealth());
     }
-
     private static GameInstance.CombatStep GetCombatStep(GameInstance game)
     {
         return game.CombatState.Step;

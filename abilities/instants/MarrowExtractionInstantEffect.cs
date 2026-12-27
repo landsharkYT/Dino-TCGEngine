@@ -7,7 +7,6 @@ public sealed class MarrowExtractionInstantEffect : TargetedInstantEffect
         ArgumentNullException.ThrowIfNull(selectedCard);
         SelectedCard = selectedCard;
     }
-
     public override bool CanPlay(GameInstance game)
     {
         ArgumentNullException.ThrowIfNull(game);
@@ -17,12 +16,10 @@ public sealed class MarrowExtractionInstantEffect : TargetedInstantEffect
         }
         return IsSelectedCardInTarpits();
     }
-
     protected override bool IsTargetLegal(GameInstance game, CardInstance target)
     {
         return TryGetLegalLivingDinosaurController(game, target, out _);
     }
-
     protected override bool ResolveAgainstTarget(GameInstance game, CardInstance target)
     {
         // The selected card may have left the Tarpits while this Instant was pending.
@@ -48,7 +45,6 @@ public sealed class MarrowExtractionInstantEffect : TargetedInstantEffect
         }
         return game.CardEffects.HealCard(target, 4);
     }
-
     private bool IsSelectedCardInTarpits()
     {
         return Controller.Tarpits.Contains(SelectedCard) && SelectedCard.IsInTarpits();

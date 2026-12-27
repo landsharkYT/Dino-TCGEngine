@@ -20,14 +20,11 @@ public sealed class DeckToBiomassTransitionTests
         Assert.False(card.IsTapped());
         Assert.Equal(3, player.GetCurrentBiomass());
     }
-
     [Fact]
     public void DoubleBiomassMovedFromDeckEntersFaceDown()
     {
         PlayerState player = new PlayerState(new Deck());
-        CardInstance card = CreateDinosaur(
-            130002,
-            keywords: new List<KeywordType> { Keywords.DoubleBiomass });
+        CardInstance card = CreateDinosaur(130002, keywords: new List<KeywordType> { Keywords.DoubleBiomass });
         Assert.True(player.Deck.Push(card));
 
         Assert.True(player.AddCardToBiomassFromDeck(card));
@@ -37,7 +34,6 @@ public sealed class DeckToBiomassTransitionTests
         Assert.False(card.IsTapped());
         Assert.Equal(0, player.GetCurrentBiomass());
     }
-
     [Fact]
     public void DeckToBiomassDoesNotUseOrResetNormalPlacement()
     {
@@ -56,7 +52,6 @@ public sealed class DeckToBiomassTransitionTests
         Assert.True(player.Biomass.Contains(deckCard));
         Assert.True(player.Biomass.Contains(handCard));
     }
-
     [Fact]
     public void DeckToBiomassDoesNotResetAnAlreadyUsedNormalPlacement()
     {
@@ -74,7 +69,6 @@ public sealed class DeckToBiomassTransitionTests
         Assert.True(player.Biomass.Contains(placedFromHand));
         Assert.True(player.Biomass.Contains(movedFromDeck));
     }
-
     [Fact]
     public void DeckToBiomassRejectsNullAndCardAbsentFromDeckWithoutMutation()
     {
@@ -88,7 +82,6 @@ public sealed class DeckToBiomassTransitionTests
         Assert.Empty(player.Biomass.GetCards());
         Assert.Equal(CardZones.Deck, absent.GetCurrentZoneName());
     }
-
     [Fact]
     public void DeckToBiomassRejectsCardInWrongZoneWithoutMutation()
     {
@@ -104,7 +97,6 @@ public sealed class DeckToBiomassTransitionTests
         Assert.False(player.Biomass.Contains(card));
         Assert.Equal(CardZones.Hand, card.GetCurrentZoneName());
     }
-
     [Fact]
     public void DeckToBiomassRejectsDeckMemberWhoseZoneIsNotDeck()
     {
@@ -119,15 +111,12 @@ public sealed class DeckToBiomassTransitionTests
         Assert.Equal(CardZones.Hand, card.GetCurrentZoneName());
         Assert.False(player.Biomass.Contains(card));
     }
-
     [Fact]
     public void DeckToBiomassRejectsHatchlingWithoutChangingDeckOrZone()
     {
         BoardState board = new BoardState();
         PlayerState player = new PlayerState(new Deck());
-        CardInstance parent = CreateDinosaur(
-            130010,
-            traits: new List<string> { Traits.Herbivore });
+        CardInstance parent = CreateDinosaur(130010, traits: new List<string> { Traits.Herbivore });
         Assert.True(board.AddCardToBoard(player, parent, BiomeType.Tundra));
         CardInstance hatchling = Hatchling.Create(parent, 130011);
         Assert.True(player.Deck.Push(hatchling));
@@ -138,30 +127,13 @@ public sealed class DeckToBiomassTransitionTests
         Assert.False(player.Biomass.Contains(hatchling));
         Assert.Equal(CardZones.Deck, hatchling.GetCurrentZoneName());
     }
-
     private static bool PutInHand(PlayerState player, CardInstance card)
     {
         return card.SendToHand() && player.Hand.Push(card);
     }
-
-    private static CardInstance CreateDinosaur(
-        long instanceId,
-        List<string>? traits = null,
-        List<KeywordType>? keywords = null)
+    private static CardInstance CreateDinosaur(long instanceId, List<string>? traits = null, List<KeywordType>? keywords = null)
     {
-        DinoCardData data = new DinoCardData(
-            "Deck to Biomass Dinosaur",
-            TestCardIDs.FromInt((int)instanceId),
-            1,
-            5,
-            2,
-            1,
-            2,
-            -1,
-            "deck-to-biomass-dinosaur",
-            (int)TribeType.Tyrannosaurs,
-            traits ?? new List<string>(),
-            keywords ?? new List<KeywordType>());
+        DinoCardData data = new DinoCardData("Deck to Biomass Dinosaur", TestCardIDs.FromInt((int)instanceId), 1, 5, 2, 1, 2, -1, "deck-to-biomass-dinosaur", (int)TribeType.Tyrannosaurs, traits ?? new List<string>(), keywords ?? new List<KeywordType>());
         return new CardInstance(data, instanceId);
     }
 }

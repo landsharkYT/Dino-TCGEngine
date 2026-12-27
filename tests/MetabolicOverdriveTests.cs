@@ -5,8 +5,7 @@ public sealed class MetabolicOverdriveTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void MetabolicOverdriveAcceptsLivingFriendlyOrOpposingDinosaur(
-        bool targetIsOpponent)
+    public void MetabolicOverdriveAcceptsLivingFriendlyOrOpposingDinosaur(bool targetIsOpponent)
     {
         Scenario scenario = ReadyScenario(targetControllerIsOpponent: targetIsOpponent);
         Assert.True(scenario.Target.ModifyCurrentHealthWithoutDeathResolution(-2, false));
@@ -16,7 +15,6 @@ public sealed class MetabolicOverdriveTests
         Assert.Equal(scenario.Target.GetMaxHealth(), scenario.Target.GetCurrentHealth());
         Assert.False(scenario.Target.CanAttackOnTurn(scenario.Game.GetTurnCount));
     }
-
     [Fact]
     public void MetabolicOverdriveRejectsNonDinosaurOffBoardAndDeadTargetsBeforePayment()
     {
@@ -29,12 +27,9 @@ public sealed class MetabolicOverdriveTests
         AssertRejected(offBoard, offBoardDinosaur);
 
         Scenario dead = ReadyScenario();
-        Assert.True(dead.Target.ModifyCurrentHealthWithoutDeathResolution(
-            -dead.Target.GetCurrentHealth(),
-            false));
+        Assert.True(dead.Target.ModifyCurrentHealthWithoutDeathResolution(-dead.Target.GetCurrentHealth(), false));
         AssertRejected(dead, dead.Target);
     }
-
     [Fact]
     public void MetabolicOverdriveRejectsOpposingCamoTargetBeforePayment()
     {
@@ -43,17 +38,13 @@ public sealed class MetabolicOverdriveTests
 
         AssertRejected(scenario, scenario.Target);
     }
-
     [Fact]
     public void MetabolicOverdriveDoesNothingIfTargetBecomesIllegalBeforeResolution()
     {
         Scenario scenario = ReadyScenario(targetControllerIsOpponent: true);
         Assert.True(scenario.Target.ModifyCurrentHealthWithoutDeathResolution(-2, false));
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            scenario.Target));
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, scenario.Target));
         int turn = scenario.Game.GetTurnCount;
         Assert.True(scenario.Target.AddKeyword(Keywords.Camo.Name, 1));
 
@@ -63,17 +54,13 @@ public sealed class MetabolicOverdriveTests
         Assert.True(scenario.Target.CanAttackOnTurn(turn));
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
     }
-
     [Fact]
     public void MetabolicOverdriveDoesNothingIfTargetLeavesPlayBeforeResolution()
     {
         Scenario scenario = ReadyScenario();
         Assert.True(scenario.Target.ModifyCurrentHealthWithoutDeathResolution(-2, false));
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            scenario.Target));
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, scenario.Target));
         int turn = scenario.Game.GetTurnCount;
         Assert.True(scenario.Game.Board.SendCardToTarpits(scenario.Target));
 
@@ -83,7 +70,6 @@ public sealed class MetabolicOverdriveTests
         Assert.True(scenario.Target.CanAttackOnTurn(turn));
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
     }
-
     [Fact]
     public void MetabolicOverdriveDoesNotApplyHealingOrRestrictionBeforeResolution()
     {
@@ -92,16 +78,12 @@ public sealed class MetabolicOverdriveTests
         int turn = scenario.Game.GetTurnCount;
 
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            scenario.Target));
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, scenario.Target));
 
         Assert.Equal(3, scenario.Target.GetCurrentHealth());
         Assert.True(scenario.Target.CanAttackOnTurn(turn));
         Assert.Equal(CardZones.Stack, scenario.Instant.GetCurrentZoneName());
     }
-
     [Fact]
     public void MetabolicOverdriveHealsDamagedTargetToMaximum()
     {
@@ -112,7 +94,6 @@ public sealed class MetabolicOverdriveTests
 
         Assert.Equal(scenario.Target.GetMaxHealth(), scenario.Target.GetCurrentHealth());
     }
-
     [Fact]
     public void MetabolicOverdriveKeepsHealthyTargetAtMaximumAndRestrictsAttack()
     {
@@ -125,7 +106,6 @@ public sealed class MetabolicOverdriveTests
         Assert.Equal(scenario.Target.GetMaxHealth(), scenario.Target.GetCurrentHealth());
         Assert.False(scenario.Target.CanAttackOnTurn(scenario.Game.GetTurnCount));
     }
-
     [Fact]
     public void MetabolicOverdriveBlocksAttackThisTurnButAllowsItLater()
     {
@@ -137,7 +117,6 @@ public sealed class MetabolicOverdriveTests
         Assert.False(scenario.Target.CanAttackOnTurn(turn));
         Assert.True(scenario.Target.CanAttackOnTurn(turn + 1));
     }
-
     [Fact]
     public void MetabolicOverdriveDoesNotShortenLongerAttackRestriction()
     {
@@ -150,7 +129,6 @@ public sealed class MetabolicOverdriveTests
         Assert.False(scenario.Target.CanAttackOnTurn(turn + 3));
         Assert.True(scenario.Target.CanAttackOnTurn(turn + 4));
     }
-
     [Fact]
     public void MetabolicOverdriveDoesNotBlockOtherActivatedAbilities()
     {
@@ -159,14 +137,10 @@ public sealed class MetabolicOverdriveTests
 
         PlayAndResolve(scenario);
 
-        Assert.True(scenario.Game.UseRunner(
-            scenario.Active,
-            scenario.Target,
-            BiomeType.Wetlands));
+        Assert.True(scenario.Game.UseRunner(scenario.Active, scenario.Target, BiomeType.Wetlands));
         Assert.Equal(BiomeType.Wetlands, scenario.Target.GetCurrentBiome());
         Assert.False(scenario.Target.CanAttackOnTurn(scenario.Game.GetTurnCount));
     }
-
     [Fact]
     public void LeavingAndReplayingTargetClearsMetabolicOverdriveRestriction()
     {
@@ -180,30 +154,21 @@ public sealed class MetabolicOverdriveTests
         Assert.True(scenario.Target.SendToHand());
         Assert.True(scenario.Active.Hand.Push(scenario.Target));
         Assert.True(scenario.Active.AddBiomass(1));
-        Assert.True(scenario.Game.PlayCard(
-            scenario.Active,
-            scenario.Target,
-            BiomeType.Tundra));
+        Assert.True(scenario.Game.PlayCard(scenario.Active, scenario.Target, BiomeType.Tundra));
 
         Assert.True(scenario.Target.CanAttackOnTurn(turn));
     }
-
     [Fact]
     public void MetabolicOverdriveDoesNotRemoveAlreadyDeclaredAttackerFromCombat()
     {
         Scenario scenario = ReadyScenario(targetKeywords: new[] { Keywords.Haste });
         Assert.True(scenario.Game.AdvancePhase());
         Assert.Equal(GameInstance.GamePhases.Combat, scenario.Game.GetCurrentPhase);
-        Assert.True(scenario.Game.DeclareAttackers(
-            scenario.Active,
-            new List<CardInstance> { scenario.Target }));
+        Assert.True(scenario.Game.DeclareAttackers(scenario.Active, new List<CardInstance> { scenario.Target }));
         Assert.Contains(scenario.Target, scenario.Game.CombatState.Attackers);
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
 
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            scenario.Target));
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, scenario.Target));
         ResolvePlayed(scenario);
 
         Assert.Contains(scenario.Target, scenario.Game.CombatState.Attackers);
@@ -215,7 +180,6 @@ public sealed class MetabolicOverdriveTests
         Assert.True(scenario.Game.ResolveCombat());
         Assert.Equal(healthBeforeCombat - scenario.Target.GetCurrentAttack(), defender.GetHealth());
     }
-
     [Fact]
     public void MetabolicOverdrivePaysOnceAndUsesStackAndTarpitsLifecycle()
     {
@@ -224,10 +188,7 @@ public sealed class MetabolicOverdriveTests
         Assert.Equal(5, scenario.Active.GetCurrentBiomass());
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
 
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            scenario.Target));
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, scenario.Target));
         Assert.Equal(3, scenario.Active.GetCurrentBiomass());
         Assert.Equal(CardZones.Stack, scenario.Instant.GetCurrentZoneName());
         Assert.Equal(4, scenario.Target.GetCurrentHealth());
@@ -237,23 +198,18 @@ public sealed class MetabolicOverdriveTests
         Assert.Equal(3, scenario.Active.GetCurrentBiomass());
         Assert.Equal(scenario.Target.GetMaxHealth(), scenario.Target.GetCurrentHealth());
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
-        Assert.Equal(1, scenario.Active.Tarpits.GetCards()
-            .Count(card => card == scenario.Instant));
+        Assert.Equal(1, scenario.Active.Tarpits.GetCards().Count(card => card == scenario.Instant));
         Assert.False(scenario.Game.HasPendingEffects());
         Assert.False(scenario.Game.IsResponseWindowOpen());
         Assert.False(scenario.Game.PassPriority(scenario.Active));
     }
-
     private static void AssertRejected(Scenario scenario, CardInstance target)
     {
         int biomassBefore = scenario.Active.GetCurrentBiomass();
         int targetHealthBefore = target.GetCurrentHealth();
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
 
-        Assert.False(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            target));
+        Assert.False(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, target));
 
         Assert.True(scenario.Active.Hand.Contains(scenario.Instant));
         Assert.Equal(CardZones.Hand, scenario.Instant.GetCurrentZoneName());
@@ -262,18 +218,11 @@ public sealed class MetabolicOverdriveTests
         Assert.True(scenario.Game.IsResponseWindowOpen());
         Assert.False(scenario.Game.HasPendingEffects());
     }
-
-    private static Scenario ReadyScenario(
-        int biomass = 5,
-        bool targetControllerIsOpponent = false,
-        KeywordType[]? targetKeywords = null)
+    private static Scenario ReadyScenario(int biomass = 5, bool targetControllerIsOpponent = false, KeywordType[]? targetKeywords = null)
     {
         PlayerState first = new PlayerState(CreateDeck(192000));
         PlayerState second = new PlayerState(CreateDeck(193000));
-        GameInstance game = new GameInstance(
-            first,
-            second,
-            new CardInstanceIDGenerator());
+        GameInstance game = new GameInstance(first, second, new CardInstanceIDGenerator());
         Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());
@@ -285,10 +234,7 @@ public sealed class MetabolicOverdriveTests
             ? opponent
             : active;
         CardInstance target = CreateDinosaur(191100, targetKeywords);
-        Assert.True(game.Board.AddCardToBoard(
-            targetController,
-            target,
-            BiomeType.Tundra));
+        Assert.True(game.Board.AddCardToBoard(targetController, target, BiomeType.Tundra));
         if (!target.HasKeyword(Keywords.Haste.Name))
         {
             Assert.True(target.UntapCard());
@@ -301,69 +247,34 @@ public sealed class MetabolicOverdriveTests
 
         return new Scenario(game, active, opponent, target, instant);
     }
-
     private static void PlayAndResolve(Scenario scenario)
     {
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            scenario.Target));
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, scenario.Target));
         ResolvePlayed(scenario);
     }
-
     private static void ResolvePlayed(Scenario scenario)
     {
         Assert.True(scenario.Game.PassPriority(scenario.Opponent));
         Assert.True(scenario.Game.PassPriority(scenario.Active));
     }
-
-    private static CardInstance CreateDinosaur(
-        long instanceID,
-        KeywordType[]? keywords = null)
+    private static CardInstance CreateDinosaur(long instanceID, KeywordType[]? keywords = null)
     {
-        DinoCardData data = new DinoCardData(
-            "Metabolic Overdrive Test Dinosaur",
-            TestCardIDs.FromInt((int)instanceID),
-            1,
-            5,
-            3,
-            2,
-            2,
-            -1,
-            "metabolic-overdrive-test-dinosaur",
-            (int)TribeType.Tyrannosaurs,
-            new List<string>(),
-            keywords?.ToList() ?? new List<KeywordType>());
+        DinoCardData data = new DinoCardData("Metabolic Overdrive Test Dinosaur", TestCardIDs.FromInt((int)instanceID), 1, 5, 3, 2, 2, -1, "metabolic-overdrive-test-dinosaur", (int)TribeType.Tyrannosaurs, new List<string>(), keywords?.ToList() ?? new List<KeywordType>());
         return new CardInstance(data, instanceID);
     }
-
     private static CardInstance CreateNonDinosaur(long instanceID)
     {
-        return new CardInstance(
-            new EffectCardData(
-                "Not a Dinosaur",
-                TestCardIDs.FromInt((int)instanceID),
-                1,
-                -1,
-                CardType.Instant),
-            instanceID);
+        return new CardInstance(new EffectCardData("Not a Dinosaur", TestCardIDs.FromInt((int)instanceID), 1, -1, CardType.Instant), instanceID);
     }
-
     private static CardInstance CreateInstant(long instanceID)
     {
-        EffectCardData data = new EffectCardData(
-            "Metabolic Overdrive",
-            TestCardIDs.FromInt((int)instanceID),
-            2,
-            -1,
-            CardType.Instant)
+        EffectCardData data = new EffectCardData("Metabolic Overdrive", TestCardIDs.FromInt((int)instanceID), 2, -1, CardType.Instant)
         {
             AbilityKeys = new List<string> { "metabolic-overdrive-effect" }
         };
         return new CardInstance(data, instanceID);
     }
-
     private static Deck CreateDeck(int firstInstanceID)
     {
         Deck deck = new Deck();
@@ -374,10 +285,5 @@ public sealed class MetabolicOverdriveTests
         return deck;
     }
 
-    private sealed record Scenario(
-        GameInstance Game,
-        PlayerState Active,
-        PlayerState Opponent,
-        CardInstance Target,
-        CardInstance Instant);
+    private sealed record Scenario(GameInstance Game, PlayerState Active, PlayerState Opponent, CardInstance Target, CardInstance Instant);
 }

@@ -17,13 +17,11 @@ public sealed class CatastrophicImpactInstantEffect : InstantEffect, ICardChoice
         ArgumentNullException.ThrowIfNull(target);
         Target = target;
     }
-
     public override bool CanPlay(GameInstance game)
     {
         ArgumentNullException.ThrowIfNull(game);
         return base.CanPlay(game) && IsTargetLegal(game);
     }
-
     public bool SubmitCardChoice(CardInstance? selectedCard)
     {
         if (PendingChoice == null)
@@ -43,7 +41,6 @@ public sealed class CatastrophicImpactInstantEffect : InstantEffect, ICardChoice
         PendingChoice = null;
         return true;
     }
-
     protected override bool ResolveInstant(GameInstance game)
     {
         if (!_targetSentToTarpits)
@@ -108,7 +105,6 @@ public sealed class CatastrophicImpactInstantEffect : InstantEffect, ICardChoice
         PendingChoice = new PendingCardChoice(prompt, _targetController, selectableCards, selectableCards, allowsNoSelection: true);
         return false;
     }
-
     private bool IsTargetLegal(GameInstance game)
     {
         if (Target.GetCardType() != CardType.Dino || !game.Board.IsCardInPlay(Target) || Target.GetCurrentHealth() <= 0)
@@ -122,7 +118,6 @@ public sealed class CatastrophicImpactInstantEffect : InstantEffect, ICardChoice
         }
         return targetController == Controller || !Target.IsCamoActive();
     }
-
     private List<CardInstance> GetSelectableDeckCards()
     {
         if (_targetController == null)
@@ -132,12 +127,10 @@ public sealed class CatastrophicImpactInstantEffect : InstantEffect, ICardChoice
 
         return _targetController.Deck.GetCards().Where(IsSelectableDeckCard).ToList();
     }
-
     private bool IsSelectableDeckCard(CardInstance card)
     {
         return _targetController != null && _targetController.Deck.Contains(card) && card.GetCurrentZoneName() == CardZones.Deck && !card.IsHatchling();
     }
-
     private bool ShuffleDeckAndFinish(GameInstance game)
     {
         if (_deckShuffled)

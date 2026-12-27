@@ -20,7 +20,6 @@ public sealed class HerdingCallInstantEffect : TargetedInstantEffect
         int currentTurn = game.GetTurnCount;
         return target.AddTemporaryStatModifier(TemporaryStat.Defense, defenseBonus, currentTurn, TemporaryStatModifierDuration.EndOfTurn , currentTurn);
     }
-
     private bool ControlsAnotherDinosaurOfSameSpecies(GameInstance game, CardInstance target, string speciesKey)
     {
         foreach (CardInstance candidate in game.Board.GetCardsControlledBy(Controller))

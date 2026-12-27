@@ -10,21 +10,12 @@ public sealed class CatastrophicImpactTests
         CardInstance instant = CreateInstant(213000);
         CardInstance target = CreateDinosaur(212000);
 
-        Assert.True(factory.TryCreate(
-            instant,
-            controller,
-            target,
-            out InstantEffect? effect));
+        Assert.True(factory.TryCreate(instant, controller, target, out InstantEffect? effect));
         Assert.IsType<CatastrophicImpactInstantEffect>(effect);
 
-        Assert.False(factory.TryCreate(
-            instant,
-            controller,
-            null,
-            out InstantEffect? missingTargetEffect));
+        Assert.False(factory.TryCreate(instant, controller, null, out InstantEffect? missingTargetEffect));
         Assert.Null(missingTargetEffect);
     }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -33,16 +24,12 @@ public sealed class CatastrophicImpactTests
         Scenario scenario = ReadyScenario(targetOwnedByOpponent: targetOwnedByOpponent);
 
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            scenario.Target));
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, scenario.Target));
 
         Assert.Equal(CardZones.Stack, scenario.Instant.GetCurrentZoneName());
         Assert.Equal(3, scenario.Active.GetCurrentBiomass());
         Assert.True(scenario.Game.HasPendingEffects());
     }
-
     [Fact]
     public void NonDinosaurTargetIsRejectedBeforePayment()
     {
@@ -51,7 +38,6 @@ public sealed class CatastrophicImpactTests
 
         AssertRejectedBeforePayment(scenario, target);
     }
-
     [Fact]
     public void DeadDinosaurTargetIsRejectedBeforePayment()
     {
@@ -61,7 +47,6 @@ public sealed class CatastrophicImpactTests
 
         AssertRejectedBeforePayment(scenario, scenario.Target);
     }
-
     [Fact]
     public void DinosaurOutsideBoardIsRejectedBeforePayment()
     {
@@ -70,7 +55,6 @@ public sealed class CatastrophicImpactTests
 
         AssertRejectedBeforePayment(scenario, target);
     }
-
     [Fact]
     public void OpposingCamoTargetIsRejectedBeforePayment()
     {
@@ -79,7 +63,6 @@ public sealed class CatastrophicImpactTests
 
         AssertRejectedBeforePayment(scenario, scenario.Target);
     }
-
     [Fact]
     public void TargetThatLeavesPlayBeforeResolutionDoesNotOpenDeckChoice()
     {
@@ -87,10 +70,7 @@ public sealed class CatastrophicImpactTests
         CardInstance[] deckBefore = scenario.TargetController.Deck.GetCards().ToArray();
 
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            scenario.Target));
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, scenario.Target));
         Assert.True(scenario.Game.Board.SendCardToTarpits(scenario.Target));
 
         ResolveTopEffect(scenario);
@@ -102,7 +82,6 @@ public sealed class CatastrophicImpactTests
         Assert.Null(scenario.Game.GetPendingCardChoice(scenario.Opponent));
         Assert.False(scenario.Game.HasPendingEffects());
     }
-
     [Fact]
     public void FormerTargetControllerGetsChoiceAfterTargetMovesToTarpits()
     {
@@ -118,7 +97,6 @@ public sealed class CatastrophicImpactTests
         Assert.Same(choice, scenario.Game.GetPendingCardChoice(scenario.TargetController));
         Assert.Equal(CardZones.Stack, scenario.Instant.GetCurrentZoneName());
     }
-
     [Fact]
     public void OnlyFormerTargetControllerCanSubmitTheChoice()
     {
@@ -132,7 +110,6 @@ public sealed class CatastrophicImpactTests
         Assert.True(scenario.TargetController.Deck.Contains(selected));
         Assert.False(scenario.TargetController.Biomass.Contains(selected));
     }
-
     [Fact]
     public void ChoosingNoneLeavesDeckCardsInDeckAndCompletesEffect()
     {
@@ -146,7 +123,6 @@ public sealed class CatastrophicImpactTests
         AssertDeckContainsExactly(scenario.TargetController, deckBefore);
         AssertCompleted(scenario);
     }
-
     [Fact]
     public void ChoosingOneCardThenDecliningAddsOnlyOneFaceDownBiomassCard()
     {
@@ -155,28 +131,20 @@ public sealed class CatastrophicImpactTests
         CardInstance selected = firstChoice.SelectableCards[0];
 
         Assert.True(scenario.TargetController.CanPlaceBiomass());
-        Assert.True(scenario.Game.SubmitPendingCardChoice(
-            scenario.TargetController,
-            selected));
+        Assert.True(scenario.Game.SubmitPendingCardChoice(scenario.TargetController, selected));
 
-        PendingCardChoice secondChoice = Assert.IsType<PendingCardChoice>(
-            scenario.Game.GetPendingCardChoice(scenario.TargetController));
+        PendingCardChoice secondChoice = Assert.IsType<PendingCardChoice>(scenario.Game.GetPendingCardChoice(scenario.TargetController));
         Assert.DoesNotContain(selected, secondChoice.SelectableCards);
         Assert.Equal(CardZones.Biomass, selected.GetCurrentZoneName());
         Assert.True(scenario.TargetController.Biomass.Contains(selected));
         Assert.False(selected.IsFaceUp());
         Assert.True(scenario.TargetController.CanPlaceBiomass());
 
-        Assert.True(scenario.Game.SubmitPendingCardChoice(
-            scenario.TargetController,
-            null));
+        Assert.True(scenario.Game.SubmitPendingCardChoice(scenario.TargetController, null));
 
-        AssertDeckContainsExactly(
-            scenario.TargetController,
-            scenario.DeckCards.Where(card => card != selected));
+        AssertDeckContainsExactly(scenario.TargetController, scenario.DeckCards.Where(card => card != selected));
         AssertCompleted(scenario);
     }
-
     [Fact]
     public void ChoosingTwoCardsMovesOnlyThoseCardsAndOffersNoThirdChoice()
     {
@@ -184,18 +152,13 @@ public sealed class CatastrophicImpactTests
         PendingCardChoice firstChoice = PlayUntilChoice(scenario);
         CardInstance firstSelected = firstChoice.SelectableCards[0];
 
-        Assert.True(scenario.Game.SubmitPendingCardChoice(
-            scenario.TargetController,
-            firstSelected));
+        Assert.True(scenario.Game.SubmitPendingCardChoice(scenario.TargetController, firstSelected));
 
-        PendingCardChoice secondChoice = Assert.IsType<PendingCardChoice>(
-            scenario.Game.GetPendingCardChoice(scenario.TargetController));
+        PendingCardChoice secondChoice = Assert.IsType<PendingCardChoice>(scenario.Game.GetPendingCardChoice(scenario.TargetController));
         Assert.DoesNotContain(firstSelected, secondChoice.SelectableCards);
         CardInstance secondSelected = secondChoice.SelectableCards[0];
 
-        Assert.True(scenario.Game.SubmitPendingCardChoice(
-            scenario.TargetController,
-            secondSelected));
+        Assert.True(scenario.Game.SubmitPendingCardChoice(scenario.TargetController, secondSelected));
 
         Assert.Equal(CardZones.Biomass, firstSelected.GetCurrentZoneName());
         Assert.Equal(CardZones.Biomass, secondSelected.GetCurrentZoneName());
@@ -203,23 +166,17 @@ public sealed class CatastrophicImpactTests
         Assert.True(scenario.TargetController.Biomass.Contains(secondSelected));
         Assert.False(firstSelected.IsFaceUp());
         Assert.False(secondSelected.IsFaceUp());
-        AssertDeckContainsExactly(
-            scenario.TargetController,
-            scenario.DeckCards.Where(card => card != firstSelected && card != secondSelected));
+        AssertDeckContainsExactly(scenario.TargetController, scenario.DeckCards.Where(card => card != firstSelected && card != secondSelected));
         Assert.Null(scenario.Game.GetPendingCardChoice(scenario.TargetController));
         AssertCompleted(scenario);
     }
-
     [Fact]
     public void EmptyDeckSkipsChoiceAndCompletesAfterTargetMoves()
     {
         Scenario scenario = ReadyScenario(deckCardCount: 0);
 
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            scenario.Target));
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, scenario.Target));
         ResolveTopEffect(scenario);
 
         Assert.Equal(CardZones.Tarpits, scenario.Target.GetCurrentZoneName());
@@ -228,7 +185,6 @@ public sealed class CatastrophicImpactTests
         Assert.Null(scenario.Game.GetPendingCardChoice(scenario.TargetController));
         Assert.False(scenario.Game.HasPendingEffects());
     }
-
     [Fact]
     public void HatchlingInDeckIsNotSelectableOrMovedToBiomass()
     {
@@ -240,16 +196,13 @@ public sealed class CatastrophicImpactTests
 
         Assert.DoesNotContain(hatchling, choice.SelectableCards);
         Assert.DoesNotContain(hatchling, choice.VisibleCards);
-        Assert.True(scenario.Game.SubmitPendingCardChoice(
-            scenario.TargetController,
-            null));
+        Assert.True(scenario.Game.SubmitPendingCardChoice(scenario.TargetController, null));
 
         Assert.True(scenario.TargetController.Deck.Contains(hatchling));
         Assert.Equal(CardZones.Deck, hatchling.GetCurrentZoneName());
         Assert.False(scenario.TargetController.Biomass.Contains(hatchling));
         AssertCompleted(scenario);
     }
-
     [Fact]
     public void StaleDeckChoiceIsNotMovedAndChoiceRefreshes()
     {
@@ -260,18 +213,14 @@ public sealed class CatastrophicImpactTests
         Assert.True(staleChoice.SendToTarpits());
         Assert.True(scenario.TargetController.AddCardToTarpits(staleChoice));
 
-        Assert.True(scenario.Game.SubmitPendingCardChoice(
-            scenario.TargetController,
-            staleChoice));
+        Assert.True(scenario.Game.SubmitPendingCardChoice(scenario.TargetController, staleChoice));
 
-        PendingCardChoice refreshedChoice = Assert.IsType<PendingCardChoice>(
-            scenario.Game.GetPendingCardChoice(scenario.TargetController));
+        PendingCardChoice refreshedChoice = Assert.IsType<PendingCardChoice>(scenario.Game.GetPendingCardChoice(scenario.TargetController));
         Assert.DoesNotContain(staleChoice, refreshedChoice.SelectableCards);
         Assert.Equal(CardZones.Tarpits, staleChoice.GetCurrentZoneName());
         Assert.False(scenario.TargetController.Biomass.Contains(staleChoice));
         Assert.Equal(CardZones.Tarpits, scenario.Target.GetCurrentZoneName());
     }
-
     private static void AssertRejectedBeforePayment(Scenario scenario, CardInstance target)
     {
         int biomassBefore = scenario.Active.GetCurrentBiomass();
@@ -279,10 +228,7 @@ public sealed class CatastrophicImpactTests
         bool targetWasInPlay = scenario.Game.Board.IsCardInPlay(target);
 
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.False(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            target));
+        Assert.False(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, target));
 
         Assert.Equal(biomassBefore, scenario.Active.GetCurrentBiomass());
         Assert.Equal(CardZones.Hand, scenario.Instant.GetCurrentZoneName());
@@ -292,14 +238,10 @@ public sealed class CatastrophicImpactTests
         Assert.True(scenario.Game.IsResponseWindowOpen());
         Assert.False(scenario.Game.HasPendingEffects());
     }
-
     private static PendingCardChoice PlayUntilChoice(Scenario scenario)
     {
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            scenario.Target));
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, scenario.Target));
         Assert.Equal(3, scenario.Active.GetCurrentBiomass());
         Assert.Equal(CardZones.Stack, scenario.Instant.GetCurrentZoneName());
 
@@ -307,16 +249,13 @@ public sealed class CatastrophicImpactTests
 
         Assert.Equal(CardZones.Tarpits, scenario.Target.GetCurrentZoneName());
         Assert.True(scenario.TargetController.Tarpits.Contains(scenario.Target));
-        return Assert.IsType<PendingCardChoice>(
-            scenario.Game.GetPendingCardChoice(scenario.TargetController));
+        return Assert.IsType<PendingCardChoice>(scenario.Game.GetPendingCardChoice(scenario.TargetController));
     }
-
     private static void ResolveTopEffect(Scenario scenario)
     {
         Assert.True(scenario.Game.PassPriority(scenario.Opponent));
         Assert.True(scenario.Game.PassPriority(scenario.Active));
     }
-
     private static void AssertCompleted(Scenario scenario)
     {
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
@@ -324,10 +263,7 @@ public sealed class CatastrophicImpactTests
         Assert.False(scenario.Game.HasPendingEffects());
         Assert.False(scenario.Game.IsResponseWindowOpen());
     }
-
-    private static void AssertDeckContainsExactly(
-        PlayerState player,
-        IEnumerable<CardInstance> expectedCards)
+    private static void AssertDeckContainsExactly(PlayerState player, IEnumerable<CardInstance> expectedCards)
     {
         long[] expectedIds = expectedCards
             .Select(card => card.GetInstanceID())
@@ -340,17 +276,11 @@ public sealed class CatastrophicImpactTests
 
         Assert.Equal(expectedIds, actualIds);
     }
-
-    private static Scenario ReadyScenario(
-        bool targetOwnedByOpponent = false,
-        int deckCardCount = 4)
+    private static Scenario ReadyScenario(bool targetOwnedByOpponent = false, int deckCardCount = 4)
     {
         PlayerState first = new PlayerState(CreateGameDeck(210000));
         PlayerState second = new PlayerState(CreateGameDeck(211000));
-        GameInstance game = new GameInstance(
-            first,
-            second,
-            new CardInstanceIDGenerator());
+        GameInstance game = new GameInstance(first, second, new CardInstanceIDGenerator());
         Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());
@@ -365,26 +295,15 @@ public sealed class CatastrophicImpactTests
         targetController.Deck = DeckWithCards(deckCards);
 
         CardInstance target = CreateDinosaur(212000);
-        Assert.True(game.Board.AddCardToBoard(
-            targetController,
-            target,
-            BiomeType.Tundra));
+        Assert.True(game.Board.AddCardToBoard(targetController, target, BiomeType.Tundra));
 
         CardInstance instant = CreateInstant(213000);
         Assert.True(instant.SendToHand());
         Assert.True(active.Hand.Push(instant));
         Assert.True(active.AddBiomass(5));
 
-        return new Scenario(
-            game,
-            active,
-            opponent,
-            targetController,
-            target,
-            instant,
-            deckCards);
+        return new Scenario(game, active, opponent, targetController, target, instant, deckCards);
     }
-
     private static Deck DeckWithCards(IEnumerable<CardInstance> cards)
     {
         Deck deck = new Deck();
@@ -394,7 +313,6 @@ public sealed class CatastrophicImpactTests
         }
         return deck;
     }
-
     private static Deck CreateGameDeck(int firstInstanceId)
     {
         Deck deck = new Deck();
@@ -404,56 +322,24 @@ public sealed class CatastrophicImpactTests
         }
         return deck;
     }
-
     private static CardInstance CreateInstant(long instanceId)
     {
-        EffectCardData data = new EffectCardData(
-            "Catastrophic Impact",
-            TestCardIDs.FromInt((int)instanceId),
-            2,
-            -1,
-            CardType.Instant)
+        EffectCardData data = new EffectCardData("Catastrophic Impact", TestCardIDs.FromInt((int)instanceId), 2, -1, CardType.Instant)
         {
             AbilityKeys = new List<string> { "catastrophic-impact-effect" }
         };
         return new CardInstance(data, instanceId);
     }
-
     private static CardInstance CreateDinosaur(long instanceId)
     {
-        DinoCardData data = new DinoCardData(
-            "Catastrophic Impact Dinosaur",
-            TestCardIDs.FromInt((int)instanceId),
-            0,
-            5,
-            2,
-            1,
-            2,
-            -1,
-            "catastrophic-impact-dinosaur",
-            (int)TribeType.Tyrannosaurs,
-            new List<string>(),
-            new List<KeywordType>());
+        DinoCardData data = new DinoCardData("Catastrophic Impact Dinosaur", TestCardIDs.FromInt((int)instanceId), 0, 5, 2, 1, 2, -1, "catastrophic-impact-dinosaur", (int)TribeType.Tyrannosaurs, new List<string>(), new List<KeywordType>());
         return new CardInstance(data, instanceId);
     }
-
     private static CardInstance CreatePhenomenon(long instanceId)
     {
-        EffectCardData data = new EffectCardData(
-            "Catastrophic Impact Test Phenomenon",
-            TestCardIDs.FromInt((int)instanceId),
-            0,
-            -1,
-            CardType.Phenomenon);
+        EffectCardData data = new EffectCardData("Catastrophic Impact Test Phenomenon", TestCardIDs.FromInt((int)instanceId), 0, -1, CardType.Phenomenon);
         return new CardInstance(data, instanceId);
     }
 
-    private sealed record Scenario(
-        GameInstance Game,
-        PlayerState Active,
-        PlayerState Opponent,
-        PlayerState TargetController,
-        CardInstance Target,
-        CardInstance Instant,
-        CardInstance[] DeckCards);
+    private sealed record Scenario(GameInstance Game, PlayerState Active, PlayerState Opponent, PlayerState TargetController, CardInstance Target, CardInstance Instant, CardInstance[] DeckCards);
 }

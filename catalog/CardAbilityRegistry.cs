@@ -55,14 +55,12 @@ public sealed class CardAbilityRegistry
             _abilitiesByCardID.Add(mapping.CardID, normalizedKeys.AsReadOnly());
         }
     }
-
     public CardAbilityRegistry(IReadOnlyList<CardAbilityMapping> mappings) : this(GetMappedAbilityKeys(mappings), mappings){}
     private static IReadOnlyList<string> GetMappedAbilityKeys(IReadOnlyList<CardAbilityMapping> mappings)
     {
         ArgumentNullException.ThrowIfNull(mappings);
         return mappings.SelectMany(mapping => mapping.AbilityKeys).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
-
     public bool TryGetAbilities(Guid cardID, out IReadOnlyList<string> abilities)
     {
         if (_abilitiesByCardID.TryGetValue(cardID, out IReadOnlyList<string>? found))
@@ -73,7 +71,6 @@ public sealed class CardAbilityRegistry
         abilities = Array.Empty<string>();
         return false;
     }
-
     public bool HasAbility(Guid cardID, string abilityKey)
     {
         if (string.IsNullOrWhiteSpace(abilityKey))
@@ -86,7 +83,6 @@ public sealed class CardAbilityRegistry
         }
         return abilities.Contains(abilityKey.Trim(), StringComparer.OrdinalIgnoreCase);
     }
-
     public IReadOnlyList<Guid> GetMappedCardIDs()
     {
         return _abilitiesByCardID.Keys.ToList().AsReadOnly();

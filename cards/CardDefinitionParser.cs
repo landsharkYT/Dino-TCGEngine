@@ -17,7 +17,6 @@ public static class CardDefinitionParser
             _ => throw new ArgumentException($"Unknown database card type: {definition.CardType}")
         };
     }
-
     private static DinoCardData ParseDinosaur(DatabaseCardDefinition definition, Guid cardID, int abilityID, int tribeID)
     {
         if(definition.MaxHealth is null || definition.Attack is null || definition.Defense is null || definition.Size is null)
@@ -70,7 +69,6 @@ public static class CardDefinitionParser
         }
         return new DinoCardData(definition.Name, cardID, definition.BiomassCost, definition.MaxHealth.Value, definition.Attack.Value, definition.Defense.Value, definition.Size.Value, abilityID, speciesKey, tribeID, traits, keywords);
     }
-
     private static string NormalizeFeatureName(string slug)
     {
         return slug.Trim().ToLowerInvariant().Replace("-", " ");

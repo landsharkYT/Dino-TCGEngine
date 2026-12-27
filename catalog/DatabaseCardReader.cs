@@ -8,7 +8,6 @@ public sealed class DatabaseCardReader
         string json = File.ReadAllText(filePath);
         return LoadFromJson(json);
     }
-
     public IReadOnlyList<DatabaseCardDefinition> LoadFromJson(string json)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
@@ -142,7 +141,6 @@ public sealed class DatabaseCardReader
         }
         return speciesTribeByName;
     }
-
     private static Dictionary<string, FeatureDto> BuildFeatureLookup(CatalogSnapshotDto snapshot)
     {
         Dictionary<string, FeatureDto> featuresBySlug =new Dictionary<string, FeatureDto>(StringComparer.OrdinalIgnoreCase);
@@ -169,7 +167,6 @@ public sealed class DatabaseCardReader
         }
         return featuresBySlug;
     }
-
     private static void ValidateCardIDs(CatalogSnapshotDto snapshot)
     {
         HashSet<Guid> cardIDs = new HashSet<Guid>();
@@ -185,7 +182,6 @@ public sealed class DatabaseCardReader
             }
         }
     }
-
     private static List<DatabaseCardDefinition> BuildDefinitions(CatalogSnapshotDto snapshot, Dictionary<string, string> speciesTribeByName, Dictionary<string, FeatureDto> featuresBySlug)
     {
         List<DatabaseCardDefinition> definitions = new List<DatabaseCardDefinition>();
@@ -195,7 +191,6 @@ public sealed class DatabaseCardReader
         }
         return definitions;
     }
-
     private static DatabaseCardDefinition MapCard(CardDto card, Dictionary<string, string> speciesTribeByName, Dictionary<string, FeatureDto> featuresBySlug)
     {
         if (string.IsNullOrWhiteSpace(card.Slug))
@@ -270,7 +265,6 @@ public sealed class DatabaseCardReader
             Features = MapFeatures(card, featuresBySlug)
         };
     }
-
     private static List<DatabaseFeatureDefinition> MapFeatures(CardDto card, Dictionary<string, FeatureDto> featuresBySlug)
     {
         List<DatabaseFeatureDefinition> features = new List<DatabaseFeatureDefinition>();

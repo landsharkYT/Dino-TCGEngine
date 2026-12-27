@@ -5,7 +5,10 @@ public sealed class GreatOasisUpkeepEffect : PendingEffect
         ArgumentNullException.ThrowIfNull(phenomenon);
         ArgumentNullException.ThrowIfNull(upkeepPlayer);
     }
-
+    public override string GetDisplaySummary()
+    {
+        return "Dinosaurs in Wetlands and Plains heal 1 HP.";
+    }
     public override bool Resolve(GameInstance game)
     {
         ArgumentNullException.ThrowIfNull(game);

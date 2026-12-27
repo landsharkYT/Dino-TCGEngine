@@ -12,31 +12,16 @@ public sealed class DesperateMigrationTests
         IReadOnlyList<DinosaurMigrationChoice> choices =
             new[] { new DinosaurMigrationChoice(dinosaur, BiomeType.Wetlands) };
 
-        Assert.True(factory.TryCreate(
-            instant,
-            controller,
-            null,
-            null,
-            null,
-            choices,
-            out InstantEffect? effect));
+        Assert.True(factory.TryCreate(instant, controller, null, null, null, choices, out InstantEffect? effect));
 
         DesperateMigrationInstantEffect migration =
             Assert.IsType<DesperateMigrationInstantEffect>(effect);
         Assert.Same(instant, migration.InstantCard);
         Assert.Same(controller, migration.Controller);
 
-        Assert.False(factory.TryCreate(
-            instant,
-            controller,
-            null,
-            null,
-            null,
-            null,
-            out InstantEffect? missingChoicesEffect));
+        Assert.False(factory.TryCreate(instant, controller, null, null, null, null, out InstantEffect? missingChoicesEffect));
         Assert.Null(missingChoicesEffect);
     }
-
     [Fact]
     public void OneControlledDinosaurMovesWhenInstantResolvesAndOnlyInstantCostIsPaid()
     {
@@ -93,10 +78,7 @@ public sealed class DesperateMigrationTests
         CardInstance dinosaur = AddDinosaur(scenario, 193030, BiomeType.Wetlands);
 
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            migrationChoices: Array.Empty<DinosaurMigrationChoice>()));
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, migrationChoices: Array.Empty<DinosaurMigrationChoice>()));
 
         Resolve(scenario);
 
@@ -105,7 +87,6 @@ public sealed class DesperateMigrationTests
         Assert.False(scenario.Game.HasPendingEffects());
         Assert.False(scenario.Game.IsResponseWindowOpen());
     }
-
     [Fact]
     public void MoreThanTwoChoicesAreRejectedBeforePaymentOrMovement()
     {
@@ -127,7 +108,6 @@ public sealed class DesperateMigrationTests
         Assert.Equal(BiomeType.Tundra, third.GetCurrentBiome());
         Assert.Equal(biomassBefore, scenario.Active.GetCurrentBiomass());
     }
-
     [Fact]
     public void DuplicateDinosaurChoicesAreRejectedBeforePaymentOrMovement()
     {
@@ -142,16 +122,11 @@ public sealed class DesperateMigrationTests
 
         Assert.Equal(BiomeType.Wetlands, dinosaur.GetCurrentBiome());
     }
-
     [Fact]
     public void OpponentDinosaurIsRejectedBeforePaymentOrMovement()
     {
         Scenario scenario = ReadyScenario();
-        CardInstance opponentDinosaur = AddDinosaur(
-            scenario,
-            scenario.Opponent,
-            193060,
-            BiomeType.Wetlands);
+        CardInstance opponentDinosaur = AddDinosaur(scenario, scenario.Opponent, 193060, BiomeType.Wetlands);
 
         AssertRejected(scenario, new[]
         {
@@ -159,7 +134,6 @@ public sealed class DesperateMigrationTests
         });
         Assert.Equal(BiomeType.Wetlands, opponentDinosaur.GetCurrentBiome());
     }
-
     [Fact]
     public void NonDinosaurDeadAndOffBoardCardsAreRejectedBeforePayment()
     {
@@ -187,7 +161,6 @@ public sealed class DesperateMigrationTests
 
         Assert.Equal(CardZones.Tarpits, leftPlay.GetCurrentZoneName());
     }
-
     [Fact]
     public void NonAdjacentAndNoneDestinationsAreRejectedBeforePayment()
     {
@@ -206,15 +179,11 @@ public sealed class DesperateMigrationTests
         });
         Assert.Equal(BiomeType.Tundra, dinosaur.GetCurrentBiome());
     }
-
     [Theory]
     [InlineData(true, false, false)]
     [InlineData(false, true, false)]
     [InlineData(false, false, true)]
-    public void MigrationListRejectsUnrelatedTargetCardOrBiome(
-        bool supplyTarget,
-        bool supplySelectedCard,
-        bool supplySelectedBiome)
+    public void MigrationListRejectsUnrelatedTargetCardOrBiome(bool supplyTarget, bool supplySelectedCard, bool supplySelectedBiome)
     {
         Scenario scenario = ReadyScenario();
         CardInstance dinosaur = AddDinosaur(scenario, 193090, BiomeType.Wetlands);
@@ -226,20 +195,13 @@ public sealed class DesperateMigrationTests
 
         int biomassBefore = scenario.Active.GetCurrentBiomass();
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.False(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            target: supplyTarget ? dinosaur : null,
-            selectedCard: supplySelectedCard ? unrelated : null,
-            selectedBiome: supplySelectedBiome ? BiomeType.Plains : null,
-            migrationChoices: choices));
+        Assert.False(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, target: supplyTarget ? dinosaur : null, selectedCard: supplySelectedCard ? unrelated : null, selectedBiome: supplySelectedBiome ? BiomeType.Plains : null, migrationChoices: choices));
 
         AssertRejectedState(scenario, biomassBefore);
         Assert.Equal(BiomeType.Wetlands, dinosaur.GetCurrentBiome());
         Assert.Equal(CardZones.Hand, unrelated.GetCurrentZoneName());
         Assert.True(scenario.Active.Hand.Contains(unrelated));
     }
-
     [Fact]
     public void DinosaurLeavingPlayWhileInstantIsPendingDoesNotMoveAgain()
     {
@@ -261,7 +223,6 @@ public sealed class DesperateMigrationTests
         Assert.Equal(CardZones.Tarpits, dinosaur.GetCurrentZoneName());
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
     }
-
     [Fact]
     public void OneInvalidPendingChoiceDoesNotPreventOtherDinosaurFromMoving()
     {
@@ -286,7 +247,6 @@ public sealed class DesperateMigrationTests
         Assert.Equal(BiomeType.Scorched_Earth, remaining.GetCurrentBiome());
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
     }
-
     [Fact]
     public void EffectGrantedMigrationIgnoresNormalMigrationLimit()
     {
@@ -308,18 +268,12 @@ public sealed class DesperateMigrationTests
         Assert.Equal(BiomeType.Wetlands, dinosaur.GetCurrentBiome());
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
     }
-
     [Fact]
     public void MigrationOutOfWetlandsActivatesAquaticAmbush()
     {
         Scenario scenario = ReadyScenario();
-        CardInstance dinosaur = CreateDinosaur(
-            193130,
-            new[] { Keywords.AquaticAmbush });
-        Assert.True(scenario.Game.Board.AddCardToBoard(
-            scenario.Active,
-            dinosaur,
-            BiomeType.Wetlands));
+        CardInstance dinosaur = CreateDinosaur(193130, new[] { Keywords.AquaticAmbush });
+        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, dinosaur, BiomeType.Wetlands));
         Assert.False(dinosaur.HasAquaticAmbush());
 
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
@@ -337,10 +291,7 @@ public sealed class DesperateMigrationTests
         Assert.Equal(BiomeType.Plains, dinosaur.GetCurrentBiome());
         Assert.True(dinosaur.HasAquaticAmbush());
     }
-
-    private static void AssertRejected(
-        Scenario scenario,
-        IReadOnlyList<DinosaurMigrationChoice> choices)
+    private static void AssertRejected(Scenario scenario, IReadOnlyList<DinosaurMigrationChoice> choices)
     {
         int biomassBefore = scenario.Active.GetCurrentBiomass();
         if (!scenario.Game.IsResponseWindowOpen())
@@ -348,14 +299,10 @@ public sealed class DesperateMigrationTests
             Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
         }
 
-        Assert.False(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            migrationChoices: choices));
+        Assert.False(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, migrationChoices: choices));
 
         AssertRejectedState(scenario, biomassBefore);
     }
-
     private static void AssertRejectedState(Scenario scenario, int biomassBefore)
     {
         Assert.Equal(CardZones.Hand, scenario.Instant.GetCurrentZoneName());
@@ -364,13 +311,11 @@ public sealed class DesperateMigrationTests
         Assert.True(scenario.Game.IsResponseWindowOpen());
         Assert.False(scenario.Game.HasPendingEffects());
     }
-
     private static void Resolve(Scenario scenario)
     {
         Assert.True(scenario.Game.PassPriority(scenario.Opponent));
         Assert.True(scenario.Game.PassPriority(scenario.Active));
     }
-
     private static Scenario ReadyScenario()
     {
         PlayerState first = new PlayerState(CreateDeck(193500));
@@ -390,26 +335,16 @@ public sealed class DesperateMigrationTests
         Assert.True(active.AddBiomass(6));
         return new Scenario(game, active, opponent, instant);
     }
-
-    private static CardInstance AddDinosaur(
-        Scenario scenario,
-        long instanceId,
-        BiomeType biome)
+    private static CardInstance AddDinosaur(Scenario scenario, long instanceId, BiomeType biome)
     {
         return AddDinosaur(scenario, scenario.Active, instanceId, biome);
     }
-
-    private static CardInstance AddDinosaur(
-        Scenario scenario,
-        PlayerState controller,
-        long instanceId,
-        BiomeType biome)
+    private static CardInstance AddDinosaur(Scenario scenario, PlayerState controller, long instanceId, BiomeType biome)
     {
         CardInstance dinosaur = CreateDinosaur(instanceId);
         Assert.True(scenario.Game.Board.AddCardToBoard(controller, dinosaur, biome));
         return dinosaur;
     }
-
     private static Deck CreateDeck(int firstInstanceId)
     {
         Deck deck = new Deck();
@@ -419,15 +354,9 @@ public sealed class DesperateMigrationTests
         }
         return deck;
     }
-
     private static CardInstance CreateInstant(long instanceId)
     {
-        EffectCardData data = new EffectCardData(
-            "Desperate Migration",
-            TestCardIDs.FromInt((int)instanceId),
-            2,
-            -1,
-            CardType.Instant)
+        EffectCardData data = new EffectCardData("Desperate Migration", TestCardIDs.FromInt((int)instanceId), 2, -1, CardType.Instant)
         {
             AbilityKeys = new List<string> { "desperate-migration-effect" }
         };
@@ -443,18 +372,9 @@ public sealed class DesperateMigrationTests
     }
     private static CardInstance CreateNonDinosaur(long instanceId)
     {
-        EffectCardData data = new EffectCardData(
-            "Not a Dinosaur",
-            TestCardIDs.FromInt((int)instanceId),
-            1,
-            -1,
-            CardType.Adaptation);
+        EffectCardData data = new EffectCardData("Not a Dinosaur", TestCardIDs.FromInt((int)instanceId), 1, -1, CardType.Adaptation);
         return new CardInstance(data, instanceId);
     }
 
-    private sealed record Scenario(
-        GameInstance Game,
-        PlayerState Active,
-        PlayerState Opponent,
-        CardInstance Instant);
+    private sealed record Scenario(GameInstance Game, PlayerState Active, PlayerState Opponent, CardInstance Instant);
 }

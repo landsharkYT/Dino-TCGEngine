@@ -9,7 +9,6 @@ public sealed class TarPitSinkholeInstantEffect : TargetedInstantEffect
         }
         return target.IsTapped();
     }
-
     protected override bool ResolveAgainstTarget(GameInstance game, CardInstance target)
     {
         return game.Board.SendCardToTarpits(target);

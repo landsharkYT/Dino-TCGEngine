@@ -38,10 +38,7 @@ public sealed class ConcurrencyReadStressTests
                         }
                     }
 
-                    DeckBuildResult result = DeckBuilder.Build(
-                        deckList,
-                        catalog,
-                        new CardInstanceIDGenerator());
+                    DeckBuildResult result = DeckBuilder.Build(deckList, catalog, new CardInstanceIDGenerator());
                     if (!result.IsSuccess || result.Deck == null || result.Deck.Size() != 60)
                     {
                         failures.Add($"read={index}: deck build failed");
@@ -49,20 +46,16 @@ public sealed class ConcurrencyReadStressTests
                 }
                 catch (Exception exception)
                 {
-                    failures.Add(
-                        $"read={index}: {exception.GetType().Name}: {exception.Message}");
+                    failures.Add($"read={index}: {exception.GetType().Name}: {exception.Message}");
                 }
             });
 
         Assert.Empty(failures);
     }
-
     [Fact(DisplayName = "Concurrent database file reads return identical catalogs")]
     public void ConcurrentDatabaseFileReadsReturnIdenticalCatalogs()
     {
-        string path = Path.Combine(
-            Path.GetTempPath(),
-            $"dino-concurrent-catalog-{Guid.NewGuid():N}.json");
+        string path = Path.Combine(Path.GetTempPath(), $"dino-concurrent-catalog-{Guid.NewGuid():N}.json");
         File.WriteAllText(path, CreateCatalogJson());
 
         try
@@ -83,16 +76,11 @@ public sealed class ConcurrencyReadStressTests
                         IReadOnlyList<DatabaseCardDefinition> definitions =
                             reader.LoadFromFile(path);
                         counts.Add(definitions.Count);
-                        IDs.Add(string.Join(
-                            ",",
-                            definitions
-                                .Select(definition => definition.CardID)
-                                .OrderBy(id => id)));
+                        IDs.Add(string.Join(",", definitions.Select(definition => definition.CardID).OrderBy(id => id)));
                     }
                     catch (Exception exception)
                     {
-                        failures.Add(
-                            $"read={index}: {exception.GetType().Name}: {exception.Message}");
+                        failures.Add($"read={index}: {exception.GetType().Name}: {exception.Message}");
                     }
                 });
 
@@ -106,7 +94,6 @@ public sealed class ConcurrencyReadStressTests
             File.Delete(path);
         }
     }
-
     [Fact(DisplayName = "Shared catalog reads remain isolated from game mutations")]
     public async Task SharedCatalogReadsRemainIsolatedFromGameMutations()
     {
@@ -140,8 +127,7 @@ public sealed class ConcurrencyReadStressTests
                 }
                 catch (Exception exception)
                 {
-                    failures.Add(
-                        $"game={index}: {exception.GetType().Name}: {exception.Message}");
+                    failures.Add($"game={index}: {exception.GetType().Name}: {exception.Message}");
                 }
             }))
             .ToArray();
@@ -149,7 +135,6 @@ public sealed class ConcurrencyReadStressTests
         await Task.WhenAll(tasks).WaitAsync(TimeSpan.FromSeconds(30));
         Assert.Empty(failures);
     }
-
     private static CardCatalog CreateCatalog()
     {
         var definitions = Enumerable.Range(1, 15)
@@ -170,7 +155,6 @@ public sealed class ConcurrencyReadStressTests
             .ToArray();
         return new CardCatalog(definitions);
     }
-
     private static DeckList CreateDeckList()
     {
         var deckList = new DeckList();
@@ -181,7 +165,6 @@ public sealed class ConcurrencyReadStressTests
 
         return deckList;
     }
-
     private static string CreateCatalogJson()
     {
         var cards = Enumerable.Range(1, 15)

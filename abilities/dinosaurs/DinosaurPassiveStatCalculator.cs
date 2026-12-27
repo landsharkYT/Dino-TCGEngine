@@ -2,7 +2,9 @@ public sealed class DinosaurPassiveStatCalculator
 {
     private const string ArmadillosuchusAbilityKey = "armadillosuchus-effect";
     private const string CamarasaurusAbilityKey = "camarasaurus-effect";
+    private const string ConcavenatorAbilityKey = "concavenator-effect";
     private const string DeinonychusAbilityKey = "deinoychus-effect";
+    private const string OxalaiaAbilityKey = "oxalaia-effect";
     private const string PachyrhinosaurusAbilityKey = "pachyrhinosaurus-effect";
     private const string ParasaurolophusAbilityKey = "parasaurolophus-effect";
     private const string PostosuchusAbilityKey = "postosuchus-effect";
@@ -25,6 +27,14 @@ public sealed class DinosaurPassiveStatCalculator
             return 0;
         }
         int bonus = 0;
+        if (HasAbilityKey(dinosaur, ConcavenatorAbilityKey) && (dinosaur.GetCurrentBiome() == BiomeType.Wetlands || _board.HasCurrentPhenomenonAbility(BuiltInPhenomenonEffectRegistry.HeatwaveAbilityKey)))
+        {
+            bonus += 1;
+        }
+        if (HasAbilityKey(dinosaur, OxalaiaAbilityKey) && _board.GetBiomeEnvironment(dinosaur.GetCurrentBiome()).AppliesAquaticCombatRestrictions)
+        {
+            bonus += 1;
+        }
         if (HasAbilityKey(dinosaur, PachyrhinosaurusAbilityKey))
         {
             if (dinosaur.GetCurrentBiome() == BiomeType.Tundra || _board.HasCurrentPhenomenonAbility(BuiltInPhenomenonEffectRegistry.IceAgeAbilityKey))

@@ -7,7 +7,6 @@ public class AttachmentResolver
         ArgumentNullException.ThrowIfNull(board);
         _board = board;
     }
-
     public bool AttachAdaptation(PlayerState owner, CardInstance host, CardInstance adaptation)
     {
         if(!IsValidAdaptationAttachment(owner, host, adaptation))
@@ -34,7 +33,6 @@ public class AttachmentResolver
         ApplyMaxHealthIncrease(host, previousMaxHealth);
         return true;
     }
-
     public bool DestroyAttachedAdaptations(CardInstance host)
     {
         if (host == null || !_board.CardsInPlay.Contains(host))
@@ -73,7 +71,6 @@ public class AttachmentResolver
         }
         return true;
     }
-
     private bool IsValidAdaptationAttachment(PlayerState owner, CardInstance host, CardInstance adaptation)
     {
         if(owner == null || host == null || adaptation == null)
@@ -102,7 +99,6 @@ public class AttachmentResolver
         }
         return true;
     }
-
     public bool AttachAdaptationFromStack(PlayerState owner, CardInstance host, CardInstance adaptation)
     {
         if (!IsValidAdaptationAttachmentFromStack(owner, host, adaptation))
@@ -123,7 +119,6 @@ public class AttachmentResolver
         ApplyMaxHealthIncrease(host, previousMaxHealth);
         return true;
     }
-
     private bool IsValidAdaptationAttachmentFromStack(PlayerState owner, CardInstance host, CardInstance adaptation)
     {
         if (owner == null || host == null || adaptation == null)
@@ -136,12 +131,10 @@ public class AttachmentResolver
         }
         return adaptation.GetCardType() == CardType.Adaptation && adaptation.IsOnStack();
     }
-
     public bool CanAttachAdaptation(PlayerState owner, CardInstance host, CardInstance adaptation)
     {
         return IsValidAdaptationAttachment(owner, host, adaptation);
     }
-
     private void ApplyMaxHealthIncrease(CardInstance host, int previousMaxHealth)
     {
         int maxHealthIncrease = host.GetMaxHealth() - previousMaxHealth;

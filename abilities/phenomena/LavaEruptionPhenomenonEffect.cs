@@ -18,9 +18,7 @@ public sealed class LavaEruptionPhenomenonEffect
                 continue;
             }
             // Apply HP loss directly so DEF does not reduce the 4 damage.
-            if (!dinosaur.ModifyCurrentHealthWithoutDeathResolution(
-                    -4,
-                    allowExceedingMax: false))
+            if (!dinosaur.ModifyCurrentHealthWithoutDeathResolution(-4, allowExceedingMax: false))
             {
                 return false;
             }

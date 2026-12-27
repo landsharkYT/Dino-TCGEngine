@@ -3,13 +3,20 @@ using System.Threading.Tasks;
 
 public sealed class HeadlessMatchHost
 {
-    private readonly GameCliRunner _runner;
+    private readonly GameCliRunner? _cliRunner;
+    private readonly AgentMatchRunner? _agentRunner;
 
     public HeadlessMatchHost(IPlayerCommandSource playerOneCommandSource, IPlayerCommandSource playerTwoCommandSource)
     {
         ArgumentNullException.ThrowIfNull(playerOneCommandSource);
         ArgumentNullException.ThrowIfNull(playerTwoCommandSource);
-        _runner = new GameCliRunner(playerOneCommandSource, playerTwoCommandSource);
+        _cliRunner = new GameCliRunner(playerOneCommandSource, playerTwoCommandSource);
+    }
+    public HeadlessMatchHost(IAgentActionSource playerOneActionSource, IAgentActionSource playerTwoActionSource)
+    {
+        ArgumentNullException.ThrowIfNull(playerOneActionSource);
+        ArgumentNullException.ThrowIfNull(playerTwoActionSource);
+        _agentRunner = new AgentMatchRunner(playerOneActionSource, playerTwoActionSource);
     }
     public async Task<MatchRunResult> RunFromFilesAsync(string catalogFilePath, string playerOneDeckFilePath, string playerTwoDeckFilePath, string? mappingsFilePath = null, CancellationToken cancellationToken = default)
     {
@@ -34,33 +41,27 @@ public sealed class HeadlessMatchHost
     {
         try
         {
-            ArgumentNullException.ThrowIfNull(catalog);
-            ArgumentNullException.ThrowIfNull(playerOneDeckList);
-            ArgumentNullException.ThrowIfNull(playerTwoDeckList);
             cancellationToken.ThrowIfCancellationRequested();
-            CardInstanceIDGenerator idGenerator = new CardInstanceIDGenerator();
-
-            DeckBuildResult playerOneBuild = DeckBuilder.Build(playerOneDeckList, catalog, idGenerator);
-            if (!playerOneBuild.IsSuccess || playerOneBuild.Deck == null)
+            MatchSetupResult setup = MatchSetup.Create(catalog, playerOneDeckList, playerTwoDeckList);
+            if (setup.Match == null)
             {
-                string errors = string.Join(Environment.NewLine, playerOneBuild.Errors);
-                return new MatchRunResult(MatchRunOutcome.Failed, $"Player 1 deck failed validation.{Environment.NewLine}{errors}");
+                if (setup.FailedPlayer == 1 || setup.FailedPlayer == 2)
+                {
+                    string errors = string.Join(Environment.NewLine, setup.Errors);
+                    return new MatchRunResult(MatchRunOutcome.Failed, $"Player {setup.FailedPlayer} deck failed validation.{Environment.NewLine}{errors}");
+                }
+                return new MatchRunResult(MatchRunOutcome.Failed, string.Join(Environment.NewLine, setup.Errors));
             }
-            DeckBuildResult playerTwoBuild = DeckBuilder.Build(playerTwoDeckList, catalog, idGenerator);
-            if (!playerTwoBuild.IsSuccess || playerTwoBuild.Deck == null)
+            PreparedMatch match = setup.Match;
+            if (_agentRunner != null)
             {
-                string errors = string.Join(Environment.NewLine, playerTwoBuild.Errors);
-                return new MatchRunResult(MatchRunOutcome.Failed, $"Player 2 deck failed validation.{Environment.NewLine}{errors}");
+                return await _agentRunner.RunAsync(match.Game, match.PlayerOne, match.PlayerTwo, cancellationToken);
             }
-
-            PlayerState playerOne = new PlayerState(playerOneBuild.Deck);
-            PlayerState playerTwo = new PlayerState(playerTwoBuild.Deck);
-            GameInstance game = new GameInstance(playerOne, playerTwo, idGenerator);
-            if (!game.StartGame())
+            if (_cliRunner != null)
             {
-                return new MatchRunResult(MatchRunOutcome.Failed, "The game could not start.");
+                return await _cliRunner.RunAsync(match.Game, match.PlayerOne, match.PlayerTwo, cancellationToken);
             }
-            return await _runner.RunAsync(game, playerOne, playerTwo, cancellationToken);
+            return new MatchRunResult(MatchRunOutcome.Failed, "No match runner was configured.");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

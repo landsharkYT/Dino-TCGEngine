@@ -1,7 +1,6 @@
 public sealed class ToxicSporesInstantEffect : InstantEffect
 {
     public ToxicSporesInstantEffect(CardInstance instantCard, PlayerState controller) : base(instantCard, controller){}
-
     public override bool CanPlay(GameInstance game)
     {
         ArgumentNullException.ThrowIfNull(game);

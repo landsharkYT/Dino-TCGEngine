@@ -35,7 +35,6 @@ public static class AdaptationPassiveEffects
 
         return totalBonus;
     }
-
     public static int GetMaxHealthBonus(CardInstance host)
     {
         if (host == null)
@@ -51,9 +50,7 @@ public static class AdaptationPassiveEffects
             }
             foreach (string abilityKey in adaptation.GetCurrentAbilityKeys())
             {
-                if (!TryGetPassiveEffect(
-                        abilityKey,
-                        out AdaptationPassiveDefinition? definition))
+                if (!TryGetPassiveEffect(abilityKey, out AdaptationPassiveDefinition? definition))
                 {
                     continue;
                 }
@@ -66,7 +63,6 @@ public static class AdaptationPassiveEffects
         }
         return totalBonus;
     }
-
     public static int GetGrantedKeywordLevel(CardInstance host, string keyword)
     {
         if (host == null || string.IsNullOrWhiteSpace(keyword))
@@ -101,7 +97,6 @@ public static class AdaptationPassiveEffects
         }
         return highestLevel;
     }
-
     public static bool HasGrantedTrait(CardInstance host, string trait)
     {
         if (host == null || string.IsNullOrWhiteSpace(trait))
@@ -135,12 +130,10 @@ public static class AdaptationPassiveEffects
         }
         return false;
     }
-
     private static bool TryGetPassiveEffect(string abilityKey, out AdaptationPassiveDefinition? definition)
     {
         return BuiltInAdaptationEffectRegistry.TryGetPassiveEffect(abilityKey, out definition);
     }
-
     public static bool HasFreeMigrationOncePerTurn(CardInstance host)
     {
         if (host == null)
@@ -155,9 +148,7 @@ public static class AdaptationPassiveEffects
             }
             foreach (string abilityKey in adaptation.GetCurrentAbilityKeys())
             {
-                if (!TryGetPassiveEffect(
-                    abilityKey,
-                    out AdaptationPassiveDefinition? definition))
+                if (!TryGetPassiveEffect(abilityKey, out AdaptationPassiveDefinition? definition))
                 {
                     continue;
                 }

@@ -36,7 +36,6 @@ public class SymbiosisResolver
         }
         return candidate.GetCurrentSize() >= 3;
     }
-
     public bool ResolveSymbiosisEntry(PlayerState player, CardInstance symbiote, CardInstance host)
     {
         if (player == null || symbiote == null || host == null)
@@ -62,7 +61,6 @@ public class SymbiosisResolver
         _symbiosisHosts[symbiote] = host;
         return host.ModifyCurrentHealth(3, false);
     }
-
     public bool CanChooseSymbiosisHost(PlayerState player, CardInstance symbiote, CardInstance host, BiomeType entryBiome)
     {
         if (player == null || symbiote == null || host == null)
@@ -89,7 +87,6 @@ public class SymbiosisResolver
         }
         return host.GetCurrentSize() >= 3;
     }
-
     public bool ResolveSymbiosisUpkeep(PlayerState player)
     {
         if (player == null)
@@ -115,7 +112,6 @@ public class SymbiosisResolver
         }
         return healedAnyHost;
     }
-
     private CardInstance? FindReplacementSymbiosisHost(CardInstance symbiote, CardInstance leavingHost)
     {
         PlayerState? controller = _board.GetController(symbiote);
@@ -154,7 +150,6 @@ public class SymbiosisResolver
         }
         return null;
     }
-
     public void ResolveSymbiosisHostLeaving(CardInstance leavingCard)
     {
         if (leavingCard == null)
@@ -176,7 +171,6 @@ public class SymbiosisResolver
             }
         }
     }
-
     public CardInstance? GetSymbiosisHost(CardInstance symbiote)
     {
         if (symbiote == null)

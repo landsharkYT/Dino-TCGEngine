@@ -11,12 +11,10 @@ public class PhenomenonState
         CurrentPhenomenon = _nullPhenomenon;
         Controller = null;
     }
-
     public bool IsCurrentPhenomenon(CardInstance? card)
     {
         return card != null && card == CurrentPhenomenon && card != _nullPhenomenon && card.IsInPlay();
     }
-
     public bool SetCurrentPhenomenon(CardInstance phenomenon, PlayerState controller)
     {
         if (phenomenon == null || controller == null)
@@ -31,7 +29,6 @@ public class PhenomenonState
         Controller = controller;
         return true;
     }
-
     public void ClearCurrentPhenomenon()
     {
         CurrentPhenomenon = _nullPhenomenon;

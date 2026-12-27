@@ -10,16 +10,11 @@ public sealed class AdrenalineSurgeTests
         CardInstance card = CreateAdrenaline(107000);
         CardInstance target = CreateDinosaur(107001);
 
-        Assert.True(factory.TryCreate(
-            card,
-            controller,
-            target,
-            out InstantEffect? effect));
+        Assert.True(factory.TryCreate(card, controller, target, out InstantEffect? effect));
         Assert.IsType<AdrenalineSurgeInstantEffect>(effect);
         Assert.Same(card, effect!.InstantCard);
         Assert.Same(controller, effect.Controller);
     }
-
     [Fact]
     public void AdrenalineSurgeUntapsTappedTarget()
     {
@@ -30,7 +25,6 @@ public sealed class AdrenalineSurgeTests
 
         Assert.False(scenario.Target.IsTapped());
     }
-
     [Fact]
     public void AdrenalineSurgeWorksOnUntappedTarget()
     {
@@ -43,7 +37,6 @@ public sealed class AdrenalineSurgeTests
         Assert.True(scenario.Target.HasKeyword(Keywords.Haste.Name));
         Assert.True(scenario.Target.HasKeyword(Keywords.Frenzied.Name));
     }
-
     [Fact]
     public void AdrenalineSurgeGrantsHasteAndFrenzied()
     {
@@ -56,7 +49,6 @@ public sealed class AdrenalineSurgeTests
         Assert.Equal(1, scenario.Target.GetKeywordLevel(Keywords.Haste.Name));
         Assert.Equal(1, scenario.Target.GetKeywordLevel(Keywords.Frenzied.Name));
     }
-
     [Fact]
     public void AdrenalineSurgeGrantsExpireAtCleanup()
     {
@@ -64,9 +56,7 @@ public sealed class AdrenalineSurgeTests
         PlayAndResolve(scenario);
 
         Assert.True(scenario.Game.AdvancePhase());
-        Assert.True(scenario.Game.DeclareAttackers(
-            scenario.Active,
-            new List<CardInstance> { scenario.Target }));
+        Assert.True(scenario.Game.DeclareAttackers(scenario.Active, new List<CardInstance> { scenario.Target }));
         Assert.True(scenario.Game.FinishBlockerDeclaration());
         Assert.True(scenario.Game.ResolveCombat());
         Assert.True(scenario.Game.AdvancePhase());
@@ -79,24 +69,20 @@ public sealed class AdrenalineSurgeTests
         Assert.False(scenario.Target.HasKeyword(Keywords.Haste.Name));
         Assert.False(scenario.Target.HasKeyword(Keywords.Frenzied.Name));
     }
-
     [Fact]
     public void AdrenalineSurgePreservesPrintedHasteOrFrenzied()
     {
-        AdrenalineScenario scenario = ReadyScenario(
-            targetKeywords: new[] { Keywords.Haste, Keywords.Frenzied });
+        AdrenalineScenario scenario = ReadyScenario(targetKeywords: new[] { Keywords.Haste, Keywords.Frenzied });
 
         PlayAndResolve(scenario);
         Assert.Equal(2, scenario.Target.GetPrintedKeywords().Count);
 
-        Assert.True(scenario.Target.ExpireTemporaryKeywordModifiers(
-            scenario.Game.GetTurnCount));
+        Assert.True(scenario.Target.ExpireTemporaryKeywordModifiers(scenario.Game.GetTurnCount));
 
         Assert.True(scenario.Target.HasKeyword(Keywords.Haste.Name));
         Assert.True(scenario.Target.HasKeyword(Keywords.Frenzied.Name));
         Assert.Equal(2, scenario.Target.GetCurrentKeywords().Count);
     }
-
     [Fact]
     public void AdrenalineSurgeCanTargetEitherPlayersDinosaur()
     {
@@ -108,7 +94,6 @@ public sealed class AdrenalineSurgeTests
         PlayAndResolve(opposing);
         Assert.True(opposing.Target.HasKeyword(Keywords.Haste.Name));
     }
-
     [Fact]
     public void AdrenalineSurgeRejectsIllegalTargetBeforePayment()
     {
@@ -125,21 +110,15 @@ public sealed class AdrenalineSurgeTests
         AdrenalineScenario offBoard = ReadyScenario();
         AssertRejected(offBoard, CreateDinosaur(107011));
 
-        AdrenalineScenario camo = ReadyScenario(
-            targetOpponent: true,
-            targetKeywords: new[] { Keywords.Camo });
+        AdrenalineScenario camo = ReadyScenario(targetOpponent: true, targetKeywords: new[] { Keywords.Camo });
         AssertRejected(camo, camo.Target);
     }
-
     [Fact]
     public void AdrenalineSurgeTargetBecomesIllegalBeforeResolution()
     {
         AdrenalineScenario scenario = ReadyScenario(targetOpponent: true);
 
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            scenario.Target));
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, scenario.Target));
         Assert.True(scenario.Target.AddKeyword(Keywords.Camo.Name, 1));
 
         ResolveAfterPlay(scenario);
@@ -148,22 +127,16 @@ public sealed class AdrenalineSurgeTests
         Assert.False(scenario.Target.HasKeyword(Keywords.Frenzied.Name));
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
     }
-
     [Fact]
     public void TemporaryHasteEnablesInstantSpeedAbility()
     {
-        AdrenalineScenario scenario = ReadyScenario(
-            targetKeywords: new[] { Keywords.Runner });
+        AdrenalineScenario scenario = ReadyScenario(targetKeywords: new[] { Keywords.Runner });
         PlayAndResolve(scenario);
 
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.True(scenario.Game.UseRunner(
-            scenario.Active,
-            scenario.Target,
-            BiomeType.Wetlands));
+        Assert.True(scenario.Game.UseRunner(scenario.Active, scenario.Target, BiomeType.Wetlands));
         Assert.Equal(BiomeType.Wetlands, scenario.Target.GetCurrentBiome());
     }
-
     [Fact]
     public void TemporaryFrenziedAffectsAttackerDeclaration()
     {
@@ -172,22 +145,14 @@ public sealed class AdrenalineSurgeTests
 
         Assert.True(scenario.Game.AdvancePhase());
         Assert.Equal(GameInstance.GamePhases.Combat, scenario.Game.GetCurrentPhase);
-        Assert.True(scenario.Game.DeclareAttackers(
-            scenario.Active,
-            new List<CardInstance> { scenario.Target }));
+        Assert.True(scenario.Game.DeclareAttackers(scenario.Active, new List<CardInstance> { scenario.Target }));
         Assert.Contains(scenario.Target, scenario.Game.CombatState.Attackers);
     }
-
-    private static void AssertRejected(
-        AdrenalineScenario scenario,
-        CardInstance? target)
+    private static void AssertRejected(AdrenalineScenario scenario, CardInstance? target)
     {
         int biomassBefore = scenario.Active.GetCurrentBiomass();
 
-        Assert.False(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            target));
+        Assert.False(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, target));
         Assert.True(scenario.Active.Hand.Contains(scenario.Instant));
         Assert.Equal(CardZones.Hand, scenario.Instant.GetCurrentZoneName());
         Assert.Equal(biomassBefore, scenario.Active.GetCurrentBiomass());
@@ -195,38 +160,23 @@ public sealed class AdrenalineSurgeTests
         Assert.False(scenario.Target.HasKeyword(Keywords.Haste.Name));
         Assert.False(scenario.Target.HasKeyword(Keywords.Frenzied.Name));
     }
-
     private static void PlayAndResolve(AdrenalineScenario scenario)
     {
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            scenario.Target));
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, scenario.Target));
         ResolveAfterPlay(scenario);
     }
-
     private static void ResolveAfterPlay(AdrenalineScenario scenario)
     {
         Assert.True(scenario.Game.PassPriority(scenario.Opponent));
         Assert.True(scenario.Game.PassPriority(scenario.Active));
     }
-
-    private static AdrenalineScenario ReadyScenario(
-        bool targetOpponent = false,
-        KeywordType[]? targetKeywords = null)
+    private static AdrenalineScenario ReadyScenario(bool targetOpponent = false, KeywordType[]? targetKeywords = null)
     {
-        GameInstance game = CreateStartedGame(
-            out PlayerState active,
-            out PlayerState opponent);
+        GameInstance game = CreateStartedGame(out PlayerState active, out PlayerState opponent);
         AdvanceToMain(game);
         PlayerState targetController = targetOpponent ? opponent : active;
-        CardInstance target = CreateDinosaur(
-            107020,
-            targetKeywords);
-        Assert.True(game.Board.AddCardToBoard(
-            targetController,
-            target,
-            BiomeType.Tundra));
+        CardInstance target = CreateDinosaur(107020, targetKeywords);
+        Assert.True(game.Board.AddCardToBoard(targetController, target, BiomeType.Tundra));
 
         CardInstance instant = CreateAdrenaline(107021);
         Assert.True(instant.SendToHand());
@@ -234,31 +184,19 @@ public sealed class AdrenalineSurgeTests
         Assert.True(active.AddBiomass(2));
         Assert.True(game.OpenResponseWindow(active));
 
-        return new AdrenalineScenario(
-            game,
-            active,
-            opponent,
-            target,
-            instant);
+        return new AdrenalineScenario(game, active, opponent, target, instant);
     }
-
-    private static GameInstance CreateStartedGame(
-        out PlayerState active,
-        out PlayerState opponent)
+    private static GameInstance CreateStartedGame(out PlayerState active, out PlayerState opponent)
     {
         PlayerState first = new PlayerState(CreateDeck(108000));
         PlayerState second = new PlayerState(CreateDeck(109000));
-        GameInstance game = new GameInstance(
-            first,
-            second,
-            new CardInstanceIDGenerator());
+        GameInstance game = new GameInstance(first, second, new CardInstanceIDGenerator());
 
         Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
         active = game.GetActivePlayer()!;
         opponent = active == first ? second : first;
         return game;
     }
-
     private static void AdvanceToMain(GameInstance game)
     {
         Assert.True(game.AdvancePhase());
@@ -266,16 +204,10 @@ public sealed class AdrenalineSurgeTests
         Assert.True(game.AdvancePhase());
         Assert.Equal(GameInstance.GamePhases.Main, game.GetCurrentPhase);
     }
-
     private static CardInstance CreateAdrenaline(long instanceID)
     {
         return new CardInstance(
-            new EffectCardData(
-                "Adrenaline Surge",
-                TestCardIDs.FromInt((int)instanceID),
-                2,
-                -1,
-                CardType.Instant)
+            new EffectCardData("Adrenaline Surge", TestCardIDs.FromInt((int)instanceID), 2, -1, CardType.Instant)
             {
                 AbilityKeys = new List<string>
                 {
@@ -284,40 +216,16 @@ public sealed class AdrenalineSurgeTests
             },
             instanceID);
     }
-
     private static CardInstance CreateInstant(long instanceID)
     {
-        return new CardInstance(
-            new EffectCardData(
-                "Not A Dinosaur",
-                TestCardIDs.FromInt((int)instanceID),
-                1,
-                -1,
-                CardType.Instant),
-            instanceID);
+        return new CardInstance(new EffectCardData("Not A Dinosaur", TestCardIDs.FromInt((int)instanceID), 1, -1, CardType.Instant), instanceID);
     }
-
-    private static CardInstance CreateDinosaur(
-        long instanceID,
-        KeywordType[]? keywords = null)
+    private static CardInstance CreateDinosaur(long instanceID, KeywordType[]? keywords = null)
     {
-        DinoCardData data = new DinoCardData(
-            "Adrenaline Target",
-            TestCardIDs.FromInt((int)instanceID),
-            1,
-            5,
-            3,
-            2,
-            2,
-            -1,
-            "adrenaline-target",
-            (int)TribeType.Tyrannosaurs,
-            new List<string>(),
-            keywords?.ToList() ?? new List<KeywordType>());
+        DinoCardData data = new DinoCardData("Adrenaline Target", TestCardIDs.FromInt((int)instanceID), 1, 5, 3, 2, 2, -1, "adrenaline-target", (int)TribeType.Tyrannosaurs, new List<string>(), keywords?.ToList() ?? new List<KeywordType>());
 
         return new CardInstance(data, instanceID);
     }
-
     private static Deck CreateDeck(int firstInstanceID)
     {
         Deck deck = new Deck();
@@ -328,10 +236,5 @@ public sealed class AdrenalineSurgeTests
         return deck;
     }
 
-    private sealed record AdrenalineScenario(
-        GameInstance Game,
-        PlayerState Active,
-        PlayerState Opponent,
-        CardInstance Target,
-        CardInstance Instant);
+    private sealed record AdrenalineScenario(GameInstance Game, PlayerState Active, PlayerState Opponent, CardInstance Target, CardInstance Instant);
 }

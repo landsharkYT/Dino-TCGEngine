@@ -5,13 +5,10 @@ public sealed class IceAgeTests
     [Fact]
     public void IceAgePenalizesExistingNonEndothermsAcrossPlayersButNotEndotherms()
     {
-        GameInstance game = BeachedTestFixtures.MainGame(
-            out PlayerState active,
-            out PlayerState opponent);
+        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out PlayerState opponent);
         CardInstance normal = PlaceDinosaur(game, active, BiomeType.Plains);
         CardInstance opposing = PlaceDinosaur(game, opponent, BiomeType.Wetlands);
-        CardInstance endotherm = PlaceDinosaur(
-            game, active, BiomeType.Tundra, endotherm: true);
+        CardInstance endotherm = PlaceDinosaur(game, active, BiomeType.Tundra, endotherm: true);
 
         PlayIceAge(game, active);
 
@@ -21,32 +18,24 @@ public sealed class IceAgeTests
         Assert.Equal(2, game.Board.GetEffectiveAttack(normal));
         Assert.Equal(3, game.Board.GetEffectiveAttack(endotherm));
     }
-
     [Theory]
     [InlineData(false, 2)]
     [InlineData(true, 3)]
-    public void DinosaurEnteringDuringIceAgeReceivesApplicableAttackModifier(
-        bool endotherm, int expectedAttack)
+    public void DinosaurEnteringDuringIceAgeReceivesApplicableAttackModifier(bool endotherm, int expectedAttack)
     {
-        GameInstance game = BeachedTestFixtures.MainGame(
-            out PlayerState active,
-            out PlayerState opponent);
+        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out PlayerState opponent);
         PlayIceAge(game, active);
 
-        CardInstance entering = PlaceDinosaur(
-            game, opponent, BiomeType.Plains, endotherm: endotherm);
+        CardInstance entering = PlaceDinosaur(game, opponent, BiomeType.Plains, endotherm: endotherm);
 
         Assert.Equal(expectedAttack, entering.GetCurrentAttack());
     }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void ReplacingOrDestroyingIceAgeRestoresAttack(bool replace)
     {
-        GameInstance game = BeachedTestFixtures.MainGame(
-            out PlayerState active,
-            out _);
+        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out _);
         CardInstance dinosaur = PlaceDinosaur(game, active, BiomeType.Plains);
         CardInstance iceAge = PlayIceAge(game, active);
         Assert.Equal(2, dinosaur.GetCurrentAttack());
@@ -68,75 +57,50 @@ public sealed class IceAgeTests
         Assert.Equal(CardZones.Tarpits, iceAge.GetCurrentZoneName());
         Assert.Contains(iceAge, active.Tarpits.GetCards());
     }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void AquaticAttackerCanAttackDuringIceAgeOnlyWithEndotherm(
-        bool endotherm)
+    public void AquaticAttackerCanAttackDuringIceAgeOnlyWithEndotherm(bool endotherm)
     {
-        GameInstance game = BeachedTestFixtures.MainGame(
-            out PlayerState active,
-            out _);
-        CardInstance attacker = PlaceDinosaur(
-            game, active, BiomeType.Wetlands,
-            aquatic: true, endotherm: endotherm);
+        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out _);
+        CardInstance attacker = PlaceDinosaur(game, active, BiomeType.Wetlands, aquatic: true, endotherm: endotherm);
         PlayIceAge(game, active);
         Assert.True(game.AdvancePhase());
 
-        Assert.Equal(endotherm, game.DeclareAttackers(
-            active, new List<CardInstance> { attacker }));
+        Assert.Equal(endotherm, game.DeclareAttackers(active, new List<CardInstance> { attacker }));
         Assert.Equal(endotherm, attacker.IsTapped());
         Assert.Equal(endotherm, game.CombatState.Attackers.Contains(attacker));
     }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void AquaticBlockerCanBlockDuringIceAgeOnlyWithEndotherm(
-        bool endotherm)
+    public void AquaticBlockerCanBlockDuringIceAgeOnlyWithEndotherm(bool endotherm)
     {
-        GameInstance game = BeachedTestFixtures.MainGame(
-            out PlayerState active,
-            out PlayerState defender);
-        CardInstance attacker = PlaceDinosaur(
-            game, active, BiomeType.Wetlands,
-            aquatic: true, endotherm: true);
-        CardInstance blocker = PlaceDinosaur(
-            game, defender, BiomeType.Wetlands,
-            aquatic: true, endotherm: endotherm);
+        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out PlayerState defender);
+        CardInstance attacker = PlaceDinosaur(game, active, BiomeType.Wetlands, aquatic: true, endotherm: true);
+        CardInstance blocker = PlaceDinosaur(game, defender, BiomeType.Wetlands, aquatic: true, endotherm: endotherm);
         PlayIceAge(game, active);
         Assert.True(game.AdvancePhase());
-        Assert.True(game.DeclareAttackers(
-            active, new List<CardInstance> { attacker }));
+        Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
 
-        Assert.Equal(endotherm,
-            game.DeclareBlocker(defender, attacker, blocker));
-        Assert.Equal(endotherm,
-            game.CombatState.Blockers[attacker].Contains(blocker));
+        Assert.Equal(endotherm, game.DeclareBlocker(defender, attacker, blocker));
+        Assert.Equal(endotherm, game.CombatState.Blockers[attacker].Contains(blocker));
     }
-
     [Fact]
     public void ControllerWithTundraDinosaurCanRequestIceAgeBiomassBonus()
     {
-        GameInstance game = CreateIceAgeGameWithTundraDinosaur(
-            out PlayerState controller,
-            out _);
+        GameInstance game = CreateIceAgeGameWithTundraDinosaur(out PlayerState controller, out _);
         CardInstance biomassCard = AddBiomassRowCard(controller);
 
         Assert.True(game.Board.CanUsePhenomenonBiomassBonus(controller));
-        Assert.True(game.TapBiomassCard(
-            controller, biomassCard, usePhenomenonBiomassBonus: true));
+        Assert.True(game.TapBiomassCard(controller, biomassCard, usePhenomenonBiomassBonus: true));
         Assert.True(biomassCard.IsTapped());
         Assert.Equal(2, controller.GetCurrentBiomass());
     }
-
     [Fact]
     public void OtherBiomesDoNotQualifyForIceAgeBiomassBonus()
     {
-        GameInstance game = BeachedTestFixtures.MainGame(
-            out PlayerState controller,
-            out _);
+        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState controller, out _);
         PlaceDinosaur(game, controller, BiomeType.Plains);
         PlaceDinosaur(game, controller, BiomeType.Wetlands);
         PlaceDinosaur(game, controller, BiomeType.Scorched_Earth);
@@ -144,60 +108,44 @@ public sealed class IceAgeTests
         CardInstance biomassCard = AddBiomassRowCard(controller);
 
         Assert.False(game.Board.CanUsePhenomenonBiomassBonus(controller));
-        Assert.False(game.TapBiomassCard(
-            controller, biomassCard, usePhenomenonBiomassBonus: true));
+        Assert.False(game.TapBiomassCard(controller, biomassCard, usePhenomenonBiomassBonus: true));
         Assert.False(biomassCard.IsTapped());
         Assert.Equal(0, controller.GetCurrentBiomass());
         Assert.True(game.TapBiomassCard(controller, biomassCard));
         Assert.Equal(1, controller.GetCurrentBiomass());
     }
-
     [Theory]
     [InlineData(false, 2)]
     [InlineData(true, 3)]
-    public void IceAgeAddsOneToNormalOrFaceUpDoubleBiomass(
-        bool doubleBiomass, int expectedBiomass)
+    public void IceAgeAddsOneToNormalOrFaceUpDoubleBiomass(bool doubleBiomass, int expectedBiomass)
     {
-        GameInstance game = CreateIceAgeGameWithTundraDinosaur(
-            out PlayerState controller,
-            out _);
-        CardInstance biomassCard = AddBiomassRowCard(
-            controller, doubleBiomass);
+        GameInstance game = CreateIceAgeGameWithTundraDinosaur(out PlayerState controller, out _);
+        CardInstance biomassCard = AddBiomassRowCard(controller, doubleBiomass);
 
-        Assert.True(game.TapBiomassCard(
-            controller, biomassCard, usePhenomenonBiomassBonus: true));
+        Assert.True(game.TapBiomassCard(controller, biomassCard, usePhenomenonBiomassBonus: true));
 
         Assert.Equal(expectedBiomass, controller.GetCurrentBiomass());
     }
-
     [Fact]
     public void IceAgeBonusCanOnlyBeRequestedOncePerTurn()
     {
-        GameInstance game = CreateIceAgeGameWithTundraDinosaur(
-            out PlayerState controller,
-            out _);
+        GameInstance game = CreateIceAgeGameWithTundraDinosaur(out PlayerState controller, out _);
         CardInstance first = AddBiomassRowCard(controller);
         CardInstance second = AddBiomassRowCard(controller);
 
-        Assert.True(game.TapBiomassCard(
-            controller, first, usePhenomenonBiomassBonus: true));
-        Assert.False(game.TapBiomassCard(
-            controller, second, usePhenomenonBiomassBonus: true));
+        Assert.True(game.TapBiomassCard(controller, first, usePhenomenonBiomassBonus: true));
+        Assert.False(game.TapBiomassCard(controller, second, usePhenomenonBiomassBonus: true));
         Assert.False(second.IsTapped());
         Assert.Equal(2, controller.GetCurrentBiomass());
         Assert.True(game.TapBiomassCard(controller, second));
         Assert.Equal(3, controller.GetCurrentBiomass());
     }
-
     [Fact]
     public void IceAgeBonusReturnsOnControllersNextTurn()
     {
-        GameInstance game = CreateIceAgeGameWithTundraDinosaur(
-            out PlayerState controller,
-            out PlayerState opponent);
+        GameInstance game = CreateIceAgeGameWithTundraDinosaur(out PlayerState controller, out PlayerState opponent);
         CardInstance biomassCard = AddBiomassRowCard(controller);
-        Assert.True(game.TapBiomassCard(
-            controller, biomassCard, usePhenomenonBiomassBonus: true));
+        Assert.True(game.TapBiomassCard(controller, biomassCard, usePhenomenonBiomassBonus: true));
 
         FinishTurn(game, controller);
         AdvanceToMain(game);
@@ -207,38 +155,30 @@ public sealed class IceAgeTests
         Assert.Same(controller, game.GetActivePlayer());
         Assert.False(biomassCard.IsTapped());
         Assert.Equal(0, controller.GetCurrentBiomass());
-        Assert.True(game.TapBiomassCard(
-            controller, biomassCard, usePhenomenonBiomassBonus: true));
+        Assert.True(game.TapBiomassCard(controller, biomassCard, usePhenomenonBiomassBonus: true));
         Assert.Equal(2, controller.GetCurrentBiomass());
     }
-
     [Fact]
     public void OpponentCannotUseIceAgeOwnersBonusEvenWithTundraDinosaur()
     {
-        GameInstance game = CreateIceAgeGameWithTundraDinosaur(
-            out PlayerState controller,
-            out PlayerState opponent);
+        GameInstance game = CreateIceAgeGameWithTundraDinosaur(out PlayerState controller, out PlayerState opponent);
         PlaceDinosaur(game, opponent, BiomeType.Tundra);
         CardInstance biomassCard = AddBiomassRowCard(opponent);
         Assert.True(game.OpenResponseWindow(opponent));
 
         Assert.False(game.Board.CanUsePhenomenonBiomassBonus(opponent));
-        Assert.False(game.TapBiomassCard(
-            opponent, biomassCard, usePhenomenonBiomassBonus: true));
+        Assert.False(game.TapBiomassCard(opponent, biomassCard, usePhenomenonBiomassBonus: true));
         Assert.False(biomassCard.IsTapped());
         Assert.Equal(0, opponent.GetCurrentBiomass());
         Assert.True(game.IsResponseWindowOpen());
         Assert.Same(opponent, game.GetPriorityPlayer());
     }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void IceAgeBonusStopsAfterReplacementOrDestruction(bool replace)
     {
-        GameInstance game = CreateIceAgeGameWithTundraDinosaur(
-            out PlayerState controller,
-            out _);
+        GameInstance game = CreateIceAgeGameWithTundraDinosaur(out PlayerState controller, out _);
         CardInstance biomassCard = AddBiomassRowCard(controller);
         CardInstance iceAge = game.Board.CurrentPhenomenon;
 
@@ -257,25 +197,18 @@ public sealed class IceAgeTests
         int biomassBefore = controller.GetCurrentBiomass();
         Assert.Equal(CardZones.Tarpits, iceAge.GetCurrentZoneName());
         Assert.False(game.Board.CanUsePhenomenonBiomassBonus(controller));
-        Assert.False(game.TapBiomassCard(
-            controller, biomassCard, usePhenomenonBiomassBonus: true));
+        Assert.False(game.TapBiomassCard(controller, biomassCard, usePhenomenonBiomassBonus: true));
         Assert.False(biomassCard.IsTapped());
         Assert.Equal(biomassBefore, controller.GetCurrentBiomass());
     }
-
-    private static GameInstance CreateIceAgeGameWithTundraDinosaur(
-        out PlayerState controller, out PlayerState opponent)
+    private static GameInstance CreateIceAgeGameWithTundraDinosaur(out PlayerState controller, out PlayerState opponent)
     {
-        GameInstance game = BeachedTestFixtures.MainGame(
-            out controller, out opponent);
+        GameInstance game = BeachedTestFixtures.MainGame(out controller, out opponent);
         PlaceDinosaur(game, controller, BiomeType.Tundra);
         PlayIceAge(game, controller);
         return game;
     }
-
-    private static CardInstance PlaceDinosaur(
-        GameInstance game, PlayerState owner, BiomeType biome,
-        bool aquatic = false, bool endotherm = false)
+    private static CardInstance PlaceDinosaur(GameInstance game, PlayerState owner, BiomeType biome, bool aquatic = false, bool endotherm = false)
     {
         List<string> traits = new List<string>();
         if (aquatic)
@@ -286,35 +219,24 @@ public sealed class IceAgeTests
         {
             traits.Add(Traits.Endotherm);
         }
-        CardInstance dinosaur = BeachedTestFixtures.Dinosaur(
-            BeachedTestFixtures.NextInstanceId(),
-            traits: traits,
-            keywords: new[] { Keywords.Haste });
+        CardInstance dinosaur = BeachedTestFixtures.Dinosaur(BeachedTestFixtures.NextInstanceId(), traits: traits, keywords: new[] { Keywords.Haste });
         Assert.True(game.Board.AddCardToBoard(owner, dinosaur, biome));
         Assert.False(dinosaur.IsTapped());
         return dinosaur;
     }
-
     private static CardInstance PlayIceAge(GameInstance game, PlayerState owner)
     {
-        CardInstance iceAge = CreatePhenomenon(
-            BuiltInPhenomenonEffectRegistry.IceAgeAbilityKey);
+        CardInstance iceAge = CreatePhenomenon(BuiltInPhenomenonEffectRegistry.IceAgeAbilityKey);
         PutInHand(owner, iceAge);
         Assert.True(owner.AddBiomass(1));
         Assert.True(game.PlayCard(owner, iceAge, BiomeType.None));
         Assert.Same(iceAge, game.Board.CurrentPhenomenon);
         return iceAge;
     }
-
     private static CardInstance CreatePhenomenon(string? abilityKey = null)
     {
         long id = BeachedTestFixtures.NextInstanceId();
-        EffectCardData data = new EffectCardData(
-            "Ice Age test Phenomenon",
-            TestCardIDs.FromInt((int)id),
-            1,
-            -1,
-            CardType.Phenomenon)
+        EffectCardData data = new EffectCardData("Ice Age test Phenomenon", TestCardIDs.FromInt((int)id), 1, -1, CardType.Phenomenon)
         {
             AbilityKeys = abilityKey == null
                 ? new List<string>()
@@ -322,21 +244,14 @@ public sealed class IceAgeTests
         };
         return new CardInstance(data, id);
     }
-
     private static void PutInHand(PlayerState player, CardInstance card)
     {
         Assert.True(card.SendToHand());
         Assert.True(player.Hand.Push(card));
     }
-
-    private static CardInstance AddBiomassRowCard(
-        PlayerState player, bool doubleBiomass = false)
+    private static CardInstance AddBiomassRowCard(PlayerState player, bool doubleBiomass = false)
     {
-        CardInstance card = BeachedTestFixtures.Dinosaur(
-            BeachedTestFixtures.NextInstanceId(),
-            keywords: doubleBiomass
-                ? new[] { Keywords.DoubleBiomass }
-                : Array.Empty<KeywordType>());
+        CardInstance card = BeachedTestFixtures.Dinosaur(BeachedTestFixtures.NextInstanceId(), keywords: doubleBiomass ? new[] { Keywords.DoubleBiomass } : Array.Empty<KeywordType>());
         if (doubleBiomass)
         {
             PutInHand(player, card);
@@ -350,7 +265,6 @@ public sealed class IceAgeTests
         }
         return card;
     }
-
     private static void AdvanceToMain(GameInstance game)
     {
         while (game.GetCurrentPhase != GameInstance.GamePhases.Main)
@@ -358,14 +272,12 @@ public sealed class IceAgeTests
             Assert.True(game.AdvancePhase());
         }
     }
-
     private static void FinishTurn(GameInstance game, PlayerState active)
     {
         Assert.Same(active, game.GetActivePlayer());
         Assert.Equal(GameInstance.GamePhases.Main, game.GetCurrentPhase);
         Assert.True(game.AdvancePhase());
-        Assert.True(game.DeclareAttackers(
-            active, new List<CardInstance>()));
+        Assert.True(game.DeclareAttackers(active, new List<CardInstance>()));
         Assert.True(game.FinishBlockerDeclaration());
         Assert.True(game.ResolveCombat());
         Assert.True(game.AdvancePhase());

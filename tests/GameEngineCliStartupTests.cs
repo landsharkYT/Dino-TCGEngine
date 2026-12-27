@@ -6,8 +6,7 @@ public sealed class GameEngineCliStartupTests
     [Fact]
     public void RunWithoutArgumentsPrintsUsageAndDoesNotReadInput()
     {
-        string output = GameEngineCliHarness.Capture(new ThrowOnRead(), () =>
-            new GameEngine().Run(Array.Empty<string>()));
+        string output = GameEngineCliHarness.Capture(new ThrowOnRead(), () => new GameEngine().Run(Array.Empty<string>()));
 
         Assert.Contains("Usage:", output);
         Assert.DoesNotContain("Game started.", output);
@@ -22,8 +21,7 @@ public sealed class GameEngineCliStartupTests
         {
             foreach (string path in new[] { missing, malformed })
             {
-                string output = GameEngineCliHarness.Capture(new ThrowOnRead(), () =>
-                    new GameEngine().Run(new[] { path }));
+                string output = GameEngineCliHarness.Capture(new ThrowOnRead(), () => new GameEngine().Run(new[] { path }));
                 Assert.Contains("Catalog loading failed:", output);
                 Assert.DoesNotContain("Game started.", output);
             }
@@ -39,8 +37,7 @@ public sealed class GameEngineCliStartupTests
         string catalog = GameEngineCliHarness.WriteSampleCatalog();
         try
         {
-            string output = GameEngineCliHarness.Capture(new ThrowOnRead(), () =>
-                new GameEngine().Run(new[] { catalog }));
+            string output = GameEngineCliHarness.Capture(new ThrowOnRead(), () => new GameEngine().Run(new[] { catalog }));
 
             Assert.Contains("Loaded 15 card definitions.", output);
             Assert.Contains("Game started.", output);
@@ -62,14 +59,12 @@ public sealed class GameEngineCliStartupTests
         File.WriteAllText(malformed, "[");
         try
         {
-            string success = GameEngineCliHarness.Capture(new ThrowOnRead(), () =>
-                new GameEngine().Run(new[] { catalog, valid }));
+            string success = GameEngineCliHarness.Capture(new ThrowOnRead(), () => new GameEngine().Run(new[] { catalog, valid }));
             Assert.Contains("Game started.", success);
 
             foreach (string path in new[] { missing, malformed })
             {
-                string rejection = GameEngineCliHarness.Capture(new ThrowOnRead(), () =>
-                    new GameEngine().Run(new[] { catalog, path }));
+                string rejection = GameEngineCliHarness.Capture(new ThrowOnRead(), () => new GameEngine().Run(new[] { catalog, path }));
                 Assert.Contains("Catalog loading failed:", rejection);
                 Assert.DoesNotContain("Game started.", rejection);
             }
@@ -87,8 +82,7 @@ public sealed class GameEngineCliStartupTests
         string catalog = GameEngineCliHarness.WriteSampleCatalog();
         try
         {
-            string output = await GameEngineCliHarness.CaptureAsync(new StringReader("keep\nkeep\nquit\n"), () =>
-                    new GameEngine().RunInteractiveAsync(new[] { catalog }));
+            string output = await GameEngineCliHarness.CaptureAsync(new StringReader("keep\nkeep\nquit\n"), () => new GameEngine().RunInteractiveAsync(new[] { catalog }));
 
             int firstPrompt = output.IndexOf("Player 1: type keep or redraw.", StringComparison.Ordinal);
             int secondPrompt = output.IndexOf("Player 2: type keep or redraw.", StringComparison.Ordinal);
@@ -113,8 +107,7 @@ public sealed class GameEngineCliStartupTests
         string catalog = GameEngineCliHarness.WriteSampleCatalog();
         try
         {
-            string output = await GameEngineCliHarness.CaptureAsync(new StringReader(input), () =>
-                new GameEngine().RunInteractiveAsync(new[] { catalog }));
+            string output = await GameEngineCliHarness.CaptureAsync(new StringReader(input), () => new GameEngine().RunInteractiveAsync(new[] { catalog }));
 
             Assert.Contains(expected, output);
             Assert.DoesNotContain("Type advance,", output);

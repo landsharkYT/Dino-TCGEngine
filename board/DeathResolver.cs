@@ -1,5 +1,6 @@
 public class DeathResolver
 {
+    private const string MasiakasaurusAbilityKey = "masiakasaurus-effect";
     private readonly BoardState _board;
 
     public DeathResolver(BoardState board)
@@ -7,7 +8,6 @@ public class DeathResolver
         ArgumentNullException.ThrowIfNull(board);
         _board = board;
     }
-
     public bool ResolveDecompose(CardInstance card, PlayerState? controller)
     {
         if (card == null || controller == null)
@@ -20,7 +20,35 @@ public class DeathResolver
         }
         return controller.AddBiomass(1);
     }
-
+    private void ResolveMasiakasaurusDeathTrigger(CardInstance deadCard, PlayerState? controller)
+    {
+        if (controller == null || !HasAbilityKey(deadCard, MasiakasaurusAbilityKey))
+        {
+            return;
+        }
+        int cardsToMove = Math.Min(2, controller.Deck.Size());
+        for (int i = 0; i < cardsToMove; i++)
+        {
+            CardInstance card = controller.Deck.Pop();
+            if (!card.SendToTarpits())
+            {
+                controller.Deck.Push(card);
+                return;
+            }
+            controller.AddCardToTarpits(card);
+        }
+    }
+    private bool HasAbilityKey(CardInstance card, string abilityKey)
+    {
+        foreach (string currentAbilityKey in card.GetCurrentAbilityKeys())
+        {
+            if (string.Equals(currentAbilityKey, abilityKey, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
     internal void ResolveDeathTriggers(CardInstance deadCard, CardInstance? combatSource)
     {
         if (combatSource == null)
@@ -52,7 +80,6 @@ public class DeathResolver
             _board.ResolveLethalCard(combatSource);
         }
     }
-
     public bool ResolveLethalCard(CardInstance card, CardInstance? combatSource = null)
     {
         if (card == null)
@@ -76,6 +103,7 @@ public class DeathResolver
             }
             controller.AddBiomass(2);
         }
+        ResolveMasiakasaurusDeathTrigger(card, controller);
         ResolveDeathTriggers(card, combatSource);
         return _board.SendCardToTarpits(card);
     }

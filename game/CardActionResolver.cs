@@ -1,11 +1,15 @@
 public class CardActionResolver
 {
+    private const string CryolophosaurusAbilityKey = "cryolophosaurus-effect";
+    private const string DimetrodonAbilityKey = "dimetrodon-effect";
     private readonly GameInstance _game;
+    private readonly DinosaurPlayCostCalculator _dinosaurPlayCostCalculator;
 
     public CardActionResolver(GameInstance game)
     {
         ArgumentNullException.ThrowIfNull(game);
         _game = game;
+        _dinosaurPlayCostCalculator = new DinosaurPlayCostCalculator(game.Board);
     }
     public void ResolveCardEntryEffects(PlayerState player, CardInstance card, CardInstance? target, int currentTurn)
     {
@@ -26,7 +30,7 @@ public class CardActionResolver
         {
             return false;
         }
-        if (!CanPlayCardNow(player, card))
+        if (!CanPlayCardNow(player, card, biome))
         {
             return false;
         }
@@ -38,11 +42,15 @@ public class CardActionResolver
         {
             return false;
         }
+        int cost = _dinosaurPlayCostCalculator.GetEffectivePlayCost(player, card);
+        if (cost < 0)
+        {
+            return false;
+        }
         if (!player.Hand.Remove(card))
         {
             return false;
         }
-        int cost = card.GetCurrentBiomassCost();
         if (!player.SpendBiomass(cost))
         {
             player.Hand.Push(card);
@@ -76,7 +84,7 @@ public class CardActionResolver
         {
             return false;
         }
-        if (!CanPlayCardNow(player, card))
+        if (!CanPlayCardNow(player, card, biome))
         {
             return false;
         }
@@ -92,7 +100,11 @@ public class CardActionResolver
         {
             return false;
         }
-        int cost = card.GetCurrentBiomassCost();
+        int cost = _dinosaurPlayCostCalculator.GetEffectivePlayCost(player, card);
+        if (cost < 0)
+        {
+            return false;
+        }
         if (!player.Biomass.Remove(card))
         {
             return false;
@@ -350,14 +362,19 @@ public class CardActionResolver
         bool hasSymbiosis = card.HasKeyword(Keywords.Symbiosis.Name);
         bool hasSwallowWhole = card.HasKeyword(Keywords.SwallowWhole.Name);
         bool hasIntimidate = card.HasKeyword(Keywords.Intimidate.Name);
+        bool hasDimetrodon = HasAbilityKey(card, DimetrodonAbilityKey);
         bool requiresOpponentTarget = hasSwallowWhole || hasIntimidate;
-        if (!hasSymbiosis && !requiresOpponentTarget)
+        if (!hasSymbiosis && !requiresOpponentTarget && !hasDimetrodon)
         {
             return target == null;
         }
         if (target == null || card.GetCardType() != CardType.Dino || target.GetCardType() != CardType.Dino || !_game.Board.IsCardInPlay(target))
         {
             return false;
+        }
+        if (hasDimetrodon)
+        {
+            return !hasSymbiosis && !requiresOpponentTarget && _game.Board.CanChooseDimetrodonTarget(card, target, entryBiome);
         }
         if (hasSymbiosis)
         {
@@ -382,15 +399,29 @@ public class CardActionResolver
         }
         return true;
     }
-    private bool CanPlayCardNow(PlayerState player, CardInstance card)
+    private bool CanPlayCardNow(PlayerState player, CardInstance card, BiomeType destination)
     {
         if (player == null || card == null)
         {
             return false;
         }
         bool canPlayDuringMain = _game.GetCurrentPhase == GameInstance.GamePhases.Main && _game.GetActivePlayer() == player && !_game.HasPendingEffects();
-        bool canPlayProwlerAtInstantSpeed = card.GetCardType() == CardType.Dino && card.HasKeyword(Keywords.Prowler.Name) && _game.IsResponseWindowOpen() && _game.GetPriorityPlayer() == player;
-        return canPlayDuringMain || canPlayProwlerAtInstantSpeed;
+        bool hasResponsePriority = _game.IsResponseWindowOpen() && _game.GetPriorityPlayer() == player;
+        bool canPlayAtInstantSpeed = card.GetCardType() == CardType.Dino && hasResponsePriority &&
+            (card.HasKeyword(Keywords.Prowler.Name) ||
+             (HasAbilityKey(card, CryolophosaurusAbilityKey) && (destination == BiomeType.Tundra || _game.Board.HasCurrentPhenomenonAbility(BuiltInPhenomenonEffectRegistry.IceAgeAbilityKey))));
+        return canPlayDuringMain || canPlayAtInstantSpeed;
+    }
+    private bool HasAbilityKey(CardInstance card, string abilityKey)
+    {
+        foreach (string currentAbilityKey in card.GetCurrentAbilityKeys())
+        {
+            if (string.Equals(currentAbilityKey, abilityKey, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
     }
     public bool PlayAdaptation(PlayerState player, CardInstance adaptation, CardInstance host)
     {

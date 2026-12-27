@@ -14,14 +14,29 @@ public sealed class GameEngineCliInstantChoiceTests
         Assert.True(fixture.Game.PlayMappedInstant(fixture.Opponent, instant));
         Assert.True(fixture.Game.PassPriority(fixture.Active));
         Assert.True(fixture.Game.PassPriority(fixture.Opponent));
-        Assert.NotNull(fixture.Game.GetPendingCardChoice(fixture.Opponent));
+        PendingCardChoice choice = Assert.IsType<PendingCardChoice>(fixture.Game.GetPendingCardChoice(fixture.Opponent));
         Assert.Null(fixture.Game.GetPendingCardChoice(fixture.Active));
+        string otherObservation = new GameStatePrinter().RenderPlayerView(fixture.Game, fixture.Active, fixture.First, fixture.Second);
+        Assert.Contains("Pending effects (top resolves next):", otherObservation);
+        Assert.Contains($"Summary: {nameof(ScentOnTheWindInstantEffect)}", otherObservation);
+        Assert.DoesNotContain(choice.Prompt, otherObservation);
+        Assert.DoesNotContain($"ID {selected.GetInstanceID()} |", otherObservation);
+        Assert.DoesNotContain($"ID {visibleOnly.GetInstanceID()} |", otherObservation);
+        AgentObservation otherSnapshot = fixture.Game.GetAgentObservationFor(fixture.Active, AgentDecisionKind.ResponsePriority);
+        AgentObservation chooserSnapshot = fixture.Game.GetAgentObservationFor(fixture.Opponent, AgentDecisionKind.PendingCardChoice);
+        Assert.Null(otherSnapshot.PendingCardChoice);
+        Assert.Equal(Assert.Single(otherSnapshot.PendingEffects), Assert.Single(chooserSnapshot.PendingEffects));
+        AgentPendingChoiceObservation visibleChoice = Assert.IsType<AgentPendingChoiceObservation>(chooserSnapshot.PendingCardChoice);
+        Assert.Equal(choice.Prompt, visibleChoice.Prompt);
+        Assert.Contains(visibleChoice.Cards, card => card.InstanceId == selected.GetInstanceID() && card.IsSelectable);
+        Assert.Contains(visibleChoice.Cards, card => card.InstanceId == visibleOnly.GetInstanceID() && !card.IsSelectable);
 
         string choicePrompt = GameEngineCliHarness.RunMatch(fixture, "quit");
         string chooserName = fixture.Opponent == fixture.First ? "Player 1" : "Player 2";
         string otherName = fixture.Active == fixture.First ? "Player 1" : "Player 2";
         Assert.Contains($"| {chooserName} |", choicePrompt);
         Assert.DoesNotContain($"| {otherName} |", choicePrompt);
+        Assert.Contains(choice.Prompt, choicePrompt);
 
         string output = GameEngineCliHarness.RunMatch(fixture, $"choose {selected.GetInstanceID()}", "quit");
 
@@ -111,8 +126,7 @@ public sealed class GameEngineCliInstantChoiceTests
             return "pass";
         }, () => "quit");
 
-        GameEngineCliHarness.Capture(input, () =>
-            GameEngineCliHarness.RunMatchWithInput(fixture));
+        GameEngineCliHarness.Capture(input, () => GameEngineCliHarness.RunMatchWithInput(fixture));
 
         Assert.Equal(CardZones.Tarpits, instant.GetCurrentZoneName());
         Assert.Single(fixture.Active.Tarpits.GetCards(), card => card == instant);

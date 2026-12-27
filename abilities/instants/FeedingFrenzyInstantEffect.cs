@@ -1,7 +1,6 @@
 public sealed class FeedingFrenzyInstantEffect : TargetedInstantEffect
 {
     public FeedingFrenzyInstantEffect(CardInstance instantCard, PlayerState controller, CardInstance target) : base(instantCard, controller, target){}
-
     protected override bool IsTargetLegal(GameInstance game, CardInstance target)
     {
         if (!TryGetLegalLivingDinosaurController(game, target, out _))
@@ -10,7 +9,6 @@ public sealed class FeedingFrenzyInstantEffect : TargetedInstantEffect
         }
         return target.HasTrait(Traits.Carnivore);
     }
-
     protected override bool ResolveAgainstTarget(GameInstance game, CardInstance target)
     {
         int currentTurn = game.GetTurnCount;

@@ -33,6 +33,35 @@ public sealed class DinosaurCombatRulesTests
         Assert.True(game.DeclareBlocker(defender, attacker, giganotosaurus));
     }
     [Theory]
+    [InlineData(BiomeType.Wetlands, false, 3, true)]
+    [InlineData(BiomeType.Tundra, false, 2, false)]
+    [InlineData(BiomeType.Plains, false, 2, false)]
+    [InlineData(BiomeType.Scorched_Earth, false, 2, false)]
+    [InlineData(BiomeType.Plains, true, 2, false)]
+    public void OxalaiaGainsAttackAndCanBlockFlyingOnlyInWetlands(BiomeType biome, bool waterspoutActive, int effectiveAttack, bool canBlock)
+    {
+        GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState defender);
+        if (waterspoutActive)
+        {
+            long instanceID = BeachedTestFixtures.NextInstanceId();
+            EffectCardData data = new EffectCardData("Waterspout", TestCardIDs.FromInt((int)instanceID), 0, -1, CardType.Phenomenon)
+            {
+                AbilityKeys = new[] { BuiltInPhenomenonEffectRegistry.WaterspoutAbilityKey }
+            };
+            Assert.True(game.Board.AddPhenomenonToBoard(active, new CardInstance(data, instanceID)));
+            Assert.True(game.Board.GetBiomeEnvironment(biome).AllowsAquaticEntry);
+        }
+        CardInstance flyer = AddDinosaur(game.Board, active, biome: biome);
+        Assert.True(flyer.AddTrait(Traits.Flying));
+        CardInstance oxalaia = AddDinosaur(game.Board, defender, "oxalaia-effect", biome: biome);
+
+        Assert.Equal(effectiveAttack, game.Board.GetEffectiveAttack(oxalaia));
+        Assert.Equal(2, oxalaia.GetCurrentAttack());
+        Assert.False(oxalaia.HasKeyword(Keywords.Reach.Name));
+        Assert.True(game.DeclareAttackers(active, new List<CardInstance> { flyer }));
+        Assert.Equal(canBlock, game.DeclareBlocker(defender, flyer, oxalaia));
+    }
+    [Theory]
     [InlineData("aegisuchus-effect")]
     [InlineData("edmontosaurus-effect")]
     [InlineData("leedsichthys-effect")]
@@ -117,6 +146,7 @@ public sealed class DinosaurCombatRulesTests
     [InlineData("carbonemys-effect")]
     [InlineData("diplocaulus-effect")]
     [InlineData("gigantspinosaurus-effect")]
+    [InlineData("opisthomyzon-effect")]
     public void GrappleImmuneDinosaursStayUntappedAndCanAct(string abilityKey)
     {
         GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState defender);

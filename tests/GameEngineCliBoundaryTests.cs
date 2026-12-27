@@ -91,7 +91,7 @@ public sealed class GameEngineCliBoundaryTests
 
         string output = GameEngineCliHarness.RunMatch(fixture, $"attack {attacker.GetInstanceID()}", $"block {friendly.GetInstanceID()} {blocker.GetInstanceID()}", $"block {attacker.GetInstanceID()} {friendly.GetInstanceID()}", "quit");
 
-        Assert.Contains("That block was rejected.", output);
+        Assert.Contains("That block or optional ability choice was rejected.", output);
         Assert.Contains("That blocker ID is not one of your dinosaurs in play.", output);
         Assert.Empty(fixture.Game.CombatState.Blockers[attacker]);
         Assert.Equal(GameInstance.CombatStep.DeclareBlockers, fixture.Game.CombatState.Step);
@@ -179,8 +179,7 @@ public sealed class GameEngineCliBoundaryTests
         string output = GameEngineCliHarness.RunMatch(fixture, "advance");
 
         Assert.Equal(draw ? GameInstance.GameStatus.draw : GameInstance.GameStatus.won, fixture.Game.GetCurrentGameStatus);
-        Assert.Contains(draw ? "The game ended in a draw." :
-            (fixture.Active == fixture.First ? "Player 1 wins." : "Player 2 wins."), output);
+        Assert.Contains(draw ? "The game ended in a draw." : (fixture.Active == fixture.First ? "Player 1 wins." : "Player 2 wins."), output);
     }
     [Fact]
     public void SurroundingWhitespaceOnSimpleCommandsIsHandledConsistently()

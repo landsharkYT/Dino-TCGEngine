@@ -35,7 +35,6 @@ public static class BuiltInInstantEffectRegistry
         factory.Register("apex-roar-effect", CreateApexRoarEffect);
         return factory;
     }
-
     private static InstantEffect? CreateTargetedEffect(CardInstance card, PlayerState controller, CardInstance? target, Func<CardInstance, PlayerState, CardInstance, InstantEffect> createEffect)
     {
         if (target == null)
@@ -49,77 +48,62 @@ public static class BuiltInInstantEffectRegistry
     {
         return CreateTargetedEffect( card, controller, target, (instantCard, effectController, chosenTarget) => new ReinforceInstantEffect(instantCard, effectController, chosenTarget));
     }
-
     private static InstantEffect? CreateStarvationEffect(CardInstance card, PlayerState controller, CardInstance? target)
     {
         return CreateTargetedEffect(card, controller, target, (instantCard, effectController, chosenTarget) => new StarvationInstantEffect(instantCard, effectController, chosenTarget));
     }
-
     private static InstantEffect? CreateTarPitSinkholeEffect(CardInstance card, PlayerState controller, CardInstance? target)
     {
         return CreateTargetedEffect(card, controller, target, (instantCard, effectController, chosenTarget) => new TarPitSinkholeInstantEffect(instantCard, effectController, chosenTarget));
     }
-
     private static InstantEffect? CreateShrinkBackEffect(CardInstance card, PlayerState controller, CardInstance? target)
     {
         return CreateTemporaryStatModifierEffect(card, controller, target, TemporaryStat.Size, -2);
     }
-
     private static InstantEffect? CreateThreatDisplayEffect(CardInstance card, PlayerState controller, CardInstance? target)
     {
         return CreateTemporaryStatModifierEffect(card, controller, target, TemporaryStat.Size, 2);
     }
-
     private static InstantEffect? CreateTemporaryStatModifierEffect(CardInstance card, PlayerState controller, CardInstance? target, TemporaryStat stat, int amount)
     {
         return CreateTargetedEffect(card, controller, target, (instantCard, effectController, chosenTarget) => new TemporaryStatModifierInstantEffect(instantCard, effectController, chosenTarget, stat, amount));
     }
-
     private static InstantEffect? CreateHerdingCallEffect(CardInstance card, PlayerState controller, CardInstance? target)
     {
         return CreateTargetedEffect(card, controller, target, (instantCard, effectController, chosenTarget) => new HerdingCallInstantEffect(instantCard, effectController, chosenTarget));
     }
-
     private static InstantEffect? CreateCrushingWeightEffect(CardInstance card, PlayerState controller, CardInstance? target)
     {
         return CreateTargetedEffect(card, controller, target, (instantCard, effectController, chosenTarget) => new CrushingWeightInstantEffect(instantCard, effectController, chosenTarget));
     }
-
     private static InstantEffect? CreateAdrenalineSurgeEffect(CardInstance card, PlayerState controller, CardInstance? target)
     {
         return CreateTargetedEffect(card, controller, target, (instantCard, effectController, chosenTarget) => new AdrenalineSurgeInstantEffect(instantCard, effectController, chosenTarget));
     }
-
     private static InstantEffect? CreateCorneredBeastEffect(CardInstance card, PlayerState controller, CardInstance? target)
     {
         return CreateTargetedEffect(card, controller, target, (instantCard, effectController, chosenTarget) => new CorneredBeastInstantEffect(instantCard, effectController, chosenTarget));
     }
-
     private static InstantEffect? CreateFeedingFrenzyEffect(CardInstance card, PlayerState controller, CardInstance? target)
     {
         return CreateTargetedEffect(card, controller, target, (instantCard, effectController, chosenTarget) => new FeedingFrenzyInstantEffect(instantCard, effectController, chosenTarget));
     }
-
     private static InstantEffect? CreateAmbushEffect(CardInstance card, PlayerState controller, CardInstance? target)
     {
         return CreateTargetedEffect(card, controller, target, (instantCard, effectController, chosenTarget) => new AmbushInstantEffect(instantCard, effectController, chosenTarget));
     }
-
     private static InstantEffect? CreateShatterArmorEffect(CardInstance card, PlayerState controller, CardInstance? target)
     {
         return CreateTargetedEffect(card, controller, target, (instantCard, effectController, chosenTarget) => new TemporaryStatModifierInstantEffect(instantCard, effectController, chosenTarget, TemporaryStat.Defense, 0, TemporaryStatModifierOperation.Set));
     }
-
     private static InstantEffect? CreateThickSkullEffect(CardInstance card, PlayerState controller, CardInstance? target)
     {
         return CreateTargetedEffect(card, controller, target, (instantCard, effectController, chosenTarget) => new ThickSkullInstantEffect(instantCard, effectController, chosenTarget));
     }
-
     private static InstantEffect? CreateSheddingEffect(CardInstance card, PlayerState controller, CardInstance? target)
     {
         return CreateTargetedEffect(card, controller, target, (instantCard, effectController, chosenTarget) => new SheddingInstantEffect(instantCard, effectController, chosenTarget));
     }
-
     private static InstantEffect? CreateOverpopulationEffect(CardInstance card, PlayerState controller, CardInstance? target)
     {
         if (target != null)
@@ -128,7 +112,6 @@ public static class BuiltInInstantEffectRegistry
         }
         return new OverpopulationInstantEffect(card, controller);
     }
-
     private static InstantEffect? CreateMeteorShowerEffect(CardInstance card, PlayerState controller,  CardInstance? target)
     {
         if (target != null)
@@ -137,17 +120,14 @@ public static class BuiltInInstantEffectRegistry
         }
         return new MeteorShowerInstantEffect(card, controller);
     }
-
     private static InstantEffect? CreateTectonicShiftEffect(CardInstance card, PlayerState controller, CardInstance? target)
     {
         return CreateTargetedEffect(card, controller, target, (instantCard, effectController, chosenTarget) => new TectonicShiftInstantEffect(instantCard, effectController, chosenTarget));
     }
-    
     private static InstantEffect? CreateMetabolicOverdriveEffect(CardInstance card, PlayerState controller, CardInstance? target)
     {
         return CreateTargetedEffect(card, controller, target, (instantCard, effectController, chosenTarget) => new MetabolicOverdriveInstantEffect(instantCard, effectController, chosenTarget));
     }
-
     private static InstantEffect? CreateMarrowExtractionEffect( CardInstance card, PlayerState controller, CardInstance? target, CardInstance? selectedCard)
     {
         if (target == null || selectedCard == null)
@@ -156,7 +136,6 @@ public static class BuiltInInstantEffectRegistry
         }
         return new MarrowExtractionInstantEffect(card, controller, target, selectedCard);
     }
-
     private static InstantEffect? CreateEmergencyCompostingEffect(CardInstance card, PlayerState controller, CardInstance? target, CardInstance? selectedCard)
     {
         if (target != null || selectedCard == null || selectedCard == card)
@@ -165,7 +144,6 @@ public static class BuiltInInstantEffectRegistry
         }
         return new EmergencyCompostingInstantEffect(card, controller, selectedCard);
     }
-
     private static InstantEffect? CreateConsumeTheWeakEffect(CardInstance card, PlayerState controller, CardInstance? target, CardInstance? selectedCard)
     {
         if (target == null || selectedCard == null || target == selectedCard)
@@ -174,7 +152,6 @@ public static class BuiltInInstantEffectRegistry
         }
         return new ConsumeTheWeakInstantEffect(card, controller, target, selectedCard);
     }
-
     private static InstantEffect? CreateScentOnTheWindEffect(CardInstance card, PlayerState controller, CardInstance? target)
     {
         if (target != null)
@@ -191,7 +168,6 @@ public static class BuiltInInstantEffectRegistry
         }
         return new PrimalInstinctInstantEffect(card, controller);
     }
-
     private static InstantEffect? CreateFlashFloodEffect(CardInstance card, PlayerState controller, CardInstance? target, CardInstance? selectedCard, BiomeType? selectedBiome)
     {
         if (target != null || selectedCard != null || selectedBiome == null)
@@ -200,12 +176,10 @@ public static class BuiltInInstantEffectRegistry
         }
         return new FlashFloodInstantEffect(card, controller, selectedBiome.Value);
     }
-
     private static InstantEffect? CreateCatastrophicImpactEffect(CardInstance card, PlayerState controller, CardInstance? target)
     {
         return CreateTargetedEffect(card, controller, target, (instantCard, effectController, chosenTarget) => new CatastrophicImpactInstantEffect(instantCard,effectController, chosenTarget));
     }
-
     private static InstantEffect? CreateDesperateMigrationEffect(CardInstance card, PlayerState controller, CardInstance? target, CardInstance? selectedCard, BiomeType? selectedBiome, IReadOnlyList<DinosaurMigrationChoice>? migrationChoices)
     {
         if (target != null || selectedCard != null || selectedBiome != null || migrationChoices == null)
@@ -215,7 +189,6 @@ public static class BuiltInInstantEffectRegistry
 
         return new DesperateMigrationInstantEffect(card, controller, migrationChoices);
     }
-
     private static InstantEffect? CreateTerritorialDisputeEffect(CardInstance card, PlayerState controller, CardInstance? target, CardInstance? selectedCard)
     {
         if (target == null || selectedCard == null)
@@ -228,7 +201,6 @@ public static class BuiltInInstantEffectRegistry
         }
         return new TerritorialDisputeInstantEffect(card, controller, target, selectedCard);
     }
-
     private static InstantEffect? CreateToxicSporesEffect(CardInstance card, PlayerState controller, CardInstance? target)
     {
         if (target != null)
@@ -237,7 +209,6 @@ public static class BuiltInInstantEffectRegistry
         }
         return new ToxicSporesInstantEffect(card, controller);
     }
-
     private static InstantEffect? CreateEvasiveManeuverEffect(CardInstance card, PlayerState controller, CardInstance? target, CardInstance? selectedCard, BiomeType? selectedBiome)
     {
         if (target == null || selectedCard != null || selectedBiome == null)
@@ -246,7 +217,6 @@ public static class BuiltInInstantEffectRegistry
         }
         return new EvasiveManeuverInstantEffect(card, controller, target, selectedBiome.Value);
     }
-
     private static InstantEffect? CreateApexRoarEffect(CardInstance card, PlayerState controller, CardInstance? target)
     {
         return CreateTargetedEffect(card, controller, target,  (instantCard, effectController, chosenTarget) => new ApexRoarInstantEffect(instantCard, effectController, chosenTarget));

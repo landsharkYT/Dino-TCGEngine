@@ -66,8 +66,7 @@ public sealed class GameEngineCliGapTests
             return "quit";
         });
 
-        string output = GameEngineCliHarness.Capture(input, () =>
-            GameEngineCliHarness.RunMatchWithInput(fixture));
+        string output = GameEngineCliHarness.Capture(input, () => GameEngineCliHarness.RunMatchWithInput(fixture));
 
         Assert.Contains("Unknown response command.", output);
         Assert.Equal(0, effect.Count);
@@ -136,7 +135,7 @@ public sealed class GameEngineCliGapTests
 
         string output = GameEngineCliHarness.RunMatch(fixture, $"attack {declared.GetInstanceID()}", $"block {undeclared.GetInstanceID()} {blocker.GetInstanceID()}", "quit");
 
-        Assert.Contains("That block was rejected.", output);
+        Assert.Contains("That block or optional ability choice was rejected.", output);
         Assert.Empty(fixture.Game.CombatState.Blockers[declared]);
         Assert.Equal(GameInstance.CombatStep.DeclareBlockers, fixture.Game.CombatState.Step);
         Assert.False(blocker.IsTapped());

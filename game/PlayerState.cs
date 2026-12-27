@@ -18,22 +18,18 @@ public class PlayerState
         _health = newHealth;
         return true;
     }
-
     public int GetHealth()
     {
         return _health;
     }
-
     public int GetCurrentBiomass()
     {
         return _currBiomass;
     }
-
     public PlayerState(Deck startingDeck)
     {
         Deck = startingDeck;
     }
-
     public bool DrawCard()
     {
         lock (_stateLock)
@@ -48,7 +44,6 @@ public class PlayerState
             return true;
         }
     }
-
     public bool DrawCards(int numCards)
     {
         for(int i = 0; i < numCards; i++)
@@ -60,7 +55,6 @@ public class PlayerState
         }
         return true;
     }
-
     public bool AddCardToBiomassFromDeck(CardInstance card)
     {
         lock (_stateLock)
@@ -93,7 +87,6 @@ public class PlayerState
             return true;
         }
     }
-
     public bool AddCardToBiomass(CardInstance card)
     {
         if (!CanPlaceBiomass())
@@ -118,16 +111,13 @@ public class PlayerState
         _placedBiomassThisTurn = true;
         return true;
     }
-
     public bool AddBiomass(int amount)
     {
         lock (_stateLock)
         {
             return AddBiomassInternal(amount);
         }
-
     }
-
     private bool AddBiomassInternal(int amount)
     {
         if (amount < 0)
@@ -137,7 +127,6 @@ public class PlayerState
         _currBiomass += amount;
         return true;
     }
-
     public bool SpendBiomass(int amount)
     {
         lock (_stateLock)
@@ -150,12 +139,10 @@ public class PlayerState
             return true;
         }
     }
-
     public bool CanPlaceBiomass()
     {
         return !_placedBiomassThisTurn;
     }
-
     public bool ResetTurnState()
     {
         _placedBiomassThisTurn = false;
@@ -164,7 +151,6 @@ public class PlayerState
         _currBiomass = 0;
         return true;
     }
-
     public bool UntapBiomassCards()
     {
         foreach(CardInstance card in Biomass.GetCards())
@@ -173,7 +159,6 @@ public class PlayerState
         }
         return true;
     }
-
     public bool AddCardToTarpits(CardInstance card)
     {
         if(card == null)
@@ -187,7 +172,6 @@ public class PlayerState
         Tarpits.Push(card);
         return true;
     }
-
     public bool TakeDamage(int amount)
     {
         if(amount < 0)
@@ -197,12 +181,10 @@ public class PlayerState
         _health -= amount;
         return true;
     }
-
     public bool TapBiomassCard(CardInstance card)
     {
         return TapBiomassCard(card, usePhenomenonBiomassBonus: false);
     }
-
     internal bool TapBiomassCard(CardInstance card, bool usePhenomenonBiomassBonus)
     {
         lock (_stateLock)
@@ -244,7 +226,6 @@ public class PlayerState
             return true;
         }
     }
-
     public bool CanPlayFromBiomass(CardInstance card)
     {
         if(card == null)
@@ -255,5 +236,4 @@ public class PlayerState
         // Biomass Row, is face-up and untapped, and was not placed this turn.
         return Biomass.Contains(card) && card.IsInBiomass() && card.HasKeyword(Keywords.DoubleBiomass.Name) && card.IsFaceUp() && !card.IsTapped() && card != _biomassCardPlacedThisTurn;
     }
-
 }

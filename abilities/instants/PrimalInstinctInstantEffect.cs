@@ -48,7 +48,6 @@ public sealed class PrimalInstinctInstantEffect : InstantEffect, ICardChoicePend
         }
         return MoveSelectedCards(game);
     }
-
     public bool SubmitCardChoice(CardInstance? selectedCard)
     {
         if (PendingChoice == null || _lookedAtCards == null)
@@ -79,7 +78,6 @@ public sealed class PrimalInstinctInstantEffect : InstantEffect, ICardChoicePend
         PendingChoice = null;
         return true;
     }
-
     private void LookAtTopCards()
     {
         IReadOnlyList<CardInstance> deckCards = Controller.Deck.GetCards();
@@ -87,7 +85,6 @@ public sealed class PrimalInstinctInstantEffect : InstantEffect, ICardChoicePend
         // Deck stores its top card last, so keep these choices in top-first order.
         _lookedAtCards = deckCards.Skip(firstIndex).Reverse().ToList();
     }
-
     private bool AreLookedAtCardsStillOnTop()
     {
         if (_lookedAtCards == null)
@@ -122,7 +119,6 @@ public sealed class PrimalInstinctInstantEffect : InstantEffect, ICardChoicePend
         }
         return true;
     }
-
     private bool MoveSelectedCards(GameInstance game)
     {
         if (_lookedAtCards == null || _chosenForHand == null || !AreLookedAtCardsStillOnTop())
@@ -157,7 +153,6 @@ public sealed class PrimalInstinctInstantEffect : InstantEffect, ICardChoicePend
         }
         return true;
     }
-
     private CardInstance? GetTarpitsCard(GameInstance game)
     {
         if (_lookedAtCards == null || _lookedAtCards.Count < 3 || !ControlsDinosaur(game))
@@ -166,7 +161,6 @@ public sealed class PrimalInstinctInstantEffect : InstantEffect, ICardChoicePend
         }
         return _lookedAtCards.FirstOrDefault(card => card != _chosenForHand && card != _chosenForBiomass);
     }
-
     private bool ControlsDinosaur(GameInstance game)
     {
         foreach (CardInstance card in game.Board.GetCardsInPlay())
@@ -182,7 +176,6 @@ public sealed class PrimalInstinctInstantEffect : InstantEffect, ICardChoicePend
         }
         return false;
     }
-
     private bool MoveCardToHand(CardInstance card)
     {
         if (!Controller.Deck.Remove(card))
@@ -196,7 +189,6 @@ public sealed class PrimalInstinctInstantEffect : InstantEffect, ICardChoicePend
         }
         return Controller.Hand.Push(card);
     }
-
     private bool MoveCardToTarpits(CardInstance card)
     {
         if (!Controller.Deck.Remove(card))

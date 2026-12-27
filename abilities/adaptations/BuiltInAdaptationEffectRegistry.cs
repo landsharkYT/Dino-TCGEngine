@@ -4,32 +4,12 @@ public static class BuiltInAdaptationEffectRegistry
 {
     private static readonly Dictionary<string, AdaptationPassiveDefinition> PassiveEffects = new(StringComparer.OrdinalIgnoreCase)
         {
-            ["alpha-effect"] = new(
-                StatBonuses: [new(TemporaryStat.Attack, 2)],
-                GrantedTraits: [],
-                GrantedKeywords: [Keywords.Apex]),
-            ["venom-glands-effect"] = new(
-                StatBonuses: [],
-                GrantedTraits: [],
-                GrantedKeywords: [Keywords.Venomous]),
-            ["osteoderm-armor-effect"] = new(
-                StatBonuses: [new(TemporaryStat.Defense, 3)],
-                GrantedTraits: [],
-                GrantedKeywords: [Keywords.ThickHide]),
-            ["feathered-coat-effect"] = new(
-                StatBonuses: [],
-                GrantedTraits: [Traits.Endotherm],
-                GrantedKeywords: []),
-            ["insular-dwarfism-effect"] = new(
-                StatBonuses: [new(TemporaryStat.Size, -2)],
-                GrantedTraits: [],
-                GrantedKeywords: [],
-                GrantsFreeMigrationOncePerTurn: true),
-            ["gigantism-effect"] = new(
-                StatBonuses: [new(TemporaryStat.Size, 2)],
-                GrantedTraits: [],
-                GrantedKeywords: [],
-                MaxHealthBonus: 2),
+            ["alpha-effect"] = new(StatBonuses: [new(TemporaryStat.Attack, 2)], GrantedTraits: [], GrantedKeywords: [Keywords.Apex]),
+            ["venom-glands-effect"] = new(StatBonuses: [], GrantedTraits: [], GrantedKeywords: [Keywords.Venomous]),
+            ["osteoderm-armor-effect"] = new(StatBonuses: [new(TemporaryStat.Defense, 3)], GrantedTraits: [], GrantedKeywords: [Keywords.ThickHide]),
+            ["feathered-coat-effect"] = new(StatBonuses: [], GrantedTraits: [Traits.Endotherm], GrantedKeywords: []),
+            ["insular-dwarfism-effect"] = new(StatBonuses: [new(TemporaryStat.Size, -2)], GrantedTraits: [], GrantedKeywords: [], GrantsFreeMigrationOncePerTurn: true),
+            ["gigantism-effect"] = new(StatBonuses: [new(TemporaryStat.Size, 2)], GrantedTraits: [], GrantedKeywords: [], MaxHealthBonus: 2),
         };
     private static readonly Dictionary<string, Func<CardInstance, CardInstance, PlayerState, PendingEffect>>
     UpkeepEffectFactories = new(StringComparer.OrdinalIgnoreCase)
@@ -46,7 +26,6 @@ public static class BuiltInAdaptationEffectRegistry
         }
         return PassiveEffects.TryGetValue(abilityKey, out definition);
     }
-
     public static bool TryCreateUpkeepEffect(string abilityKey, CardInstance adaptation, CardInstance host, PlayerState controller, out PendingEffect? effect)
     {
         effect = null;

@@ -4,19 +4,16 @@ internal static partial class SmokeTests
     {
         return new DinoCardData(name, TestCardIDs.FromInt(1), 2, health, attack, defense, size, 7, "species-12", (int)TribeType.Tyrannosaurs, traits ?? new List<string>(), keywords ?? new List<KeywordType>());
     }
-
     private static CardInstance Instance(long id = 1, List<string>? traits = null, List<KeywordType>? keywords = null)
     {
         return new CardInstance(Dino(traits: traits, keywords: keywords), id);
     }
-
     private static Deck DeckWithCards(int count, long firstID)
     {
         var Deck = new Deck();
         for (var index = 0; index < count; index++) Deck.Push(Instance(firstID + index));
         return Deck;
     }
-
     private static GameInstance NewStartedGame(out PlayerState activePlayer, out PlayerState otherPlayer)
     {
         var p1 = new PlayerState(DeckWithCards(60, 100)); var p2 = new PlayerState(DeckWithCards(60, 200)); var game = new GameInstance(p1, p2, new CardInstanceIDGenerator());
@@ -25,7 +22,6 @@ internal static partial class SmokeTests
         Check(game.KeepOpeningHand(p2), "Player 2 should keep the opening hand.");
         activePlayer = game.GetActivePlayer()!; otherPlayer = activePlayer == p1 ? p2 : p1; return game;
     }
-
     private static GameInstance CreateCombatGame(out PlayerState attackerPlayer, out PlayerState defenderPlayer, out CardInstance attacker, out CardInstance blocker)
     {
         var game = NewStartedGame(out attackerPlayer, out defenderPlayer);
@@ -36,7 +32,6 @@ internal static partial class SmokeTests
         Check(blocker.UntapCard(), "Combat setup should untap the blocker before the focused combat.");
         AdvanceToCombat(game); EndEmptyCombatTurn(game); AdvanceToMain(game); AdvanceToCombat(game); return game;
     }
-
     private static CombatState CreateDirectCombatState(out BoardState board, out CombatResolver resolver, out PlayerState attackerPlayer, out PlayerState defenderPlayer, out CardInstance attacker, out CardInstance firstBlocker, out CardInstance secondBlocker)
     {
         board = new BoardState();
@@ -56,19 +51,16 @@ internal static partial class SmokeTests
         combatState.BeginDamageStep();
         return combatState;
     }
-
     private static void AdvanceToMain(GameInstance game)
     {
         Check(game.AdvancePhase() && game.AdvancePhase() && game.AdvancePhase(), "Setup should advance to Main.");
         Check(game.GetCurrentPhase == GameInstance.GamePhases.Main, "Setup should reach Main.");
     }
-
     private static void AdvanceToCombat(GameInstance game)
     {
         if (game.GetCurrentPhase == GameInstance.GamePhases.Main) Check(game.AdvancePhase(), "Setup should advance to Combat.");
         Check(game.GetCurrentPhase == GameInstance.GamePhases.Combat, "Setup should reach Combat.");
     }
-
     private static void EndEmptyCombatTurn(GameInstance game)
     {
         Check(game.GetCurrentPhase == GameInstance.GamePhases.Combat, "Empty combat should begin in Combat.");

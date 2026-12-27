@@ -9,7 +9,6 @@ public sealed class TerritorialDisputeInstantEffect : InstantEffect
         FirstDinosaur = firstDinosaur;
         SecondDinosaur = secondDinosaur;
     }
-
     public override bool CanPlay(GameInstance game)
     {
         ArgumentNullException.ThrowIfNull(game);
@@ -19,7 +18,6 @@ public sealed class TerritorialDisputeInstantEffect : InstantEffect
         }
         return AreTargetsLegal(game);
     }
-
     protected override bool ResolveInstant(GameInstance game)
     {
         // The targets may have changed zones or biomes while the Instant was pending.
@@ -50,7 +48,6 @@ public sealed class TerritorialDisputeInstantEffect : InstantEffect
         }
         return true;
     }
-
     private bool AreTargetsLegal(GameInstance game)
     {
         if (FirstDinosaur == SecondDinosaur)
@@ -67,7 +64,6 @@ public sealed class TerritorialDisputeInstantEffect : InstantEffect
         }
         return FirstDinosaur.GetCurrentBiome() == SecondDinosaur.GetCurrentBiome();
     }
-
     private bool IsLegalTarget(GameInstance game, CardInstance dinosaur)
     {
         if (dinosaur.GetCardType() != CardType.Dino)

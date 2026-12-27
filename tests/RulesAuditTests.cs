@@ -2,11 +2,7 @@ using Xunit;
 
 public sealed class RulesAuditTests
 {
-    private static CardInstance Card(long id, params KeywordType[] keywords) => new(
-        new DinoCardData("Audit dinosaur", TestCardIDs.FromInt(1), 2, 5, 3, 2,
-            4, 7, "audit-species", (int)TribeType.Tyrannosaurs,
-            new List<string>(), keywords.ToList()), id);
-
+    private static CardInstance Card(long id, params KeywordType[] keywords) => new(new DinoCardData("Audit dinosaur", TestCardIDs.FromInt(1), 2, 5, 3, 2, 4, 7, "audit-species", (int)TribeType.Tyrannosaurs, new List<string>(), keywords.ToList()), id);
     private static GameInstance Started(out PlayerState active, out PlayerState other)
     {
         Deck MakeDeck(long start)
@@ -23,7 +19,6 @@ public sealed class RulesAuditTests
         other = active == first ? second : first;
         return game;
     }
-
     private static void AdvanceToMain(GameInstance game)
     {
         Assert.True(game.AdvancePhase());
@@ -31,7 +26,6 @@ public sealed class RulesAuditTests
         Assert.True(game.AdvancePhase());
         Assert.Equal(GameInstance.GamePhases.Main, game.GetCurrentPhase);
     }
-
     private static void EndTurn(GameInstance game)
     {
         Assert.True(game.AdvancePhase());
@@ -44,7 +38,6 @@ public sealed class RulesAuditTests
         Assert.Equal(GameInstance.GamePhases.Cleanup, game.GetCurrentPhase);
         Assert.True(game.AdvancePhase());
     }
-
     [Fact]
     public void FirstTurnSkipsDrawAndLaterTurnsDrawExactlyOne()
     {
@@ -65,7 +58,6 @@ public sealed class RulesAuditTests
         Assert.Equal(8, first.Hand.Size());
         Assert.Equal(52, first.Deck.Size());
     }
-
     [Fact]
     public void RequiredDrawFromEmptyDeckEndsGameAndRejectsFurtherCommands()
     {
@@ -81,7 +73,6 @@ public sealed class RulesAuditTests
         Assert.False(game.OpenResponseWindow(winner));
         Assert.False(game.AdvancePhase());
     }
-
     [Theory]
     [InlineData(0, 40)]
     [InlineData(-3, 40)]
@@ -107,7 +98,6 @@ public sealed class RulesAuditTests
             Assert.Equal(GameInstance.GameStatus.won, game.GetResultFor(winner));
         }
     }
-
     [Fact]
     public void EachPlayersBiomassExpiresAtTheirOwnTurnEnd()
     {
@@ -123,7 +113,6 @@ public sealed class RulesAuditTests
         EndTurn(game);
         Assert.Equal(0, opponent.GetCurrentBiomass());
     }
-
     [Fact]
     public void CleanupRequiresDiscardToNineBeforeEndingTurn()
     {
@@ -167,7 +156,6 @@ public sealed class RulesAuditTests
         Assert.Same(opponent, game.GetActivePlayer());
         Assert.Equal(GameInstance.GamePhases.Untap, game.GetCurrentPhase);
     }
-
     [Fact]
     public void PendingTriggerSurvivesSourceLeavingPlay()
     {
@@ -181,7 +169,6 @@ public sealed class RulesAuditTests
         Assert.Equal(1, calls);
         Assert.False(game.HasPendingEffects());
     }
-
     [Fact]
     public void ResolutionAllowsAnotherResponseBeforeOlderEffectResolves()
     {
@@ -200,15 +187,13 @@ public sealed class RulesAuditTests
         Assert.Equal(new[] { 2, 3, 1 }, order);
         Assert.Null(game.GetPriorityPlayer());
     }
-
     private static void PassTwice(GameInstance game)
     {
         Assert.True(game.PassPriority(game.GetPriorityPlayer()!));
         Assert.True(game.PassPriority(game.GetPriorityPlayer()!));
     }
 
-    private sealed class CallbackEffect(CardInstance? source, PlayerState controller,
-        Func<GameInstance, bool> callback) : PendingEffect(source, controller)
+    private sealed class CallbackEffect(CardInstance? source, PlayerState controller, Func<GameInstance, bool> callback) : PendingEffect(source, controller)
     {
         public override bool Resolve(GameInstance game) => callback(game);
     }
@@ -230,7 +215,6 @@ public sealed class RulesAuditTests
             Assert.Single(game.Board.GetCardsInPlay());
         }
     }
-
     [Fact]
     public async Task ConcurrentUnearthedPlayPaysOnceAndPreservesUniqueMembership()
     {
@@ -250,7 +234,6 @@ public sealed class RulesAuditTests
             Assert.Single(game.Board.GetCardsInPlay(), current => current == card);
         }
     }
-
     private static async Task<bool[]> Race(Func<bool> command)
     {
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -262,7 +245,6 @@ public sealed class RulesAuditTests
         gate.SetResult();
         return await Task.WhenAll(tasks).WaitAsync(TimeSpan.FromSeconds(15));
     }
-
     [Fact]
     public async Task ConcurrentPhenomenonReplacementPreservesEveryCardExactlyOnce()
     {
@@ -270,9 +252,7 @@ public sealed class RulesAuditTests
         {
             var game = Started(out var active, out _);
             AdvanceToMain(game);
-            var cards = Enumerable.Range(0, 16).Select(index => new CardInstance(
-                new EffectCardData("Audit phenomenon", TestCardIDs.FromInt(index + 10),
-                    1, 1, CardType.Phenomenon), 1000 + index)).ToArray();
+            var cards = Enumerable.Range(0, 16).Select(index => new CardInstance(new EffectCardData("Audit phenomenon", TestCardIDs.FromInt(index + 10), 1, 1, CardType.Phenomenon), 1000 + index)).ToArray();
             foreach (var card in cards)
             {
                 Assert.True(card.SendToHand());
@@ -298,7 +278,6 @@ public sealed class RulesAuditTests
             Assert.Empty(game.Board.GetCardsInPlay());
         }
     }
-
     [Theory]
     [InlineData("gain")]
     [InlineData("spend")]
@@ -308,13 +287,11 @@ public sealed class RulesAuditTests
         {
             var player = new PlayerState(new Deck());
             if (operation == "spend") Assert.True(player.AddBiomass(16));
-            var results = await Race(() => operation == "gain"
-                ? player.AddBiomass(1) : player.SpendBiomass(1));
+            var results = await Race(() => operation == "gain" ? player.AddBiomass(1) : player.SpendBiomass(1));
             Assert.All(results, Assert.True);
             Assert.Equal(operation == "gain" ? 16 : 0, player.GetCurrentBiomass());
         }
     }
-
     [Fact]
     public void DeckReadResultsRemainStableAfterDeckMutation()
     {
@@ -325,7 +302,6 @@ public sealed class RulesAuditTests
         Assert.Same(card, deck.Pop());
         Assert.Single(snapshot);
     }
-
     [Fact]
     public void BoardReadResultsRemainStableAfterRemoval()
     {
@@ -339,8 +315,6 @@ public sealed class RulesAuditTests
         Assert.Same(card, snapshot[0]);
         Assert.Empty(board.GetCardsInPlay());
     }
-
-
     [Fact]
     public void EffectCreatedDuringResolutionRemainsPendingAndResolvesOnce()
     {
@@ -355,15 +329,13 @@ public sealed class RulesAuditTests
         Assert.Equal(1, childCalls);
         Assert.False(game.HasPendingEffects());
     }
-
     [Fact]
     public async Task ConcurrentInstantPlayPaysOnceAndResolvesOnce()
     {
         for (int iteration = 0; iteration < 25; iteration++)
         {
             var game = Started(out var active, out _);
-            var card = new CardInstance(new EffectCardData("Audit Instant",
-                TestCardIDs.FromInt(2), 2, 1, CardType.Instant), 903);
+            var card = new CardInstance(new EffectCardData("Audit Instant", TestCardIDs.FromInt(2), 2, 1, CardType.Instant), 903);
             Assert.True(card.SendToHand());
             Assert.True(active.Hand.Push(card));
             Assert.True(active.AddBiomass(20));
@@ -378,7 +350,6 @@ public sealed class RulesAuditTests
             Assert.Single(active.Tarpits.GetCards(), current => current == card);
         }
     }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -404,7 +375,6 @@ public sealed class RulesAuditTests
         Assert.Equal(5, blocker.GetCurrentHealth());
         Assert.Equal(stampede ? 37 : 40, defender.GetHealth());
     }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -430,7 +400,6 @@ public sealed class RulesAuditTests
         Assert.True(board.ResolveLethalCard(card));
         Assert.True(card.IsInTarpits());
     }
-
     [Theory]
     [InlineData(false, false, false)]
     [InlineData(false, false, true)]
@@ -440,8 +409,7 @@ public sealed class RulesAuditTests
     [InlineData(true, false, true)]
     [InlineData(true, true, false)]
     [InlineData(true, true, true)]
-    public void DoubleStrikeStampedeAndPunctureComposeAcrossOrderedBlockers(
-        bool doubleStrike, bool stampede, bool puncture)
+    public void DoubleStrikeStampedeAndPunctureComposeAcrossOrderedBlockers(bool doubleStrike, bool stampede, bool puncture)
     {
         var board = new BoardState();
         var attacking = new PlayerState(new Deck());

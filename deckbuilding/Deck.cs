@@ -6,9 +6,7 @@ public class Deck
     {
         _cards.Add(card);
     }
-
     public Deck(){}
-
     public bool Push(CardInstance card)
     {
         if(card == null)
@@ -18,7 +16,6 @@ public class Deck
         _cards.Add(card);
         return true;
     }
-
     public CardInstance Pop()
     {
         if(_cards.Count == 0)
@@ -30,7 +27,6 @@ public class Deck
         _cards.RemoveAt(topIndex);
         return card;
     }
-
     public CardInstance Peek()
     {
         if(_cards.Count == 0)
@@ -39,7 +35,6 @@ public class Deck
         }
         return _cards[_cards.Count - 1];
     }
-
     public int Size()
     {
         return _cards.Count;
@@ -57,7 +52,6 @@ public class Deck
         }
         return true;
     }
-    
     public CardInstance DrawFromBottom()
     {
         if(_cards.Count == 0)
@@ -77,7 +71,6 @@ public class Deck
         _cards.Insert(0, card);
         return true;
     }
-
     public CardInstance DrawFromRandom( Random random)
     {
         if(_cards.Count == 0)
@@ -89,19 +82,15 @@ public class Deck
         _cards.RemoveAt(randomIndex);
         return card;
     }
-
     public void FlipDeck()
     {
         _cards.Reverse();
     }
-
     public CardInstance? SearchCard(Predicate<CardInstance> matches)
     {
         return _cards.Find(matches);
     }
-
-    public CardInstance? SearchAndRemove(
-    Predicate<CardInstance> matches)
+    public CardInstance? SearchAndRemove(Predicate<CardInstance> matches)
     {
     int index = _cards.FindIndex(matches);
 
@@ -114,20 +103,16 @@ public class Deck
     _cards.RemoveAt(index);
     return card;
     }
-
     public bool Remove(CardInstance card)
     {
         return _cards.Remove(card);
     }
-
     public IReadOnlyList<CardInstance> GetCards()
     {
         return _cards.ToList().AsReadOnly();
     }
-
     public bool Contains(CardInstance card)
     {
         return card != null && _cards.Contains(card);
     }
-
 }

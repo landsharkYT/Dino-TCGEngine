@@ -6,7 +6,6 @@ public class CardEffectResolver
         ArgumentNullException.ThrowIfNull(game);
         _game = game;
     }
-
     public bool HealCard(CardInstance target, int amount)
     {
         if(target == null || amount <= 0)
@@ -19,7 +18,6 @@ public class CardEffectResolver
         }
         return target.ModifyCurrentHealth(amount, false);
     }
-
     public bool TapCard(CardInstance target){
         if(target == null)
         {
@@ -31,7 +29,6 @@ public class CardEffectResolver
         }
         return target.TapCard();
     }
-
     public bool AddCounter(CardInstance target, string counterName, int amount)
     {
         if(target == null || string.IsNullOrWhiteSpace(counterName) || amount <= 0)
@@ -44,7 +41,6 @@ public class CardEffectResolver
         }
         return target.AddCounter(counterName, amount);
     }
-
     public bool RemoveCounter(CardInstance target, string counterName, int amount)
     {
         if (target == null || string.IsNullOrWhiteSpace(counterName) || amount <= 0)
@@ -57,7 +53,6 @@ public class CardEffectResolver
         }
         return target.RemoveCounter(counterName, amount);
     }
-
     public bool RepairArmor(CardInstance target, int amount)
     {
         if (target == null || amount <= 0)

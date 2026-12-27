@@ -10,8 +10,7 @@ public sealed class DeckAndMatchCliTests
     {
         using CliFiles files = new CliFiles();
 
-        (int exitCode, string output) = Capture(new NoConsoleInput(), () =>
-            new DeckCli().Run(new[] { "validate", files.Catalog, files.FirstDeck }));
+        (int exitCode, string output) = Capture(new NoConsoleInput(), () => new DeckCli().Run(new[] { "validate", files.Catalog, files.FirstDeck }));
 
         Assert.Equal(0, exitCode);
         Assert.Contains("Deck: First", output);
@@ -25,8 +24,7 @@ public sealed class DeckAndMatchCliTests
         using CliFiles files = new CliFiles();
         string shortDeck = files.WriteDeck("Short", quantity: 3);
 
-        (int exitCode, string output) = Capture(new NoConsoleInput(), () =>
-            new DeckCli().Run(new[] { "validate", files.Catalog, shortDeck }));
+        (int exitCode, string output) = Capture(new NoConsoleInput(), () => new DeckCli().Run(new[] { "validate", files.Catalog, shortDeck }));
 
         Assert.Equal(1, exitCode);
         Assert.Contains("Cards: 45", output);
@@ -177,6 +175,80 @@ public sealed class DeckAndMatchCliTests
         else
         {
             Assert.False(File.Exists(outputPath));
+        }
+    }
+    [Fact]
+    public void DeckSaveDetectsSameCardsDespiteDifferentNameAndOrder()
+    {
+        using CliFiles files = new CliFiles();
+        string libraryPath = Path.Combine(Path.GetTempPath(), $"dino-decks-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(libraryPath);
+        try
+        {
+            (int firstCode, string firstOutput, string firstErrors) = CaptureDeck(new[] { "save", files.Catalog, files.FirstDeck, libraryPath });
+
+            Assert.Equal(0, firstCode);
+            Assert.Empty(firstErrors);
+            using JsonDocument firstResponse = JsonDocument.Parse(firstOutput);
+            Assert.Equal("saved", firstResponse.RootElement.GetProperty("status").GetString());
+            string savedPath = firstResponse.RootElement.GetProperty("filePath").GetString()!;
+            Assert.True(File.Exists(savedPath));
+
+            DeckListFile original = new DeckListFileReader().LoadFromFile(files.FirstDeck);
+            string reorderedDraft = files.WriteText(JsonSerializer.Serialize(original with
+            {
+                Name = "Another Name",
+                Cards = original.Cards.OrderByDescending(card => card.CardGuid).ToList()
+            }));
+            (int secondCode, string secondOutput, string secondErrors) = CaptureDeck(new[] { "save", files.Catalog, reorderedDraft, libraryPath });
+
+            Assert.Equal(1, secondCode);
+            Assert.Empty(secondErrors);
+            using JsonDocument secondResponse = JsonDocument.Parse(secondOutput);
+            Assert.Equal("duplicate", secondResponse.RootElement.GetProperty("status").GetString());
+            Assert.Equal(savedPath, secondResponse.RootElement.GetProperty("duplicatePath").GetString());
+            Assert.Single(Directory.GetFiles(libraryPath, "*.json"));
+
+            (int listCode, string listOutput, string listErrors) = CaptureDeck(new[] { "list", libraryPath });
+
+            Assert.Equal(0, listCode);
+            Assert.Empty(listErrors);
+            using JsonDocument listResponse = JsonDocument.Parse(listOutput);
+            Assert.Single(listResponse.RootElement.GetProperty("decks").EnumerateArray());
+        }
+        finally
+        {
+            Directory.Delete(libraryPath, recursive: true);
+        }
+    }
+    [Fact]
+    public void DeckSaveDistinguishesInvalidDeckFromLoadingError()
+    {
+        using CliFiles files = new CliFiles();
+        string libraryPath = Path.Combine(Path.GetTempPath(), $"dino-decks-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(libraryPath);
+        try
+        {
+            string shortDeck = files.WriteDeck("Short", quantity: 3);
+            (int invalidCode, string invalidOutput, string invalidErrors) = CaptureDeck(new[] { "save", files.Catalog, shortDeck, libraryPath });
+
+            Assert.Equal(1, invalidCode);
+            Assert.Empty(invalidErrors);
+            using JsonDocument invalidResponse = JsonDocument.Parse(invalidOutput);
+            Assert.Equal("invalid", invalidResponse.RootElement.GetProperty("status").GetString());
+            Assert.NotEmpty(invalidResponse.RootElement.GetProperty("errors").EnumerateArray());
+
+            (int errorCode, string errorOutput, string errorMessages) = CaptureDeck(new[] { "save", files.Catalog, files.MissingPath, libraryPath });
+
+            Assert.Equal(2, errorCode);
+            Assert.Empty(errorMessages);
+            using JsonDocument errorResponse = JsonDocument.Parse(errorOutput);
+            Assert.Equal("error", errorResponse.RootElement.GetProperty("status").GetString());
+            Assert.Empty(Directory.GetFiles(libraryPath, "*.json"));
+        }
+        finally
+        {
+            Directory.Delete(libraryPath, recursive: true);
         }
     }
     [Theory]
@@ -462,8 +534,7 @@ public sealed class DeckAndMatchCliTests
         RecordingSource first = new RecordingSource();
         RecordingSource second = new RecordingSource();
 
-        (int exitCode, string output) = await CaptureAsync(new NoConsoleInput(), () =>
-            new MatchCli(first, second).RunAsync(args));
+        (int exitCode, string output) = await CaptureAsync(new NoConsoleInput(), () => new MatchCli(first, second).RunAsync(args));
 
         Assert.Equal(expectedCode, exitCode);
         Assert.Contains(caseName switch
@@ -495,6 +566,91 @@ public sealed class DeckAndMatchCliTests
         Assert.True(result.Outcome is MatchRunOutcome.PlayerOneWon or MatchRunOutcome.PlayerTwoWon or MatchRunOutcome.Draw, result.Detail);
         Assert.True(first.RequestCount > 0);
         Assert.True(second.RequestCount > 0);
+    }
+    [Fact]
+    public async Task HeadlessHostRunsTypedAgentsFromDeckFiles()
+    {
+        using CliFiles files = new CliFiles();
+        int firstRequests = 0;
+        int secondRequests = 0;
+
+        DelegateAgentActionSource first = new DelegateAgentActionSource(observation =>
+        {
+            firstRequests++;
+            if (observation.Decision == AgentDecisionKind.OpeningHand)
+            {
+                return AgentActionSourceResult.FromAction(new AgentAction { Type = AgentActionKind.KeepOpeningHand });
+            }
+            return AgentActionSourceResult.EndOfInput();
+        }, message => { });
+
+        DelegateAgentActionSource second = new DelegateAgentActionSource(observation =>
+        {
+            secondRequests++;
+            if (observation.Decision == AgentDecisionKind.OpeningHand)
+            {
+                return AgentActionSourceResult.FromAction(new AgentAction { Type = AgentActionKind.KeepOpeningHand });
+            }
+            return AgentActionSourceResult.EndOfInput();
+        }, message => { });
+
+        HeadlessMatchHost host = new HeadlessMatchHost(first, second);
+        MatchRunResult? result = null;
+        string output = await GameEngineCliHarness.CaptureAsync(new StringReader(""), async () =>
+        {
+            result = await host.RunFromFilesAsync(files.Catalog, files.FirstDeck, files.SecondDeck);
+        });
+
+        Assert.Empty(output);
+        Assert.NotNull(result);
+        Assert.Equal(MatchRunOutcome.Interrupted, result.Outcome);
+        Assert.True(firstRequests >= 1);
+        Assert.True(secondRequests >= 1);
+    }
+    [Fact]
+    public async Task HeadlessHostCompletesTypedMatchFromDeckFiles()
+    {
+        using CliFiles files = new CliFiles();
+        List<AgentDecisionKind> firstDecisions = new List<AgentDecisionKind>();
+        List<AgentDecisionKind> secondDecisions = new List<AgentDecisionKind>();
+
+        DelegateAgentActionSource CreateSource(AgentPlayerId player, List<AgentDecisionKind> decisions)
+        {
+            return new DelegateAgentActionSource(observation =>
+            {
+                Assert.Equal(player, observation.Viewer);
+                decisions.Add(observation.Decision);
+                Assert.True(decisions.Count < 2000, "The automatic match should finish.");
+
+                AgentAction action = observation.Decision switch
+                {
+                    AgentDecisionKind.OpeningHand => new AgentAction { Type = AgentActionKind.KeepOpeningHand },
+                    AgentDecisionKind.AttackerDeclaration => new AgentAction { Type = AgentActionKind.DeclareAttackers },
+                    AgentDecisionKind.BlockerDeclaration => new AgentAction { Type = AgentActionKind.FinishBlockerDeclaration },
+                    AgentDecisionKind.ResponsePriority => new AgentAction { Type = AgentActionKind.PassPriority },
+                    AgentDecisionKind.TurnAction when observation.CombatStep == GameInstance.CombatStep.Damage => new AgentAction { Type = AgentActionKind.ResolveCombat },
+                    AgentDecisionKind.TurnAction when observation.Phase == GameInstance.GamePhases.Cleanup && observation.You.HandCount > 9 => new AgentAction { Type = AgentActionKind.DiscardCard, CardInstanceId = observation.You.HandCards[0].InstanceId },
+                    AgentDecisionKind.TurnAction => new AgentAction { Type = AgentActionKind.AdvancePhase },
+                    _ => throw new InvalidOperationException($"Unexpected decision: {observation.Decision}.")
+                };
+                return AgentActionSourceResult.FromAction(action);
+            }, _ => { });
+        }
+
+        HeadlessMatchHost host = new HeadlessMatchHost(CreateSource(AgentPlayerId.PlayerOne, firstDecisions), CreateSource(AgentPlayerId.PlayerTwo, secondDecisions));
+        MatchRunResult? result = null;
+        string consoleOutput = await GameEngineCliHarness.CaptureAsync(new NoConsoleInput(), async () =>
+        {
+            result = await host.RunFromFilesAsync(files.Catalog, files.FirstDeck, files.SecondDeck);
+        });
+
+        Assert.Empty(consoleOutput);
+        Assert.NotNull(result);
+        Assert.True(result.Outcome is MatchRunOutcome.PlayerOneWon or MatchRunOutcome.PlayerTwoWon or MatchRunOutcome.Draw, result.Detail);
+        Assert.Equal(AgentDecisionKind.OpeningHand, firstDecisions[0]);
+        Assert.Equal(AgentDecisionKind.OpeningHand, secondDecisions[0]);
+        Assert.Contains(AgentDecisionKind.TurnAction, firstDecisions);
+        Assert.Contains(AgentDecisionKind.TurnAction, secondDecisions);
     }
     [Fact]
     public async Task HeadlessHostRunsMatchFromInMemoryCatalogAndDeckLists()
@@ -564,8 +720,7 @@ public sealed class DeckAndMatchCliTests
         MatchRunResult[] results = await Task.WhenAll(firstHost.RunAsync(catalog, firstDeck, secondDeck), secondHost.RunAsync(catalog, firstDeck, secondDeck))
             .WaitAsync(TimeSpan.FromSeconds(20));
 
-        Assert.All(results, result => Assert.True(result.Outcome is MatchRunOutcome.PlayerOneWon or
-                MatchRunOutcome.PlayerTwoWon or MatchRunOutcome.Draw, result.Detail));
+        Assert.All(results, result => Assert.True(result.Outcome is MatchRunOutcome.PlayerOneWon or MatchRunOutcome.PlayerTwoWon or MatchRunOutcome.Draw, result.Detail));
         Assert.True(firstMatchFirst.RequestCount > 0);
         Assert.True(firstMatchSecond.RequestCount > 0);
         Assert.True(secondMatchFirst.RequestCount > 0);
@@ -787,8 +942,7 @@ public sealed class DeckAndMatchCliTests
                 int handStart = observation.IndexOf("Your hand:", StringComparison.Ordinal);
                 Assert.True(handStart >= 0);
                 string[] handLines = observation[handStart..].Split('\n');
-                string firstCardLine = handLines.First(line => line.TrimStart()
-                    .StartsWith("ID ", StringComparison.Ordinal));
+                string firstCardLine = handLines.First(line => line.TrimStart().StartsWith("ID ", StringComparison.Ordinal));
                 string cardID = firstCardLine.Trim().Split(' ')[1];
                 command = $"discard {cardID}";
             }

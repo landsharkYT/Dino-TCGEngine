@@ -364,14 +364,10 @@ internal sealed class HistoricalSmokeCaseOrderer : ITestCaseOrderer
             ["PhenomenonBiomassReplacementSmoke"] = 347,
         };
 
-    public IEnumerable<TTestCase> OrderTestCases<TTestCase>(
-        IEnumerable<TTestCase> testCases)
+    public IEnumerable<TTestCase> OrderTestCases<TTestCase>(IEnumerable<TTestCase> testCases)
         where TTestCase : ITestCase
     {
-        return testCases.OrderBy(testCase =>
-            Order.TryGetValue(testCase.TestMethod.Method.Name, out var order)
-                ? order
-                : int.MaxValue);
+        return testCases.OrderBy(testCase => Order.TryGetValue(testCase.TestMethod.Method.Name, out var order) ? order : int.MaxValue);
     }
 }
 

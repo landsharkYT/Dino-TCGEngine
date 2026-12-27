@@ -8,4 +8,9 @@ public abstract class PendingEffect
         Controller = controller;
     }
     public abstract bool Resolve(GameInstance game);
+    public virtual string GetDisplaySummary()
+    {
+        // Use only information visible to both players in this summary.
+        return GetType().Name;
+    }
 }

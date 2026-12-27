@@ -29,42 +29,30 @@ public sealed class ConcurrencyApiAuditTests
         {
             ConcurrentCallResult result = await RunConcurrentCalls(call, 100);
             Assert.Empty(result.Exceptions);
-            Assert.Equal(
-                0,
-                result.Successes);
-            Assert.True(
-                fixture.Game.GetCurrentGameStatus == GameInstance.GameStatus.active,
-                $"{name} should not end the game when called with invalid inputs.");
+            Assert.Equal(0, result.Successes);
+            Assert.True(fixture.Game.GetCurrentGameStatus == GameInstance.GameStatus.active, $"{name} should not end the game when called with invalid inputs.");
         }
 
         Assert.NotNull(player);
     }
-
     [Fact(DisplayName = "Concurrent response-window opening has one stable result")]
     public async Task ConcurrentResponseWindowOpeningHasOneStableResult()
     {
         GameFixture fixture = CreateStartedGame();
         PlayerState active = fixture.Game.GetActivePlayer()!;
 
-        ConcurrentCallResult result = await RunConcurrentCalls(
-            () => fixture.Game.OpenResponseWindow(active),
-            100);
+        ConcurrentCallResult result = await RunConcurrentCalls(() => fixture.Game.OpenResponseWindow(active), 100);
 
         Assert.Empty(result.Exceptions);
         Assert.Equal(1, result.Successes);
         Assert.True(fixture.Game.IsResponseWindowOpen());
         Assert.Same(active, fixture.Game.GetPriorityPlayer());
     }
-
-    private static async Task<ConcurrentCallResult> RunConcurrentCalls(
-        Func<bool> call,
-        int count)
+    private static async Task<ConcurrentCallResult> RunConcurrentCalls(Func<bool> call, int count)
     {
         var ready = 0;
-        var allReady = new TaskCompletionSource<bool>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        var release = new TaskCompletionSource<bool>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
+        var allReady = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var tasks = new Task<CallResult>[count];
 
         for (int index = 0; index < count; index++)
@@ -91,14 +79,8 @@ public sealed class ConcurrencyApiAuditTests
         await allReady.Task.WaitAsync(TimeSpan.FromSeconds(10));
         release.SetResult(true);
         CallResult[] results = await Task.WhenAll(tasks).WaitAsync(TimeSpan.FromSeconds(20));
-        return new ConcurrentCallResult(
-            results.Count(result => result.Success),
-            results
-                .Where(result => result.Exception != null)
-                .Select(result => result.Exception!)
-                .ToList());
+        return new ConcurrentCallResult(results.Count(result => result.Success), results.Where(result => result.Exception != null).Select(result => result.Exception!).ToList());
     }
-
     private static GameFixture CreateStartedGame()
     {
         var definitions = new List<DatabaseCardDefinition>();
@@ -137,14 +119,9 @@ public sealed class ConcurrencyApiAuditTests
         return new GameFixture(game, first, second);
     }
 
-    private sealed record GameFixture(
-        GameInstance Game,
-        PlayerState First,
-        PlayerState Second);
+    private sealed record GameFixture(GameInstance Game, PlayerState First, PlayerState Second);
 
     private sealed record CallResult(bool Success, Exception? Exception);
 
-    private sealed record ConcurrentCallResult(
-        int Successes,
-        List<Exception> Exceptions);
+    private sealed record ConcurrentCallResult(int Successes, List<Exception> Exceptions);
 }

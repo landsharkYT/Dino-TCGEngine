@@ -15,7 +15,6 @@ public sealed class MeteorShowerTests
         Assert.Null(scenario.Game.Board.GetController(dinosaur));
         Assert.Contains(dinosaur, scenario.Active.Tarpits.GetCards());
     }
-
     [Fact]
     public void MeteorShowerRemovesDinosaurAboveSizeEight()
     {
@@ -27,7 +26,6 @@ public sealed class MeteorShowerTests
         Assert.Equal(CardZones.Tarpits, dinosaur.GetCurrentZoneName());
         Assert.DoesNotContain(dinosaur, scenario.Game.Board.GetCardsInPlay());
     }
-
     [Fact]
     public void MeteorShowerPreservesDinosaurAtSizeSeven()
     {
@@ -41,7 +39,6 @@ public sealed class MeteorShowerTests
         Assert.Same(scenario.Active, scenario.Game.Board.GetController(dinosaur));
         Assert.DoesNotContain(dinosaur, scenario.Active.Tarpits.GetCards());
     }
-
     [Fact]
     public void MeteorShowerRemovesEligibleDinosaursControlledByEitherPlayer()
     {
@@ -60,28 +57,18 @@ public sealed class MeteorShowerTests
         Assert.DoesNotContain(friendly, scenario.Game.Board.GetCardsInPlay());
         Assert.DoesNotContain(opposing, scenario.Game.Board.GetCardsInPlay());
     }
-
     [Fact]
     public void MeteorShowerIgnoresAdaptationsAndPhenomena()
     {
         Scenario scenario = ReadyScenario();
-        CardInstance smallHost = AddDinosaur(
-            scenario,
-            scenario.Active,
-            186006,
-            7);
+        CardInstance smallHost = AddDinosaur(scenario, scenario.Active, 186006, 7);
         CardInstance adaptation = CreateAdaptation(186007);
         Assert.True(adaptation.SendToHand());
         Assert.True(scenario.Active.Hand.Push(adaptation));
-        Assert.True(scenario.Game.Board.AttachAdaptation(
-            scenario.Active,
-            smallHost,
-            adaptation));
+        Assert.True(scenario.Game.Board.AttachAdaptation(scenario.Active, smallHost, adaptation));
 
         CardInstance phenomenon = CreatePhenomenon(186008);
-        Assert.True(scenario.Game.Board.AddPhenomenonToBoard(
-            scenario.Opponent,
-            phenomenon));
+        Assert.True(scenario.Game.Board.AddPhenomenonToBoard(scenario.Opponent, phenomenon));
 
         PlayAndResolve(scenario);
 
@@ -93,7 +80,6 @@ public sealed class MeteorShowerTests
         Assert.Equal(CardZones.InPlay, phenomenon.GetCurrentZoneName());
         Assert.Same(scenario.Opponent, scenario.Game.Board.GetController(phenomenon));
     }
-
     [Fact]
     public void MeteorShowerWithNoEligibleDinosaursStillResolves()
     {
@@ -106,34 +92,15 @@ public sealed class MeteorShowerTests
         Assert.False(scenario.Game.HasPendingEffects());
         Assert.False(scenario.Game.IsResponseWindowOpen());
     }
-
     [Fact]
     public void MeteorShowerUsesCurrentSizeAtResolution()
     {
         Scenario scenario = ReadyScenario();
-        CardInstance growsToEight = AddDinosaur(
-            scenario,
-            scenario.Active,
-            186009,
-            7);
-        CardInstance shrinksToSeven = AddDinosaur(
-            scenario,
-            scenario.Opponent,
-            186010,
-            8);
+        CardInstance growsToEight = AddDinosaur(scenario, scenario.Active, 186009, 7);
+        CardInstance shrinksToSeven = AddDinosaur(scenario, scenario.Opponent, 186010, 8);
         int currentTurn = scenario.Game.GetTurnCount;
-        Assert.True(growsToEight.AddTemporaryStatModifier(
-            TemporaryStat.Size,
-            1,
-            currentTurn,
-            TemporaryStatModifierDuration.EndOfTurn,
-            currentTurn + 1));
-        Assert.True(shrinksToSeven.AddTemporaryStatModifier(
-            TemporaryStat.Size,
-            -1,
-            currentTurn,
-            TemporaryStatModifierDuration.EndOfTurn,
-            currentTurn + 1));
+        Assert.True(growsToEight.AddTemporaryStatModifier(TemporaryStat.Size, 1, currentTurn, TemporaryStatModifierDuration.EndOfTurn, currentTurn + 1));
+        Assert.True(shrinksToSeven.AddTemporaryStatModifier(TemporaryStat.Size, -1, currentTurn, TemporaryStatModifierDuration.EndOfTurn, currentTurn + 1));
         Assert.Equal(8, growsToEight.GetCurrentSize());
         Assert.Equal(7, shrinksToSeven.GetCurrentSize());
 
@@ -143,7 +110,6 @@ public sealed class MeteorShowerTests
         Assert.Equal(CardZones.InPlay, shrinksToSeven.GetCurrentZoneName());
         Assert.Contains(shrinksToSeven, scenario.Game.Board.GetCardsInPlay());
     }
-
     [Fact]
     public void MeteorShowerBoardCleanupDestroysAttachedAdaptations()
     {
@@ -152,10 +118,7 @@ public sealed class MeteorShowerTests
         CardInstance adaptation = CreateAdaptation(186012);
         Assert.True(adaptation.SendToHand());
         Assert.True(scenario.Active.Hand.Push(adaptation));
-        Assert.True(scenario.Game.Board.AttachAdaptation(
-            scenario.Active,
-            host,
-            adaptation));
+        Assert.True(scenario.Game.Board.AttachAdaptation(scenario.Active, host, adaptation));
 
         PlayAndResolve(scenario);
 
@@ -167,7 +130,6 @@ public sealed class MeteorShowerTests
         Assert.Null(scenario.Game.Board.GetController(adaptation));
         Assert.Empty(host.GetAttachedCards());
     }
-
     [Fact]
     public void MeteorShowerRegistryCreatesUntargetedEffect()
     {
@@ -175,16 +137,11 @@ public sealed class MeteorShowerTests
         PlayerState controller = new PlayerState(new Deck());
         CardInstance instant = CreateMeteorShower(186013);
 
-        Assert.True(factory.TryCreate(
-            instant,
-            controller,
-            null,
-            out InstantEffect? effect));
+        Assert.True(factory.TryCreate(instant, controller, null, out InstantEffect? effect));
         Assert.IsType<MeteorShowerInstantEffect>(effect);
         Assert.Same(instant, effect!.InstantCard);
         Assert.Same(controller, effect.Controller);
     }
-
     [Fact]
     public void MeteorShowerRejectsTargetBeforePaymentOrCardMovement()
     {
@@ -193,10 +150,7 @@ public sealed class MeteorShowerTests
         int biomassBefore = scenario.Active.GetCurrentBiomass();
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
 
-        Assert.False(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
-            target));
+        Assert.False(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, target));
 
         Assert.True(scenario.Active.Hand.Contains(scenario.Instant));
         Assert.Equal(CardZones.Hand, scenario.Instant.GetCurrentZoneName());
@@ -205,7 +159,6 @@ public sealed class MeteorShowerTests
         Assert.False(scenario.Game.HasPendingEffects());
         Assert.True(scenario.Game.IsResponseWindowOpen());
     }
-
     [Fact]
     public void MeteorShowerPaysOnceResolvesOnceAndMovesToTarpits()
     {
@@ -214,9 +167,7 @@ public sealed class MeteorShowerTests
         Assert.Equal(5, scenario.Active.GetCurrentBiomass());
 
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant));
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant));
         Assert.Equal(3, scenario.Active.GetCurrentBiomass());
         Assert.Equal(CardZones.Stack, scenario.Instant.GetCurrentZoneName());
 
@@ -225,23 +176,17 @@ public sealed class MeteorShowerTests
 
         Assert.Equal(3, scenario.Active.GetCurrentBiomass());
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
-        Assert.Equal(
-            1,
-            scenario.Active.Tarpits.GetCards().Count(card => card == scenario.Instant));
+        Assert.Equal(1, scenario.Active.Tarpits.GetCards().Count(card => card == scenario.Instant));
         Assert.Equal(CardZones.Tarpits, eligible.GetCurrentZoneName());
         Assert.False(scenario.Game.HasPendingEffects());
         Assert.False(scenario.Game.IsResponseWindowOpen());
         Assert.False(scenario.Game.PassPriority(scenario.Active));
     }
-
     private static Scenario ReadyScenario(int biomass = 5)
     {
         PlayerState first = new PlayerState(CreateDeck(187000));
         PlayerState second = new PlayerState(CreateDeck(188000));
-        GameInstance game = new GameInstance(
-            first,
-            second,
-            new CardInstanceIDGenerator());
+        GameInstance game = new GameInstance(first, second, new CardInstanceIDGenerator());
         Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());
@@ -256,87 +201,40 @@ public sealed class MeteorShowerTests
 
         return new Scenario(game, active, opponent, instant);
     }
-
     private static void PlayAndResolve(Scenario scenario)
     {
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant));
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant));
         Assert.True(scenario.Game.PassPriority(scenario.Opponent));
         Assert.True(scenario.Game.PassPriority(scenario.Active));
     }
-
-    private static CardInstance AddDinosaur(
-        Scenario scenario,
-        PlayerState controller,
-        long instanceID,
-        int size)
+    private static CardInstance AddDinosaur(Scenario scenario, PlayerState controller, long instanceID, int size)
     {
         CardInstance dinosaur = CreateDinosaur(instanceID, size);
-        Assert.True(scenario.Game.Board.AddCardToBoard(
-            controller,
-            dinosaur,
-            BiomeType.Tundra));
+        Assert.True(scenario.Game.Board.AddCardToBoard(controller, dinosaur, BiomeType.Tundra));
         return dinosaur;
     }
-
     private static CardInstance CreateDinosaur(long instanceID, int size)
     {
-        DinoCardData data = new DinoCardData(
-            "Meteor Shower Test Dinosaur",
-            TestCardIDs.FromInt((int)instanceID),
-            1,
-            5,
-            3,
-            2,
-            size,
-            -1,
-            "meteor-shower-test-dinosaur",
-            (int)TribeType.Tyrannosaurs,
-            new List<string>(),
-            new List<KeywordType>());
+        DinoCardData data = new DinoCardData("Meteor Shower Test Dinosaur", TestCardIDs.FromInt((int)instanceID), 1, 5, 3, 2, size, -1, "meteor-shower-test-dinosaur", (int)TribeType.Tyrannosaurs, new List<string>(), new List<KeywordType>());
         return new CardInstance(data, instanceID);
     }
-
     private static CardInstance CreateMeteorShower(long instanceID)
     {
-        EffectCardData data = new EffectCardData(
-            "Meteor Shower",
-            TestCardIDs.FromInt((int)instanceID),
-            2,
-            -1,
-            CardType.Instant)
+        EffectCardData data = new EffectCardData("Meteor Shower", TestCardIDs.FromInt((int)instanceID), 2, -1, CardType.Instant)
         {
             AbilityKeys = new List<string> { "meteor-shower-effect" }
         };
         return new CardInstance(data, instanceID);
     }
-
     private static CardInstance CreateAdaptation(long instanceID)
     {
-        return new CardInstance(
-            new EffectCardData(
-                "Meteor Shower Test Adaptation",
-                TestCardIDs.FromInt((int)instanceID),
-                1,
-                -1,
-                CardType.Adaptation),
-            instanceID);
+        return new CardInstance(new EffectCardData("Meteor Shower Test Adaptation", TestCardIDs.FromInt((int)instanceID), 1, -1, CardType.Adaptation), instanceID);
     }
-
     private static CardInstance CreatePhenomenon(long instanceID)
     {
-        return new CardInstance(
-            new EffectCardData(
-                "Meteor Shower Test Phenomenon",
-                TestCardIDs.FromInt((int)instanceID),
-                1,
-                -1,
-                CardType.Phenomenon),
-            instanceID);
+        return new CardInstance(new EffectCardData("Meteor Shower Test Phenomenon", TestCardIDs.FromInt((int)instanceID), 1, -1, CardType.Phenomenon), instanceID);
     }
-
     private static Deck CreateDeck(int firstInstanceID)
     {
         Deck deck = new Deck();
@@ -347,9 +245,5 @@ public sealed class MeteorShowerTests
         return deck;
     }
 
-    private sealed record Scenario(
-        GameInstance Game,
-        PlayerState Active,
-        PlayerState Opponent,
-        CardInstance Instant);
+    private sealed record Scenario(GameInstance Game, PlayerState Active, PlayerState Opponent, CardInstance Instant);
 }

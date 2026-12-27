@@ -28,26 +28,17 @@ public sealed class ConcurrencyStressTests
                 {
                     try
                     {
-                        GameSnapshot snapshot = BuildAndStartGame(
-                            catalog,
-                            deckList,
-                            currentWave,
-                            gameIndex);
+                        GameSnapshot snapshot = BuildAndStartGame(catalog, deckList, currentWave, gameIndex);
                         snapshots.Add(snapshot);
                     }
                     catch (Exception exception)
                     {
-                        failures.Add(
-                            $"wave={currentWave}, game={gameIndex}: " +
-                            $"{exception.GetType().Name}: {exception.Message}");
+                        failures.Add($"wave={currentWave}, game={gameIndex}: " + $"{exception.GetType().Name}: {exception.Message}");
                     }
                 });
         }
 
-        Assert.True(
-            failures.IsEmpty,
-            "Independent-game stress failures:\n" +
-            string.Join("\n", failures.Take(20)));
+        Assert.True(failures.IsEmpty, "Independent-game stress failures:\n" + string.Join("\n", failures.Take(20)));
         Assert.Equal(WaveCount * GamesPerWave, snapshots.Count);
 
         var allCardReferences = new HashSet<CardInstance>();
@@ -59,13 +50,10 @@ public sealed class ConcurrencyStressTests
 
             foreach (CardInstance card in snapshot.Cards)
             {
-                Assert.True(
-                    allCardReferences.Add(card),
-                    "A physical CardInstance was shared by two independent games.");
+                Assert.True(allCardReferences.Add(card), "A physical CardInstance was shared by two independent games.");
             }
         }
     }
-
     [Fact(DisplayName = "Shared CardCatalog supports concurrent deck builds")]
     public void SharedCardCatalogSupportsConcurrentDeckBuilds()
     {
@@ -85,10 +73,7 @@ public sealed class ConcurrencyStressTests
             {
                 try
                 {
-                    DeckBuildResult result = DeckBuilder.Build(
-                        deckList,
-                        catalog,
-                        new CardInstanceIDGenerator());
+                    DeckBuildResult result = DeckBuilder.Build(deckList, catalog, new CardInstanceIDGenerator());
 
                     if (!result.IsSuccess || result.Deck == null)
                     {
@@ -100,8 +85,7 @@ public sealed class ConcurrencyStressTests
                     var instanceIDs = cards.Select(card => card.GetInstanceID()).ToList();
                     if (cards.Count != 60 || instanceIDs.Distinct().Count() != 60)
                     {
-                        failures.Add(
-                            $"build={buildIndex}: expected 60 cards with unique local IDs");
+                        failures.Add($"build={buildIndex}: expected 60 cards with unique local IDs");
                         return;
                     }
 
@@ -115,20 +99,14 @@ public sealed class ConcurrencyStressTests
                 }
                 catch (Exception exception)
                 {
-                    failures.Add(
-                        $"build={buildIndex}: " +
-                        $"{exception.GetType().Name}: {exception.Message}");
+                    failures.Add($"build={buildIndex}: " + $"{exception.GetType().Name}: {exception.Message}");
                 }
             });
 
-        Assert.True(
-            failures.IsEmpty,
-            "Concurrent catalog-build failures:\n" +
-            string.Join("\n", failures.Take(20)));
+        Assert.True(failures.IsEmpty, "Concurrent catalog-build failures:\n" + string.Join("\n", failures.Take(20)));
         Assert.Equal(WaveCount * GamesPerWave, deckSizes.Count);
         Assert.All(deckSizes, size => Assert.Equal(60, size));
     }
-
     [Fact(DisplayName = "Independent game deck mutations remain isolated")]
     public void IndependentGameDeckMutationsRemainIsolated()
     {
@@ -147,11 +125,7 @@ public sealed class ConcurrencyStressTests
             {
                 try
                 {
-                    GameSnapshot snapshot = BuildAndStartGame(
-                        catalog,
-                        deckList,
-                        gameIndex / GamesPerWave,
-                        gameIndex % GamesPerWave);
+                    GameSnapshot snapshot = BuildAndStartGame(catalog, deckList, gameIndex / GamesPerWave, gameIndex % GamesPerWave);
 
                     if (!snapshot.PlayerOne.DrawCard() || !snapshot.PlayerTwo.DrawCard())
                     {
@@ -169,32 +143,19 @@ public sealed class ConcurrencyStressTests
                 }
                 catch (Exception exception)
                 {
-                    failures.Add(
-                        $"game={gameIndex}: " +
-                        $"{exception.GetType().Name}: {exception.Message}");
+                    failures.Add($"game={gameIndex}: " + $"{exception.GetType().Name}: {exception.Message}");
                 }
             });
 
-        Assert.True(
-            failures.IsEmpty,
-            "Independent mutation failures:\n" +
-            string.Join("\n", failures.Take(20)));
+        Assert.True(failures.IsEmpty, "Independent mutation failures:\n" + string.Join("\n", failures.Take(20)));
     }
-
     [Fact(DisplayName = "Concurrent phase commands are serialized")]
     public async Task ConcurrentPhaseCommandsAreSerialized()
     {
-        GameSnapshot snapshot = BuildAndStartGame(
-            CreateCatalog(),
-            CreateDeckList(),
-            0,
-            0);
-        var firstReady = new TaskCompletionSource<bool>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        var secondReady = new TaskCompletionSource<bool>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        var release = new TaskCompletionSource<bool>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
+        GameSnapshot snapshot = BuildAndStartGame(CreateCatalog(), CreateDeckList(), 0, 0);
+        var firstReady = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var secondReady = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         Task<bool> first = Task.Run(async () =>
         {
@@ -218,21 +179,13 @@ public sealed class ConcurrencyStressTests
         Assert.Equal(2, accepted);
         Assert.Equal(GameInstance.GamePhases.Draw, snapshot.Game.GetCurrentPhase);
     }
-
     [Fact(DisplayName = "Concurrent StartGame calls have one accepted transition")]
     public async Task ConcurrentStartGameCallsHaveOneAcceptedTransition()
     {
-        GameSnapshot snapshot = BuildGame(
-            CreateCatalog(),
-            CreateDeckList(),
-            0,
-            0);
-        var firstReady = new TaskCompletionSource<bool>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        var secondReady = new TaskCompletionSource<bool>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        var release = new TaskCompletionSource<bool>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
+        GameSnapshot snapshot = BuildGame(CreateCatalog(), CreateDeckList(), 0, 0);
+        var firstReady = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var secondReady = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         Task<bool> first = Task.Run(async () =>
         {
@@ -261,18 +214,12 @@ public sealed class ConcurrencyStressTests
         Assert.Equal(7, snapshot.PlayerOne.Hand.Size());
         Assert.Equal(7, snapshot.PlayerTwo.Hand.Size());
     }
-
-    private static GameSnapshot BuildAndStartGame(
-        CardCatalog catalog,
-        DeckList deckList,
-        int wave,
-        int gameIndex)
+    private static GameSnapshot BuildAndStartGame(CardCatalog catalog, DeckList deckList, int wave, int gameIndex)
     {
         GameSnapshot snapshot = BuildGame(catalog, deckList, wave, gameIndex);
         if (!GameTestSetup.StartAndKeepOpeningHands(snapshot.Game, snapshot.PlayerOne, snapshot.PlayerTwo))
         {
-            throw new InvalidOperationException(
-                $"wave={wave}, game={gameIndex}: game start failed");
+            throw new InvalidOperationException($"wave={wave}, game={gameIndex}: game start failed");
         }
 
         return snapshot with
@@ -283,12 +230,7 @@ public sealed class ConcurrencyStressTests
                 .ToHashSet()
         };
     }
-
-    private static GameSnapshot BuildGame(
-        CardCatalog catalog,
-        DeckList deckList,
-        int wave,
-        int gameIndex)
+    private static GameSnapshot BuildGame(CardCatalog catalog, DeckList deckList, int wave, int gameIndex)
     {
         var generator = new CardInstanceIDGenerator();
         DeckBuildResult firstBuild = DeckBuilder.Build(deckList, catalog, generator);
@@ -297,8 +239,7 @@ public sealed class ConcurrencyStressTests
         if (!firstBuild.IsSuccess || firstBuild.Deck == null ||
             !secondBuild.IsSuccess || secondBuild.Deck == null)
         {
-            throw new InvalidOperationException(
-                $"wave={wave}, game={gameIndex}: deck construction failed");
+            throw new InvalidOperationException($"wave={wave}, game={gameIndex}: deck construction failed");
         }
 
         var playerOne = new PlayerState(firstBuild.Deck);
@@ -307,17 +248,9 @@ public sealed class ConcurrencyStressTests
 
         List<CardInstance> cards = CollectCards(playerOne, playerTwo);
 
-        return new GameSnapshot(
-            game,
-            playerOne,
-            playerTwo,
-            cards,
-            cards.Select(card => card.GetInstanceID()).ToHashSet());
+        return new GameSnapshot(game, playerOne, playerTwo, cards, cards.Select(card => card.GetInstanceID()).ToHashSet());
     }
-
-    private static List<CardInstance> CollectCards(
-        PlayerState playerOne,
-        PlayerState playerTwo)
+    private static List<CardInstance> CollectCards(PlayerState playerOne, PlayerState playerTwo)
     {
         var cards = new List<CardInstance>();
         cards.AddRange(playerOne.Deck.GetCards());
@@ -326,7 +259,6 @@ public sealed class ConcurrencyStressTests
         cards.AddRange(playerTwo.Hand.GetCards());
         return cards;
     }
-
     private static CardCatalog CreateCatalog()
     {
         var definitions = new List<DatabaseCardDefinition>();
@@ -350,7 +282,6 @@ public sealed class ConcurrencyStressTests
 
         return new CardCatalog(definitions);
     }
-
     private static DeckList CreateDeckList()
     {
         var deckList = new DeckList();
@@ -362,10 +293,5 @@ public sealed class ConcurrencyStressTests
         return deckList;
     }
 
-    private sealed record GameSnapshot(
-        GameInstance Game,
-        PlayerState PlayerOne,
-        PlayerState PlayerTwo,
-        List<CardInstance> Cards,
-        HashSet<long> InstanceIDs);
+    private sealed record GameSnapshot(GameInstance Game, PlayerState PlayerOne, PlayerState PlayerTwo, List<CardInstance> Cards, HashSet<long> InstanceIDs);
 }

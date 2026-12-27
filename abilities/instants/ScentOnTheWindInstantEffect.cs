@@ -7,7 +7,6 @@ public sealed class ScentOnTheWindInstantEffect : InstantEffect, ICardChoicePend
     public PendingCardChoice? PendingChoice { get; private set; }
 
     public ScentOnTheWindInstantEffect(CardInstance instantCard, PlayerState controller) : base(instantCard, controller){}
-
     protected override bool ResolveInstant(GameInstance game)
     {
         if (_lookedAtCards == null)
@@ -31,7 +30,6 @@ public sealed class ScentOnTheWindInstantEffect : InstantEffect, ICardChoicePend
         }
         return MoveLookedAtCards();
     }
-
     public bool SubmitCardChoice(CardInstance? selectedCard)
     {
         if (PendingChoice == null || _lookedAtCards == null)
@@ -56,12 +54,10 @@ public sealed class ScentOnTheWindInstantEffect : InstantEffect, ICardChoicePend
         PendingChoice = null;
         return true;
     }
-
     private bool IsCarnivore(CardInstance card)
     {
         return card.GetCurrentTraits().Any(trait => trait.Equals(Traits.Carnivore, StringComparison.OrdinalIgnoreCase));
     }
-
     private bool AreLookedAtCardsStillOnTop()
     {
         if (_lookedAtCards == null)
@@ -83,7 +79,6 @@ public sealed class ScentOnTheWindInstantEffect : InstantEffect, ICardChoicePend
         }
         return true;
     }
-
     private bool MoveLookedAtCards()
     {
         if (_lookedAtCards == null || !AreLookedAtCardsStillOnTop())
