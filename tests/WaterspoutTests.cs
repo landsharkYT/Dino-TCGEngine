@@ -180,6 +180,7 @@ public sealed class WaterspoutTests
         Assert.Equal(3, active.GetCurrentBiomass());
         Assert.True(game.MigrateCard(active, aquatic, BiomeType.Scorched_Earth));
         Assert.Equal(2, active.GetCurrentBiomass());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.False(game.MigrateCard(active, aquatic, BiomeType.Plains));
         Assert.Equal(BiomeType.Scorched_Earth, aquatic.GetCurrentBiome());
         Assert.Equal(2, active.GetCurrentBiomass());
@@ -230,6 +231,8 @@ public sealed class WaterspoutTests
         Assert.False(game.Board.MigrateCardByEffect(effectTarget, BiomeType.Scorched_Earth));
         Assert.Equal(BiomeType.Tundra, effectTarget.GetCurrentBiome());
         Assert.True(game.UseRunner(active, runner, BiomeType.Wetlands));
+        BeachedTestFixtures.ResolveTopEffect(game);
+        Assert.Equal(BiomeType.Wetlands, runner.GetCurrentBiome());
         Assert.True(game.Board.MigrateCardByEffect(effectTarget, BiomeType.Wetlands));
     }
     [Theory]
@@ -402,6 +405,7 @@ public sealed class WaterspoutTests
         PutInHand(player, phenomenon);
         Assert.True(player.AddBiomass(1));
         Assert.True(game.PlayCard(player, phenomenon, BiomeType.None));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.Same(phenomenon, game.Board.CurrentPhenomenon);
         return phenomenon;
     }

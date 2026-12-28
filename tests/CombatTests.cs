@@ -50,6 +50,7 @@ internal static partial class SmokeTests
         Check(coldAttacker.AddTrait(Traits.Ectotherm) && !coldGame.DeclareAttackers(coldPlayer, new List<CardInstance> { coldAttacker }), "Ectotherm should not attack from a cold biome.");
         var hasteGame = NewStartedGame(out var hastePlayer, out _); AdvanceToMain(hasteGame); var haste = hastePlayer.Hand.Peek();
         Check(haste.AddKeyword("haste", 1) && hastePlayer.AddBiomass(10) && hasteGame.PlayCard(hastePlayer, haste, BiomeType.Tundra), "Haste should enter play.");
+        GameTestSetup.CloseEmptyResponseWindow(hasteGame);
         Check(!haste.IsTapped() && AdvanceToCombatAndDeclare(hasteGame, hastePlayer, haste), "Haste should attack on entry turn.");
     }
     private static void CombatEctothermHotSmoke()
@@ -188,6 +189,7 @@ internal static partial class SmokeTests
         Check(attacker.AddKeyword("fearsome", 1), "Fearsome attacker should gain Fearsome.");
         EndEmptyCombatTurn(game); AdvanceToMain(game); var secondBlocker = defenderPlayer.Hand.Peek();
         Check(defenderPlayer.AddBiomass(10) && game.PlayCard(defenderPlayer, secondBlocker, BiomeType.Tundra), "Second blocker should enter play.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Check(secondBlocker.UntapCard(), "The second blocker should be untapped before the focused combat.");
         AdvanceToCombat(game); EndEmptyCombatTurn(game); AdvanceToMain(game); AdvanceToCombat(game);
         Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }), "Fearsome attacker should be declared.");
@@ -204,6 +206,7 @@ internal static partial class SmokeTests
         var zeroDefenseBlocker = defenderPlayer.Hand.Peek();
         Check(zeroDefenseBlocker.ModifyCurrentDefense(-2, false), "The second blocker should start at zero DEF.");
         Check(defenderPlayer.AddBiomass(10) && game.PlayCard(defenderPlayer, zeroDefenseBlocker, BiomeType.Tundra), "The zero-DEF blocker should enter play.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Check(zeroDefenseBlocker.UntapCard(), "The zero-DEF blocker should be untapped before the focused combat.");
         AdvanceToCombat(game);
         EndEmptyCombatTurn(game);
@@ -511,6 +514,7 @@ internal static partial class SmokeTests
         AdvanceToMain(game);
         var secondBlocker = defenderPlayer.Hand.Peek();
         Check(defenderPlayer.AddBiomass(10) && game.PlayCard(defenderPlayer, secondBlocker, BiomeType.Tundra), "The second blocker should enter play.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Check(secondBlocker.UntapCard() && secondBlocker.ModifyCurrentAttack(-3), "The second blocker should be untapped and deal no combat damage.");
         AdvanceToCombat(game);
         EndEmptyCombatTurn(game);
@@ -732,6 +736,7 @@ internal static partial class SmokeTests
         AdvanceToMain(game);
         var secondBlocker = defenderPlayer.Hand.Peek();
         Check(defenderPlayer.AddBiomass(10) && game.PlayCard(defenderPlayer, secondBlocker, BiomeType.Tundra), "The second blocker should enter play.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Check(secondBlocker.UntapCard(), "The second blocker should be untapped before the focused combat.");
         AdvanceToCombat(game);
         EndEmptyCombatTurn(game);
@@ -754,6 +759,7 @@ internal static partial class SmokeTests
         Check(game.GetCurrentPhase == GameInstance.GamePhases.Combat && !attacker.IsTapped(), "A next-turn attacker should be untapped in Combat.");
         var entryGame = NewStartedGame(out var entryPlayer, out _); AdvanceToMain(entryGame); var entry = entryPlayer.Hand.Peek();
         Check(entryPlayer.AddBiomass(10) && entryGame.PlayCard(entryPlayer, entry, BiomeType.Tundra) && entry.IsTapped(), "Non-Haste cards should enter tapped.");
+        GameTestSetup.CloseEmptyResponseWindow(entryGame);
         AdvanceToCombat(entryGame);
         Check(!entryGame.DeclareAttackers(entryPlayer, new List<CardInstance> { entry }), "Non-Haste cards should not attack on entry turn.");
     }

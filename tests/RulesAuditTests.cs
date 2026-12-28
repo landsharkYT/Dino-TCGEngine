@@ -214,6 +214,7 @@ public sealed class RulesAuditTests
             var card = active.Hand.Peek();
             Assert.True(active.AddBiomass(10));
             Assert.True(game.PlayCard(active, card, BiomeType.Plains));
+            GameTestSetup.CloseEmptyResponseWindow(game);
             bool[] results = await Race(() => game.MigrateCard(active, card, BiomeType.Wetlands));
             Assert.Equal(1, results.Count(result => result));
             Assert.Equal(7, active.GetCurrentBiomass());
@@ -265,14 +266,21 @@ public sealed class RulesAuditTests
                 Assert.True(active.Hand.Push(card));
             }
             Assert.True(active.AddBiomass(16));
-            var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var tasks = cards.Select(card => Task.Run(async () =>
+            for (int remaining = cards.Length; remaining > 0; remaining--)
             {
-                await gate.Task;
-                return game.PlayCard(active, card, BiomeType.None);
-            })).ToArray();
-            gate.SetResult();
-            Assert.All(await Task.WhenAll(tasks).WaitAsync(TimeSpan.FromSeconds(15)), Assert.True);
+                var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                var tasks = cards.Where(active.Hand.Contains).Select(card => Task.Run(async () =>
+                {
+                    await gate.Task;
+                    return game.PlayCard(active, card, BiomeType.None);
+                })).ToArray();
+                gate.SetResult();
+                bool[] results = await Task.WhenAll(tasks).WaitAsync(TimeSpan.FromSeconds(15));
+                Assert.Equal(remaining, results.Length);
+                Assert.Single(results, succeeded => succeeded);
+                Assert.Equal(remaining - 1, active.GetCurrentBiomass());
+                GameTestSetup.CloseEmptyResponseWindow(game);
+            }
             Assert.Equal(0, active.GetCurrentBiomass());
             Assert.Equal(15, active.Tarpits.Size());
             Assert.Single(cards, card => card.IsInPlay());
@@ -369,6 +377,7 @@ public sealed class RulesAuditTests
         Assert.True(active.Hand.Push(attacker));
         Assert.True(active.AddBiomass(10));
         Assert.True(game.PlayCard(active, attacker, BiomeType.Plains));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.Board.AddCardToBoard(defender, blocker, BiomeType.Plains));
         Assert.True(blocker.UntapCard());
         Assert.True(GameTestSetup.AdvanceToCombat(game));

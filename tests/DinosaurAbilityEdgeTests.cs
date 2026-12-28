@@ -163,6 +163,7 @@ public sealed class DinosaurAbilityEdgeTests
         Assert.True(game.MigrateCard(active, pelagornis, BiomeType.Wetlands));
         Assert.Equal(1, active.GetCurrentBiomass());
         Assert.Equal(4, pelagornis.GetCurrentAttack());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.False(game.MigrateCard(active, pelagornis, BiomeType.Tundra));
         Assert.Equal(1, active.GetCurrentBiomass());
         Assert.Equal(BiomeType.Wetlands, pelagornis.GetCurrentBiome());
@@ -179,8 +180,11 @@ public sealed class DinosaurAbilityEdgeTests
 
         Assert.True(game.CardEffects.MigrateCard(effectMover, BiomeType.Wetlands));
         Assert.True(game.UseRunner(active, runner, BiomeType.Wetlands));
+        BeachedTestFixtures.ResolveTopEffect(game);
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.Equal(2, active.GetCurrentBiomass());
         Assert.True(game.MigrateCard(active, effectMover, BiomeType.Plains));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.MigrateCard(active, runner, BiomeType.Plains));
         Assert.Equal(0, active.GetCurrentBiomass());
         Assert.Equal(5, effectMover.GetCurrentAttack());

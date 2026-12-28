@@ -11,7 +11,7 @@ public class CardActionResolver
         _game = game;
         _dinosaurPlayCostCalculator = new DinosaurPlayCostCalculator(game.Board);
     }
-    public void ResolveCardEntryEffects(PlayerState player, CardInstance card, CardInstance? target, int currentTurn)
+    public void ResolveCardEntryEffects(PlayerState player, CardInstance card, CardInstance? target)
     {
         if(player == null || card == null)
         {
@@ -71,7 +71,7 @@ public class CardActionResolver
             player.Hand.Push(card);
             return false;
         }
-        ResolveCardEntryEffects(player, card, target, _game.GetTurnCount);
+        ResolveCardEntryEffects(player, card, target);
         return true;
     }
     public bool PlayBiomassCard(PlayerState player, CardInstance card, BiomeType biome, CardInstance? target = null)
@@ -130,7 +130,7 @@ public class CardActionResolver
             player.Biomass.Push(card);
             return false;
         }
-        ResolveCardEntryEffects(player, card, target,  _game.GetTurnCount);
+        ResolveCardEntryEffects(player, card, target);
         return true;
     }
     public bool PlayUnearthed(PlayerState player, CardInstance card, BiomeType biome, CardInstance? target = null)
@@ -196,7 +196,7 @@ public class CardActionResolver
         {
             return false;
         }
-        ResolveCardEntryEffects(player, removedCard, target, _game.GetTurnCount);
+        ResolveCardEntryEffects(player, removedCard, target);
         _game.CheckWinCondition();
         return true;
     }

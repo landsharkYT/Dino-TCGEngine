@@ -1,3 +1,5 @@
+using Xunit;
+
 internal static partial class SmokeTests
 {
     private static GameInstance CreateRepairGame(out PlayerState player, out CardInstance source, out CardInstance target)
@@ -6,8 +8,10 @@ internal static partial class SmokeTests
         AdvanceToMain(game);
         source = player.Hand.Peek();
         Check(player.AddBiomass(10) && game.PlayCard(player, source, BiomeType.Tundra), "The Repair source should enter play.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
         target = player.Hand.Peek();
         Check(player.AddBiomass(10) && game.PlayCard(player, target, BiomeType.Tundra), "The Repair target should enter play.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
         return game;
     }
     private static void RepairRestoresArmorSmoke()
@@ -58,8 +62,16 @@ internal static partial class SmokeTests
     {
         var game = CreateRepairGame(out var player, out var source, out var target);
         Check(source.AddKeyword(Keywords.Repair.Name, 1) && target.ApplyArmorDamage(1), "The source should have Repair 1 and the friendly target should have armor damage.");
-        Check(game.UseRepair(player, source, target), "Repair should affect a friendly dinosaur in the same biome during Main.");
+        int biomassBefore = player.GetCurrentBiomass();
+        bool sourceWasTapped = source.IsTapped();
+        var opponent = game.GetNonActivePlayer()!;
+        Check(game.UseRepair(player, source, target), "Repair should queue for a friendly dinosaur in the same biome during Main.");
+        Check(game.HasPendingEffects() && game.GetPriorityPlayer() == opponent && target.GetCurrentDefense() == 1, "Repair should give the opponent priority while the target's armor is still damaged.");
+        Check(player.GetCurrentBiomass() == biomassBefore && source.IsTapped() == sourceWasTapped, "Announcing Repair should preserve Biomass and the source's tap state.");
+        Check(game.PassPriority(opponent) && target.GetCurrentDefense() == 1, "Repair should wait after the opponent passes.");
+        Check(game.PassPriority(player), "The second pass should resolve Repair.");
         Check(target.GetCurrentDefense() == 2, "Repair should restore the friendly target's armor DEF.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
     }
     private static void RepairOpposingSameBiomeSmoke()
     {
@@ -91,11 +103,13 @@ internal static partial class SmokeTests
         AdvanceToMain(game);
         var opposingSource = secondPlayer.Hand.Peek();
         Check(opposingSource.AddKeyword(Keywords.Repair.Name, 1) && secondPlayer.AddBiomass(10) && game.PlayCard(secondPlayer, opposingSource, BiomeType.Tundra), "The opposing Repair source should enter play.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
         AdvanceToCombat(game);
         EndEmptyCombatTurn(game);
         AdvanceToMain(game);
         var friendlyTarget = firstPlayer.Hand.Peek();
         Check(firstPlayer.AddBiomass(10) && game.PlayCard(firstPlayer, friendlyTarget, BiomeType.Tundra) && friendlyTarget.ApplyArmorDamage(1), "The friendly target should enter play with armor damage.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Check(!game.UseRepair(firstPlayer, opposingSource, friendlyTarget), "Repair should reject a source controlled by the opponent.");
         Check(friendlyTarget.GetCurrentDefense() == 1, "An opponent-source rejection should not change the target.");
     }
@@ -113,6 +127,48 @@ internal static partial class SmokeTests
         var game = CreateRepairGame(out var player, out var source, out var target);
         Check(source.AddKeyword(Keywords.Repair.Name, 2) && target.ApplyArmorDamage(2), "The source should have Repair 2 and the target should have two armor damage.");
         Check(game.UseRepair(player, source, target), "Repair 2 should be usable in Main.");
+        Check(target.GetCurrentDefense() == 0, "Repair 2 should leave armor damage in place until it resolves.");
+        BeachedTestFixtures.ResolveTopEffect(game);
         Check(target.GetCurrentDefense() == 2 && target.GetCurrentHealth() == 5, "Repair 2 should remove up to two armor damage without restoring HP.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
+    }
+}
+
+public sealed class RepairActivatedEffectTests
+{
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RepairResolvesWithoutChangingAnIllegalTarget(bool targetLeavesPlay)
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame();
+        GameInstance game = fixture.Game;
+        CardInstance source = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Tundra, keywords: new[] { Keywords.Repair });
+        CardInstance target = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Tundra);
+        Assert.True(target.ApplyArmorDamage(1));
+        Assert.True(game.UseRepair(fixture.Active, source, target));
+        PendingEffectView pending = Assert.Single(game.GetPendingEffectViews());
+        Assert.Equal(source.GetInstanceID(), pending.SourceInstanceId);
+        Assert.Equal(target.GetInstanceID(), pending.TargetInstanceId);
+        Assert.Equal("Repair 1: restore the target's armor.", pending.Summary);
+
+        if (targetLeavesPlay)
+        {
+            Assert.True(game.Board.SendCardToTarpits(target));
+        }
+        else
+        {
+            Assert.True(game.Board.MigrateCardByEffect(target, BiomeType.Wetlands));
+        }
+        int defenseBeforeResolution = target.GetCurrentDefense();
+        string zoneBeforeResolution = target.GetCurrentZoneName();
+        BiomeType biomeBeforeResolution = target.GetCurrentBiome();
+        Assert.True(game.PassPriority(fixture.Opponent));
+        Assert.True(game.PassPriority(fixture.Active));
+        Assert.Equal(defenseBeforeResolution, target.GetCurrentDefense());
+        Assert.Equal(zoneBeforeResolution, target.GetCurrentZoneName());
+        Assert.Equal(biomeBeforeResolution, target.GetCurrentBiome());
+        GameTestSetup.CloseEmptyResponseWindow(game);
+        Assert.Equal(GameInstance.GamePhases.Main, game.GetCurrentPhase);
     }
 }

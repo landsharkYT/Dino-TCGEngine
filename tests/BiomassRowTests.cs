@@ -178,6 +178,7 @@ internal static partial class SmokeTests
         Check(!game.PlayBiomassCard(player, card, BiomeType.Tundra) && player.Biomass.Contains(card) && player.GetCurrentBiomass() == 0, "A Double Biomass card should not pay its own replay cost.");
 
         Check(player.AddBiomass(2) && game.PlayBiomassCard(player, card, BiomeType.Tundra) && !player.Biomass.Contains(card) && card.GetCurrentZoneName() == CardZones.InPlay, "External Biomass should allow the card to move from the row to the board.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
 
         Check(!game.PlayBiomassCard(player, card, BiomeType.Tundra) && !player.Biomass.Contains(card) && card.GetCurrentZoneName() == CardZones.InPlay, "A Double Biomass card should not be played twice or occupy both zones.");
 

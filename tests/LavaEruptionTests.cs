@@ -115,6 +115,7 @@ public sealed class LavaEruptionTests
         Assert.True(controller.AddBiomass(1));
 
         Assert.True(game.PlayCard(controller, phenomenon, BiomeType.None));
+        GameTestSetup.CloseEmptyResponseWindow(game);
 
         Assert.Equal(2, dinosaur.GetCurrentHealth());
         Assert.Equal(0, controller.GetCurrentBiomass());
@@ -134,6 +135,7 @@ public sealed class LavaEruptionTests
         Assert.True(phenomenon.SendToHand());
         Assert.True(controller.Hand.Push(phenomenon));
         Assert.True(game.BiomassCard(controller, phenomenon));
+        GameTestSetup.CloseEmptyResponseWindow(game);
 
         FinishEmptyTurn(game, controller);
         AdvanceToMain(game);

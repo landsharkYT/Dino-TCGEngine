@@ -143,6 +143,7 @@ public sealed class MonsoonTests
             Assert.True(active.Hand.Push(replacement));
             Assert.True(active.AddBiomass(1));
             Assert.True(game.PlayCard(active, replacement, BiomeType.None));
+            GameTestSetup.CloseEmptyResponseWindow(game);
         }
         else
         {
@@ -211,6 +212,7 @@ public sealed class MonsoonTests
         Assert.True(active.Hand.Push(monsoon));
         Assert.True(active.AddBiomass(1));
         Assert.True(game.PlayCard(active, monsoon, BiomeType.None));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.Same(monsoon, game.Board.CurrentPhenomenon);
         return monsoon;
     }

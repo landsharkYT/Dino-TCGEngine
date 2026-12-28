@@ -179,7 +179,10 @@ internal static partial class SmokeTests
         });
         PutInstantInHand(player, hasteRunner);
         Check(player.AddBiomass(2) && game.PlayCard(player, hasteRunner, BiomeType.Tundra), "The Haste Runner should enter play.");
-        Check(GameTestSetup.AdvanceToCombat(game) && game.OpenResponseWindow(player) && game.UseRunner(player, hasteRunner, BiomeType.Wetlands) && hasteRunner.GetCurrentBiome() == BiomeType.Wetlands, "Haste should allow a dinosaur ability during an Instant-speed priority window.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
+        Check(GameTestSetup.AdvanceToCombat(game) && game.OpenResponseWindow(player) && game.UseRunner(player, hasteRunner, BiomeType.Wetlands), "Haste should allow a dinosaur ability during an Instant-speed priority window.");
+        BeachedTestFixtures.ResolveTopEffect(game);
+        Check(hasteRunner.GetCurrentBiome() == BiomeType.Wetlands, "The Haste Runner should move when its effect resolves.");
 
         var prowlerGame = NewStartedGame(out var prowlerPlayer, out _);
         AdvanceToMain(prowlerGame);
@@ -189,13 +192,19 @@ internal static partial class SmokeTests
             Keywords.Prowler
         });
         PutInstantInHand(prowlerPlayer, prowlerRunner);
-        Check(prowlerPlayer.AddBiomass(2) && prowlerGame.PlayCard(prowlerPlayer, prowlerRunner, BiomeType.Tundra) && prowlerRunner.UntapCard() && GameTestSetup.AdvanceToCombat(prowlerGame) && prowlerGame.OpenResponseWindow(prowlerPlayer) && prowlerGame.UseRunner(prowlerPlayer, prowlerRunner, BiomeType.Wetlands), "Prowler should allow its dinosaur abilities during an Instant-speed priority window.");
+        Check(prowlerPlayer.AddBiomass(2) && prowlerGame.PlayCard(prowlerPlayer, prowlerRunner, BiomeType.Tundra) && prowlerRunner.UntapCard(), "The Prowler Runner should enter play and be untapped for the test.");
+        GameTestSetup.CloseEmptyResponseWindow(prowlerGame);
+        Check(GameTestSetup.AdvanceToCombat(prowlerGame) && prowlerGame.OpenResponseWindow(prowlerPlayer) && prowlerGame.UseRunner(prowlerPlayer, prowlerRunner, BiomeType.Wetlands), "Prowler should allow its dinosaur abilities during an Instant-speed priority window.");
+        BeachedTestFixtures.ResolveTopEffect(prowlerGame);
+        Check(prowlerRunner.GetCurrentBiome() == BiomeType.Wetlands, "The Prowler Runner should move when its effect resolves.");
 
         var normalGame = NewStartedGame(out var normalPlayer, out _);
         AdvanceToMain(normalGame);
         var normalRunner = Instance(54152, keywords: new List<KeywordType> { Keywords.Runner });
         PutInstantInHand(normalPlayer, normalRunner);
-        Check(normalPlayer.AddBiomass(2) && normalGame.PlayCard(normalPlayer, normalRunner, BiomeType.Tundra) && normalRunner.UntapCard() && GameTestSetup.AdvanceToCombat(normalGame) && normalGame.OpenResponseWindow(normalPlayer) && !normalGame.UseRunner(normalPlayer, normalRunner, BiomeType.Wetlands), "A normal dinosaur ability should remain Main-phase-only.");
+        Check(normalPlayer.AddBiomass(2) && normalGame.PlayCard(normalPlayer, normalRunner, BiomeType.Tundra) && normalRunner.UntapCard(), "The normal Runner should enter play and be untapped for the test.");
+        GameTestSetup.CloseEmptyResponseWindow(normalGame);
+        Check(GameTestSetup.AdvanceToCombat(normalGame) && normalGame.OpenResponseWindow(normalPlayer) && !normalGame.UseRunner(normalPlayer, normalRunner, BiomeType.Wetlands), "A normal dinosaur ability should remain Main-phase-only.");
 
         var coldGame = NewStartedGame(out var coldPlayer, out _);
         AdvanceToMain(coldGame);
@@ -205,7 +214,9 @@ internal static partial class SmokeTests
             Keywords.Haste
         });
         PutInstantInHand(coldPlayer, cold);
-        Check(coldPlayer.AddBiomass(2) && coldGame.PlayCard(coldPlayer, cold, BiomeType.Tundra) && GameTestSetup.AdvanceToCombat(coldGame) && !coldGame.DeclareAttackers(coldPlayer, new List<CardInstance> { cold }), "Haste and Prowler should not bypass unrelated cold attack restrictions.");
+        Check(coldPlayer.AddBiomass(2) && coldGame.PlayCard(coldPlayer, cold, BiomeType.Tundra), "The cold-biome Prowler should enter play.");
+        GameTestSetup.CloseEmptyResponseWindow(coldGame);
+        Check(GameTestSetup.AdvanceToCombat(coldGame) && !coldGame.DeclareAttackers(coldPlayer, new List<CardInstance> { cold }), "Haste and Prowler should not bypass unrelated cold attack restrictions.");
     }
     private static void InstantTargetPolicySmoke()
     {

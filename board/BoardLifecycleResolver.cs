@@ -103,17 +103,13 @@ public class BoardLifecycleResolver
         }
         return RefreshCurrentPhenomenonModifiers(card);
     }
-    public bool MigrateWithRunner(PlayerState player, CardInstance card, BiomeType destination)
+    internal bool CanMigrateWithRunner(PlayerState player, CardInstance card, BiomeType destination)
     {
         if (player == null || card == null)
         {
             return false;
         }
-        if (!_board.IsCardInPlay(card))
-        {
-            return false;
-        }
-        if (_board.GetController(card) != player)
+        if (!_board.IsCardInPlay(card) || _board.GetController(card) != player || !card.CanStartRunner(destination))
         {
             return false;
         }
@@ -125,7 +121,11 @@ public class BoardLifecycleResolver
         {
             return false;
         }
-        if (!CanAquaticEnterBiome(card, destination))
+        return CanAquaticEnterBiome(card, destination);
+    }
+    internal bool MigrateWithRunner(PlayerState player, CardInstance card, BiomeType destination)
+    {
+        if (!CanMigrateWithRunner(player, card, destination))
         {
             return false;
         }

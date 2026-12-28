@@ -12,6 +12,7 @@ public sealed class PurussaurusEntryTests
         CardInstance dinosaur = PlayDinosaurFromHand(game, active, BiomeType.Wetlands);
 
         Assert.True(game.IsResponseWindowOpen());
+        Assert.Same(active, game.GetPriorityPlayer());
         Assert.Equal(5, dinosaur.GetCurrentHealth());
         if (removeSource)
         {
@@ -43,8 +44,14 @@ public sealed class PurussaurusEntryTests
         };
 
         Assert.True(migrated);
+        if (migration == "Runner")
+        {
+            Assert.Equal(BiomeType.Plains, dinosaur.GetCurrentBiome());
+            BeachedTestFixtures.ResolveTopEffect(game);
+        }
         Assert.Equal(BiomeType.Wetlands, dinosaur.GetCurrentBiome());
         Assert.True(game.IsResponseWindowOpen());
+        Assert.Same(active, game.GetPriorityPlayer());
         Assert.Equal(5, dinosaur.GetCurrentHealth());
         BeachedTestFixtures.ResolveTopEffect(game);
         Assert.Equal(4, dinosaur.GetCurrentHealth());
@@ -57,8 +64,11 @@ public sealed class PurussaurusEntryTests
         AddPurussaurus(game, active, BiomeType.Wetlands);
         AddPurussaurus(game, opponent, BiomeType.Plains);
         CardInstance playedDinosaur = PlayDinosaurFromHand(game, active, BiomeType.Wetlands);
-        Assert.False(game.IsResponseWindowOpen());
+        Assert.True(game.IsResponseWindowOpen());
+        Assert.False(game.HasPendingEffects());
+        Assert.Same(opponent, game.GetPriorityPlayer());
         Assert.Equal(5, playedDinosaur.GetCurrentHealth());
+        GameTestSetup.CloseEmptyResponseWindow(game);
 
         CardInstance migratingDinosaur = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Plains);
         Assert.True(game.CardEffects.MigrateCard(migratingDinosaur, BiomeType.Wetlands));

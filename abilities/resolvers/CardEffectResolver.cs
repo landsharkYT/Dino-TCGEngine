@@ -1,6 +1,7 @@
 public class CardEffectResolver
 {
     private readonly GameInstance _game;
+
     public CardEffectResolver(GameInstance game)
     {
         ArgumentNullException.ThrowIfNull(game);
@@ -8,7 +9,7 @@ public class CardEffectResolver
     }
     public bool HealCard(CardInstance target, int amount)
     {
-        if(target == null || amount <= 0)
+        if (target == null || amount <= 0)
         {
             return false;
         }
@@ -17,41 +18,6 @@ public class CardEffectResolver
             return false;
         }
         return target.ModifyCurrentHealth(amount, false);
-    }
-    public bool TapCard(CardInstance target){
-        if(target == null)
-        {
-            return false;
-        }
-        if (!_game.Board.IsCardInPlay(target))
-        {
-            return false;
-        }
-        return target.TapCard();
-    }
-    public bool AddCounter(CardInstance target, string counterName, int amount)
-    {
-        if(target == null || string.IsNullOrWhiteSpace(counterName) || amount <= 0)
-        {
-            return false;
-        }
-        if (!_game.Board.IsCardInPlay(target))
-        {
-            return false;
-        }
-        return target.AddCounter(counterName, amount);
-    }
-    public bool RemoveCounter(CardInstance target, string counterName, int amount)
-    {
-        if (target == null || string.IsNullOrWhiteSpace(counterName) || amount <= 0)
-        {
-            return false;
-        }
-        if (!_game.Board.IsCardInPlay(target))
-        {
-            return false;
-        }
-        return target.RemoveCounter(counterName, amount);
     }
     public bool RepairArmor(CardInstance target, int amount)
     {
@@ -67,11 +33,7 @@ public class CardEffectResolver
     }
     public bool MigrateCard(CardInstance target, BiomeType destination)
     {
-        if (target == null)
-        {
-            return false;
-        }
-        if (!_game.Board.IsCardInPlay(target))
+        if (target == null || !_game.Board.IsCardInPlay(target))
         {
             return false;
         }

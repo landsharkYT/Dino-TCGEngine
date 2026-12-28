@@ -125,6 +125,7 @@ public sealed class HeatwaveTests
         Assert.Equal(5, runner.GetMaxHealth());
 
         Assert.True(game.UseRunner(active, runner, BiomeType.Plains));
+        BeachedTestFixtures.ResolveTopEffect(game);
 
         Assert.Equal(BiomeType.Plains, runner.GetCurrentBiome());
         Assert.Equal(4, runner.GetMaxHealth());

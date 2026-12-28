@@ -138,6 +138,7 @@ public sealed class AdrenalineSurgeTests
 
         Assert.Same(scenario.Active, scenario.Game.GetPriorityPlayer());
         Assert.True(scenario.Game.UseRunner(scenario.Active, scenario.Target, BiomeType.Wetlands));
+        BeachedTestFixtures.ResolveTopEffect(scenario.Game);
         Assert.Equal(BiomeType.Wetlands, scenario.Target.GetCurrentBiome());
     }
     [Fact]

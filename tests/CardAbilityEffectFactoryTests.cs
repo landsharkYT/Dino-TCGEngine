@@ -187,7 +187,7 @@ public sealed class CardAbilityEffectFactoryTests
 
         Assert.True(reinforce.SendToHand());
         Assert.True(activePlayer.Hand.Push(reinforce));
-        Assert.True(game.OpenResponseWindow(activePlayer));
+        Assert.True(game.PassPriority(opponent));
 
         Assert.True(game.PlayMappedInstant(activePlayer, reinforce, target));
 

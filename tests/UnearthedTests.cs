@@ -68,8 +68,11 @@ internal static partial class SmokeTests
         var card = UnearthedCard(62030, printedCost: 3);
         var board = GameBoard(game);
         Check(card.GetUnearthedPlayCost() == 5 && PutInTarpits(player, card) && player.AddBiomass(5) && game.PlayUnearthed(player, card, BiomeType.Plains) && card.GetUnearthedCounter() == 1 && player.GetCurrentBiomass() == 0, "The first Unearthed play should cost printed cost plus 2.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Check(board.SendCardToTarpits(card) && player.AddBiomass(7) && game.PlayUnearthed(player, card, BiomeType.Plains) && card.GetUnearthedCounter() == 2 && player.GetCurrentBiomass() == 0, "The second Unearthed play should cost printed cost plus 4.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Check(board.SendCardToTarpits(card) && player.AddBiomass(9) && game.PlayUnearthed(player, card, BiomeType.Plains) && card.GetUnearthedCounter() == 3 && player.GetCurrentBiomass() == 0, "The third Unearthed play should cost printed cost plus 6.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Check(card.GetUnearthedPlayCost() == 11, "The next Unearthed cost should continue from the physical card's counter.");
 
         Check(board.SendCardToTarpits(card) && player.AddBiomass(10) && !game.PlayUnearthed(player, card, BiomeType.Plains) && card.GetUnearthedCounter() == 3 && player.GetCurrentBiomass() == 10 && player.Tarpits.Contains(card), "A failed underfunded attempt should not increase the Unearthed counter.");
@@ -81,6 +84,7 @@ internal static partial class SmokeTests
         var card = UnearthedCard(62040);
         var board = GameBoard(game);
         Check(PutInTarpits(player, card) && player.AddBiomass(4) && game.PlayUnearthed(player, card, BiomeType.Plains) && board.SendCardToTarpits(card) && card.GetUnearthedCounter() == 1, "The first Unearthed play should preserve its counter when returned to Tarpits.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Check(player.AddBiomass(6) && game.PlayUnearthed(player, card, BiomeType.Plains) && card.GetUnearthedCounter() == 2, "Returning from Tarpits should use the next Unearthed surcharge.");
 
         Check(board.SendCardToTarpits(card) && card.SendToExile() && card.GetUnearthedCounter() == 2 && card.GetCurrentZoneName() == "exile", "Exiling an Unearthed card should not increase its counter.");
@@ -93,6 +97,7 @@ internal static partial class SmokeTests
         var card = UnearthedCard(62050);
         var board = GameBoard(game);
         Check(PutInTarpits(player, card) && player.AddBiomass(4) && game.PlayUnearthed(player, card, BiomeType.Plains) && card.GetUnearthedCounter() == 1 && card.ModifyCurrentHealthWithoutDeathResolution(-2, false) && card.AddCounter("poison", 1) && card.ApplyArmorDamage(1) && board.SendCardToTarpits(card) && card.GetCurrentHealth() == 5 && !card.HasCounter("poison") && card.GetCurrentDefense() == 2 && card.SendToHand() && player.Hand.Push(card), "The Unearthed card should be returned to Hand after its first Unearthed play.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Check(player.AddBiomass(2) && game.PlayCard(player, card, BiomeType.Plains) && card.GetUnearthedCounter() == 1 && card.GetCurrentZoneName() == CardZones.InPlay && player.GetCurrentBiomass() == 0, "Normal play from Hand should use printed cost, not the Unearthed surcharge.");
     }
     private static void UnearthedEntryBehaviorSmoke()
@@ -102,6 +107,7 @@ internal static partial class SmokeTests
         var normal = UnearthedCard(62060);
         var haste = UnearthedCard(62061, extraKeywords: new List<KeywordType> { Keywords.Haste });
         Check(PutInTarpits(player, normal) && player.AddBiomass(4) && game.PlayUnearthed(player, normal, BiomeType.Wetlands) && normal.IsTapped() && normal.GetCurrentBiome() == BiomeType.Wetlands, "Unearthed should follow normal entry behavior and tap non-Haste Dinosaurs.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Check(GameBoard(game).SendCardToTarpits(normal) && PutInTarpits(player, haste) && player.AddBiomass(4) && game.PlayUnearthed(player, haste, BiomeType.Wetlands) && !haste.IsTapped(), "A Haste Unearthed Dinosaur should enter untapped.");
         Check(GameBoard(game).GetCardsInPlay().Count(card => card == haste) == 1, "Unearthed should not add a card to CardsInPlay more than once.");
     }

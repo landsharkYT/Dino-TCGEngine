@@ -58,7 +58,7 @@ public sealed class OpisthomyzonMigrationTests
         Assert.True(scenario.Game.MigrateCard(scenario.Active, scenario.Host, BiomeType.Scorched_Earth));
 
         Assert.Null(scenario.Game.GetPendingCardChoice(scenario.Active));
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.Equal(BiomeType.Plains, scenario.Opisthomyzon.GetCurrentBiome());
     }
     [Fact]
@@ -70,6 +70,7 @@ public sealed class OpisthomyzonMigrationTests
         Assert.True(dimetrodon.SendToHand());
         Assert.True(scenario.Active.Hand.Push(dimetrodon));
         Assert.True(scenario.Game.PlayCard(scenario.Active, dimetrodon, BiomeType.Plains, scenario.Opisthomyzon));
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.True(scenario.Opisthomyzon.HasTrait(Traits.Ectotherm));
 
         MigrateHostToWetlands(scenario);
@@ -102,6 +103,7 @@ public sealed class OpisthomyzonMigrationTests
         Assert.True(opisthomyzon.SendToHand());
         Assert.True(active.Hand.Push(opisthomyzon));
         Assert.True(game.PlayCard(active, opisthomyzon, BiomeType.Plains, host));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.Same(host, game.Board.GetSymbiosisHost(opisthomyzon));
         Assert.True(opisthomyzon.HasKeyword(Keywords.Amphibious.Name));
         Assert.False(game.Board.IsBeached(opisthomyzon));

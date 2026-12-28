@@ -123,7 +123,7 @@ public sealed class GameCliRunner
                 }
                 IPlayerCommandSource priorityCommandSource = GetCommandSource(priorityPlayer, playerOne, playerTwo);
                 string responseObservation = _statePrinter.RenderPlayerView(game, priorityPlayer, playerOne, playerTwo);
-                string responsePrompt = $"Turn {game.GetTurnCount}, response priority: {_statePrinter.GetPlayerName(priorityPlayer, playerOne, playerTwo)}. Type pass, tap <instanceID>, play <instanceID> <biome> [targetID], play-biomass <instanceID> <biome> [targetID], {InstantCommandSyntax}, use repair <sourceID> <targetID>, use runner <sourceID> <biome>, use scavenge <sourceID> <tarpitsCardID>, or quit.";
+                string responsePrompt = $"Turn {game.GetTurnCount}, response priority: {_statePrinter.GetPlayerName(priorityPlayer, playerOne, playerTwo)}. Type pass, tap <instanceID>, play <instanceID> <biome> [targetID], play-biomass <instanceID> <biome> [targetID], {InstantCommandSyntax}, use repair <sourceID> <targetID>, use runner <sourceID> <biome>, or quit.";
                 CommandReadResult responseRead = await ReadCommandAsync(priorityCommandSource, responseObservation, responsePrompt, "response priority", cancellationToken);
                 if (responseRead.Stop != null)
                 {

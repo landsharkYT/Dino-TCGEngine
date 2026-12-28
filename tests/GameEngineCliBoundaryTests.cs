@@ -28,6 +28,9 @@ public sealed class GameEngineCliBoundaryTests
         Assert.False(fixture.Active.Biomass.Contains(replay));
         Assert.True(fixture.Game.Board.IsCardInPlay(replay));
         Assert.Equal(BiomeType.Plains, replay.GetCurrentBiome());
+        Assert.True(fixture.Game.IsResponseWindowOpen());
+        Assert.False(fixture.Game.HasPendingEffects());
+        Assert.Same(fixture.Opponent, fixture.Game.GetPriorityPlayer());
     }
     [Fact]
     public void PlayBiomassTargetIsForwardedAndInvalidTargetKeepsCardInRow()

@@ -242,7 +242,11 @@ public class BoardState
     {
         return _lifecycleResolver.ResolveFeeder(player);
     }
-    public bool MigrateWithRunner(PlayerState player, CardInstance card, BiomeType destination)
+    internal bool CanMigrateWithRunner(PlayerState player, CardInstance card, BiomeType destination)
+    {
+        return _lifecycleResolver.CanMigrateWithRunner(player, card, destination);
+    }
+    internal bool MigrateWithRunner(PlayerState player, CardInstance card, BiomeType destination)
     {
         return _lifecycleResolver.MigrateWithRunner(player, card, destination);
     }

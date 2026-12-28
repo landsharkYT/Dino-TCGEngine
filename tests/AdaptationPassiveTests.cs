@@ -25,6 +25,7 @@ public sealed class AdaptationPassiveTests
 
         Assert.Equal(BiomeType.Wetlands, host.GetCurrentBiome());
         Assert.Equal(5, active.GetCurrentBiomass());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.False(game.MigrateCard(active, host, BiomeType.Plains));
         Assert.Equal(BiomeType.Wetlands, host.GetCurrentBiome());
         Assert.Equal(5, active.GetCurrentBiomass());
@@ -121,6 +122,7 @@ public sealed class AdaptationPassiveTests
         AdaptationAbilityTestFixtures.Attach(game, active, host, "insular-dwarfism-effect");
 
         Assert.True(game.MigrateCard(active, host, BiomeType.Wetlands));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.False(game.MigrateCard(active, host, BiomeType.Plains));
         Assert.Equal(BiomeType.Wetlands, host.GetCurrentBiome());
     }

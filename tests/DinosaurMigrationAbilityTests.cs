@@ -19,6 +19,7 @@ public sealed class DinosaurMigrationAbilityTests
         Assert.True(game.MigrateCard(active, second, BiomeType.Plains));
         Assert.Equal(0, active.GetCurrentBiomass());
         Assert.Equal(4, second.GetCurrentAttack());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.MigrateCard(active, first, BiomeType.Wetlands));
         Assert.Equal(0, active.GetCurrentBiomass());
         Assert.Equal(4, first.GetCurrentAttack());
@@ -36,6 +37,8 @@ public sealed class DinosaurMigrationAbilityTests
 
         Assert.True(runner.UntapCard());
         Assert.True(game.UseRunner(active, runner, BiomeType.Wetlands));
+        BeachedTestFixtures.ResolveTopEffect(game);
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.Contains(lethalTarget, opponent.Tarpits.GetCards());
         Assert.False(game.Board.IsCardInPlay(lethalTarget));
         Assert.Equal(4, smallEnemy.GetCurrentHealth());
@@ -64,6 +67,7 @@ public sealed class DinosaurMigrationAbilityTests
         Assert.True(game.MigrateCard(active, first, BiomeType.Wetlands));
         Assert.Equal(initialBiomass, active.GetCurrentBiomass());
         Assert.Equal(6, first.GetCurrentAttack());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.CardEffects.MigrateCard(first, BiomeType.Plains));
         Assert.Equal(initialBiomass, active.GetCurrentBiomass());
         Assert.Equal(8, first.GetCurrentAttack());

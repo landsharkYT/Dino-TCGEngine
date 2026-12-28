@@ -93,6 +93,7 @@ internal static partial class SmokeTests
         var noneBiome = Phenomenon(41020, 1);
         PutPhenomenonInHand(player, noneBiome);
         Check(player.AddBiomass(1) && game.PlayCard(player, noneBiome, BiomeType.None), "A Phenomenon should be playable during Main with BiomeType.None.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
         var board = GameBoard(game);
         Check(noneBiome.GetCurrentBiome() == BiomeType.None && noneBiome.GetCurrentZoneName() == CardZones.InPlay && !board.GetCardsInPlay().Contains(noneBiome) && board.GetController(noneBiome) == player, "A Phenomenon played with None should have no biome, remain outside CardsInPlay, and retain its controller.");
 
@@ -146,6 +147,7 @@ internal static partial class SmokeTests
         var first = Phenomenon(41030);
         PutPhenomenonInHand(player, first);
         Check(player.AddBiomass(1) && game.PlayCard(player, first, BiomeType.None), "The initial Phenomenon should enter play.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
 
         var replacement = Phenomenon(41031);
         Check(replacement.SendToHand() && player.Hand.Push(replacement) && player.AddCardToBiomass(replacement) && replacement.IsInBiomass() && player.ResetTurnState() && player.AddBiomass(1), "The normal Phenomenon should be prepared in the Biomass Row.");

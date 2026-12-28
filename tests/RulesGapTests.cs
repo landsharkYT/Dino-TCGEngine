@@ -256,6 +256,7 @@ public sealed class RulesGapTests
         var attacker = active.Hand.Peek();
         Assert.True(attacker.AddKeyword(Keywords.Haste.Name, 1));
         Assert.True(active.AddBiomass(2) && game.PlayCard(active, attacker, BiomeType.Tundra));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
         GameTestSetup.CloseEmptyResponseWindow(game);
@@ -346,6 +347,7 @@ public sealed class RulesGapTests
         var attacker = active.Hand.Peek();
         Assert.True(attacker.AddKeyword(Keywords.Haste.Name, 1));
         Assert.True(active.AddBiomass(2) && game.PlayCard(active, attacker, BiomeType.Tundra));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
         GameTestSetup.CloseEmptyResponseWindow(game);

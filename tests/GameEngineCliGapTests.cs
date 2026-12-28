@@ -110,6 +110,7 @@ public sealed class GameEngineCliGapTests
         CliGame fixture = GameEngineCliHarness.CreateGame();
         CardInstance phenomenon = GameEngineCliHarness.InHand(fixture.Active, GameEngineCliHarness.Effect(CardType.Phenomenon));
         Assert.True(fixture.Game.PlayCard(fixture.Active, phenomenon, BiomeType.None));
+        GameTestSetup.CloseEmptyResponseWindow(fixture.Game);
         CardInstance opponentCard = GameEngineCliHarness.InPlay(fixture, fixture.Opponent, BiomeType.Plains);
 
         string migrationOutput = GameEngineCliHarness.RunMatch(fixture, $"migrate {phenomenon.GetInstanceID()} Wetlands", $"migrate {opponentCard.GetInstanceID()} Wetlands", "quit");

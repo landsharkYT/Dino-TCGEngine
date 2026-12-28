@@ -866,45 +866,40 @@ public class CardInstance
         _hasMigratedThisTurn = true;
         return true;
     }
-    public bool MigrateWithRunner(BiomeType newBiome)
+    internal bool CanStartRunner(BiomeType destination)
     {
-        if(_cardData is not DinoCardData)
+        return _cardData is DinoCardData &&
+               !IsMigrationRestrictedByGrapple() &&
+               HasKeyword(Keywords.Runner.Name) &&
+               !_runnerUsedThisTurn &&
+               IsInPlay() &&
+               !_isTapped &&
+               Biome.IsPlayableBiome(destination) &&
+               Biome.AreAdjacent(GetCurrentBiome(), destination);
+    }
+    internal bool BeginRunnerActivation(BiomeType destination)
+    {
+        if (!CanStartRunner(destination) || !TapCard())
         {
             return false;
         }
-        if (IsMigrationRestrictedByGrapple())
-        {
-            return false;
-        }
-        if (!HasKeyword(Keywords.Runner.Name))
-        {
-            return false;
-        }
-        if (_runnerUsedThisTurn)
-        {
-            return false;
-        }
-        if(_currentZone.Zone != CardZones.InPlay)
-        {
-            return false;
-        }
-        if (_isTapped)
-        {
-            return false;
-        }
-        if (!global::Biome.IsPlayableBiome(newBiome))
-        {
-            return false;
-        }
-        if(!Biome.AreAdjacent(_currentZone.Biome, newBiome))
-        {
-            return false;
-        }
-        BiomeType oldBiome = GetCurrentBiome();
-        CheckAquaticAmbush(oldBiome, newBiome);
-        _currentZone = new CardZoneType(CardZones.InPlay, newBiome);
         _runnerUsedThisTurn = true;
-        TapCard();
+        return true;
+    }
+    internal void CancelRunnerActivation()
+    {
+        _runnerUsedThisTurn = false;
+        UntapCard();
+    }
+    internal bool MigrateWithRunner(BiomeType newBiome)
+    {
+        if (!BeginRunnerActivation(newBiome))
+        {
+            return false;
+        }
+        BiomeType previousBiome = GetCurrentBiome();
+        CheckAquaticAmbush(previousBiome, newBiome);
+        _currentZone = new CardZoneType(CardZones.InPlay, newBiome);
         return true;
     }
     public bool MigrateByEffect(BiomeType newBiome)
@@ -1466,27 +1461,18 @@ public class CardInstance
     {
         return _scavengeUsedThisTurn;
     }
-    public bool Scavenge()
+    internal bool BeginScavengeActivation()
     {
-        if (_cardData is not DinoCardData)
+        if (_cardData is not DinoCardData || !HasKeyword(Keywords.Scavenge.Name) || !IsInPlay() || _scavengeUsedThisTurn)
         {
             return false;
         }
-        if (!HasKeyword(Keywords.Scavenge.Name))
-        {
-            return false;
-        }
-        if (_currentZone.Zone != CardZones.InPlay)
-        {
-            return false;
-        }
-        if (_scavengeUsedThisTurn)
-        {
-            return false;
-        }
-        _currentHealth = GetMaxHealth();
         _scavengeUsedThisTurn = true;
         return true;
+    }
+    internal void CancelScavengeActivation()
+    {
+        _scavengeUsedThisTurn = false;
     }
     private void CheckAquaticAmbush(BiomeType oldBiome, BiomeType newBiome)
     {

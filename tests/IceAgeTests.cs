@@ -46,6 +46,7 @@ public sealed class IceAgeTests
             PutInHand(active, replacement);
             Assert.True(active.AddBiomass(1));
             Assert.True(game.PlayCard(active, replacement, BiomeType.None));
+            GameTestSetup.CloseEmptyResponseWindow(game);
             Assert.Same(replacement, game.Board.CurrentPhenomenon);
         }
         else
@@ -189,6 +190,7 @@ public sealed class IceAgeTests
             PutInHand(controller, replacement);
             Assert.True(controller.AddBiomass(1));
             Assert.True(game.PlayCard(controller, replacement, BiomeType.None));
+            GameTestSetup.CloseEmptyResponseWindow(game);
         }
         else
         {
@@ -231,6 +233,7 @@ public sealed class IceAgeTests
         PutInHand(owner, iceAge);
         Assert.True(owner.AddBiomass(1));
         Assert.True(game.PlayCard(owner, iceAge, BiomeType.None));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.Same(iceAge, game.Board.CurrentPhenomenon);
         return iceAge;
     }

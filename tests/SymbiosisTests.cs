@@ -58,6 +58,7 @@ internal static partial class SmokeTests
         Check(player.Hand.Contains(symbiote), "The hand-play Symbiosis card should be in its owner's hand.");
         Check(board.CanChooseSymbiosisHost(player, symbiote, host, BiomeType.Tundra), "The hand-play Symbiosis fixture should pass host validation before play.");
         Check(game.PlayCard(player, symbiote, BiomeType.Tundra, host), $"A Symbiosis dinosaur should play from hand with a valid host (phase {game.GetCurrentPhase}, biomass {player.GetCurrentBiomass()}, hand {player.Hand.Contains(symbiote)}, zone {symbiote.GetCurrentZoneName()}, board {board.GetCardsInPlay().Contains(symbiote)}, controller {board.GetController(symbiote) == player}).");
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Check(board.GetSymbiosisHost(symbiote) == host && board.GetCardsInPlay().Contains(symbiote), "A hand-played Symbiosis dinosaur should retain its host relationship on the board.");
 
         var hostless = SymbiosisDinosaur(52023);

@@ -635,20 +635,32 @@ public class GameInstance
         {
             bool windowWasOpen = _responseWindow.IsOpen;
             bool played = _cardActionResolver.PlayCard(player, card, biome, target);
-            return FinishResponseSpeedCardPlay(player, played, windowWasOpen);
+            return FinishCardPlayPriority(player, played, windowWasOpen);
         }
     }
-    private bool FinishResponseSpeedCardPlay(PlayerState player, bool played, bool windowWasOpen)
+    private bool FinishCardPlayPriority(PlayerState player, bool played, bool windowWasOpen)
     {
-        if (!played || !windowWasOpen || !_responseWindow.IsOpen || _isResolvingPendingEffect || _status != GameStatus.active)
+        if (!played || _status != GameStatus.active || _isResolvingPendingEffect)
         {
             return played;
         }
         PlayerState? opponent = GetOpponent(player);
-        if (opponent != null)
+        if (opponent == null)
         {
-            _responseWindow.ResetPasses();
-            _responseWindow.SetPriority(opponent);
+            return played;
+        }
+        if (windowWasOpen)
+        {
+            if (_responseWindow.IsOpen)
+            {
+                _responseWindow.ResetPasses();
+                _responseWindow.SetPriority(opponent);
+            }
+            return played;
+        }
+        if (_currentPhase == GamePhases.Main && !_responseWindow.IsOpen && !_responseWindow.HasPendingEffects())
+        {
+            _responseWindow.Open(opponent);
         }
         return played;
     }
@@ -663,21 +675,24 @@ public class GameInstance
     {
         lock (_stateLock)
         {
-            return _cardActionResolver.PlayUnearthed(player, card, biome, target);
+            bool played = _cardActionResolver.PlayUnearthed(player, card, biome, target);
+            return FinishCardPlayPriority(player, played, windowWasOpen: false);
         }
     }
     public bool MigrateCard(PlayerState player, CardInstance card, BiomeType destination)
     {
         lock (_stateLock)
         {
-            return _cardActionResolver.MigrateCard(player, card, destination);
+            bool migrated = _cardActionResolver.MigrateCard(player, card, destination);
+            return FinishCardPlayPriority(player, migrated, windowWasOpen: false);
         }
     }
     public bool BiomassCard(PlayerState player, CardInstance card)
     {
         lock (_stateLock)
         {
-            return _cardActionResolver.BiomassCard(player, card);
+            bool placed = _cardActionResolver.BiomassCard(player, card);
+            return FinishCardPlayPriority(player, placed, windowWasOpen: false);
         }
     }
     public bool DiscardCard(PlayerState player, CardInstance card)
@@ -805,7 +820,10 @@ public class GameInstance
     }
     public bool UseRepair(PlayerState player, CardInstance source, CardInstance target)
     {
-        return _activatedAbilityResolver.UseRepair(player, source, target);
+        lock (_stateLock)
+        {
+            return _activatedAbilityResolver.UseRepair(player, source, target);
+        }
     }
     public bool UseRunner(PlayerState player, CardInstance card, BiomeType destination)
     {
@@ -820,7 +838,10 @@ public class GameInstance
     }
     public bool UseScavenge(PlayerState player, CardInstance source, CardInstance target)
     {
-        return _activatedAbilityResolver.UseScavenge(player, source, target);
+        lock (_stateLock)
+        {
+            return _activatedAbilityResolver.UseScavenge(player, source, target);
+        }
     }
     public bool UseArchelon(PlayerState player, CardInstance source)
     {
@@ -877,7 +898,7 @@ public class GameInstance
         {
             bool windowWasOpen = _responseWindow.IsOpen;
             bool played = _cardActionResolver.PlayBiomassCard(player, card, biome, target);
-            return FinishResponseSpeedCardPlay(player, played, windowWasOpen);
+            return FinishCardPlayPriority(player, played, windowWasOpen);
         }
     }
     public bool IsResponseWindowOpen()

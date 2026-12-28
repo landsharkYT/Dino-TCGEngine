@@ -263,6 +263,80 @@ public sealed class AgentActionDispatcherTests
         }
     }
     [Fact]
+    public void OpponentCanPlayInstantAfterNormalDinosaurPlay()
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame();
+        GameInstance game = fixture.Game;
+        CardInstance dinosaur = GameEngineCliHarness.InHand(fixture.Active, GameEngineCliHarness.Dinosaur());
+        CardInstance secondDinosaur = GameEngineCliHarness.InHand(fixture.Active, GameEngineCliHarness.Dinosaur());
+        CardInstance instant = AddMappedInstant(fixture.Opponent, "desperate-migration-effect");
+        Assert.True(fixture.Opponent.AddBiomass(2));
+        AgentAction playDinosaur = new AgentAction { Type = AgentActionKind.PlayDinosaurFromHand, CardInstanceId = dinosaur.GetInstanceID(), Biome = BiomeType.Plains };
+        AgentAction playSecondDinosaur = playDinosaur with { CardInstanceId = secondDinosaur.GetInstanceID() };
+        AgentAction playInstant = new AgentAction { Type = AgentActionKind.PlayInstant, CardInstanceId = instant.GetInstanceID(), MigrationChoicesProvided = true };
+        AgentAction advance = new AgentAction { Type = AgentActionKind.AdvancePhase };
+        AgentAction pass = new AgentAction { Type = AgentActionKind.PassPriority };
+
+        Assert.True(game.SubmitAgentAction(fixture.Active, playDinosaur));
+        Assert.True(dinosaur.IsInPlay());
+        Assert.True(game.IsResponseWindowOpen());
+        Assert.False(game.HasPendingEffects());
+        Assert.Same(fixture.Opponent, game.GetPriorityPlayer());
+        Assert.False(game.SubmitAgentAction(fixture.Active, advance));
+        Assert.True(game.SubmitAgentAction(fixture.Opponent, playInstant));
+
+        Assert.True(game.SubmitAgentAction(fixture.Active, pass));
+        Assert.True(game.SubmitAgentAction(fixture.Opponent, pass));
+        Assert.True(fixture.Opponent.Tarpits.Contains(instant));
+        Assert.Same(fixture.Active, game.GetPriorityPlayer());
+        Assert.False(game.SubmitAgentAction(fixture.Active, playSecondDinosaur));
+        Assert.True(fixture.Active.Hand.Contains(secondDinosaur));
+        GameTestSetup.CloseEmptyResponseWindow(game);
+        Assert.Equal(GameInstance.GamePhases.Main, game.GetCurrentPhase);
+        Assert.True(game.SubmitAgentAction(fixture.Active, playSecondDinosaur));
+        Assert.Same(fixture.Opponent, game.GetPriorityPlayer());
+    }
+    [Fact]
+    public void MainActionsGiveOpponentPriorityAndBiomassTappingOpensNoWindow()
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame();
+        GameInstance game = fixture.Game;
+        CardInstance biomass = fixture.Active.Hand.Peek();
+        CardInstance migrant = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
+        CardInstance unearthed = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains, keywords: new[] { Keywords.Unearthed });
+        Assert.True(game.Board.SendCardToTarpits(unearthed));
+        AgentAction place = new AgentAction { Type = AgentActionKind.PlaceBiomass, CardInstanceId = biomass.GetInstanceID() };
+        AgentAction migrate = new AgentAction { Type = AgentActionKind.MigrateDinosaur, CardInstanceId = migrant.GetInstanceID(), Biome = BiomeType.Wetlands };
+        AgentAction unearth = new AgentAction { Type = AgentActionKind.PlayUnearthedDinosaur, CardInstanceId = unearthed.GetInstanceID(), Biome = BiomeType.Plains };
+
+        Assert.False(game.SubmitAgentAction(fixture.Opponent, place with { CardInstanceId = fixture.Opponent.Hand.Peek().GetInstanceID() }));
+        Assert.False(game.SubmitAgentAction(fixture.Active, migrate));
+        Assert.False(game.SubmitAgentAction(fixture.Active, unearth));
+        Assert.False(game.IsResponseWindowOpen());
+
+        Assert.True(game.SubmitAgentAction(fixture.Active, place));
+        Assert.True(fixture.Active.Biomass.Contains(biomass));
+        Assert.Same(fixture.Opponent, game.GetPriorityPlayer());
+        GameTestSetup.CloseEmptyResponseWindow(game);
+
+        Assert.True(game.SubmitAgentAction(fixture.Active, place with { Type = AgentActionKind.TapBiomass }));
+        Assert.True(biomass.IsTapped());
+        Assert.Equal(biomass.GetBiomassProduction(), fixture.Active.GetCurrentBiomass());
+        Assert.False(game.IsResponseWindowOpen());
+        Assert.Null(game.GetPriorityPlayer());
+
+        Assert.True(game.SubmitAgentAction(fixture.Active, migrate));
+        Assert.Equal(BiomeType.Wetlands, migrant.GetCurrentBiome());
+        Assert.Same(fixture.Opponent, game.GetPriorityPlayer());
+        GameTestSetup.CloseEmptyResponseWindow(game);
+
+        Assert.True(fixture.Active.AddBiomass(5));
+        Assert.True(game.SubmitAgentAction(fixture.Active, unearth));
+        Assert.True(unearthed.IsInPlay());
+        Assert.Same(fixture.Opponent, game.GetPriorityPlayer());
+        GameTestSetup.CloseEmptyResponseWindow(game);
+    }
+    [Fact]
     public void EmptyMainResponseWindowBlocksOrdinaryPlayUntilBothPlayersPass()
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
@@ -295,7 +369,9 @@ public sealed class AgentActionDispatcherTests
         Assert.False(game.IsResponseWindowOpen());
         Assert.Equal(GameInstance.GamePhases.Main, game.GetCurrentPhase);
         Assert.True(game.SubmitAgentAction(fixture.Active, play));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.SubmitAgentAction(fixture.Active, unearth));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.SubmitAgentAction(fixture.Active, advance));
         Assert.False(game.SubmitAgentAction(fixture.Active, open));
     }
@@ -379,10 +455,15 @@ public sealed class AgentActionDispatcherTests
         Assert.False(runner.IsTapped());
 
         Assert.True(game.SubmitAgentAction(fixture.Opponent, action));
-        Assert.Equal(BiomeType.Wetlands, runner.GetCurrentBiome());
+        Assert.Equal(BiomeType.Tundra, runner.GetCurrentBiome());
         Assert.True(runner.IsTapped());
         Assert.True(game.IsResponseWindowOpen());
-        Assert.Same(fixture.Opponent, game.GetPriorityPlayer());
+        Assert.Same(fixture.Active, game.GetPriorityPlayer());
+        Assert.True(game.PassPriority(fixture.Active));
+        Assert.Equal(BiomeType.Tundra, runner.GetCurrentBiome());
+        Assert.True(game.PassPriority(fixture.Opponent));
+        Assert.Equal(BiomeType.Wetlands, runner.GetCurrentBiome());
+        GameTestSetup.CloseEmptyResponseWindow(game);
     }
     private static CardInstance AddMappedInstant(PlayerState player, string abilityKey)
     {

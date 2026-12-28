@@ -23,7 +23,9 @@ internal static partial class SmokeTests
         Check(!game.PlayCard(active, card, BiomeType.Tundra), "Cards should not play before Main.");
         Check(game.AdvancePhase() && game.AdvancePhase() && game.AdvancePhase() && game.GetCurrentPhase == GameInstance.GamePhases.Main, "Phases should reach Main.");
         Check(active.AddBiomass(3) && game.PlayCard(active, card, BiomeType.Tundra) && game.ControlsCard(active, card), "The active player should play a card.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Check(active.AddBiomass(1) && game.MigrateCard(active, card, BiomeType.Wetlands), "The active player should migrate a card.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Check(GameTestSetup.AdvanceToCombat(game) && DeclareAttackersAndPassPriority(game, active, new List<CardInstance>()) && FinishBlockersAndPassPriority(game) && game.ResolveCombat(), "Combat should resolve before advancing.");
         Check(game.AdvancePhase() && game.AdvancePhase() && game.AdvancePhase() && game.GetTurnCount == 2, "A resolved turn should end normally.");
     }
@@ -51,7 +53,9 @@ internal static partial class SmokeTests
         AdvanceToMain(game);
         Check(active.GetCurrentBiomass() == 0, "A Feeder played after the beginning of Main should not trigger retroactively.");
         Check(active.AddBiomass(10) && game.PlayCard(active, feeder, BiomeType.Tundra), "A normal Feeder should be playable during Main.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Check(active.AddBiomass(10) && game.PlayCard(active, hasteFeeder, BiomeType.Tundra) && !hasteFeeder.IsTapped(), "A Haste Feeder should enter untapped during Main.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Check(active.GetCurrentBiomass() == 16, "Playing Feeders should not create biomass immediately beyond the payment pool.");
 
         Check(GameTestSetup.AdvanceToCombat(game) && DeclareAttackersAndPassPriority(game, active, new List<CardInstance>()) && FinishBlockersAndPassPriority(game) && game.ResolveCombat(), "The Feeder controller's combat should resolve before the turn ends.");

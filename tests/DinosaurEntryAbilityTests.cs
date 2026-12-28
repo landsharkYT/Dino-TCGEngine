@@ -20,6 +20,7 @@ public sealed class DinosaurEntryAbilityTests
         Assert.True(active.AddBiomass(1));
 
         Assert.True(game.PlayCard(active, dinosaur, biome));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.Equal(expectedHaste, dinosaur.HasKeyword(Keywords.Haste.Name));
         Assert.Equal(!expectedHaste, dinosaur.IsTapped());
         Assert.Equal(expectedAttack, game.Board.GetEffectiveAttack(dinosaur));

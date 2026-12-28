@@ -27,8 +27,10 @@ internal static partial class SmokeTests
         var game = NewStartedGame(out attackerPlayer, out defenderPlayer);
         AdvanceToMain(game); attacker = attackerPlayer.Hand.Peek(); blocker = defenderPlayer.Hand.Peek();
         Check(attackerPlayer.AddBiomass(10) && game.PlayCard(attackerPlayer, attacker, BiomeType.Tundra), "Combat setup should play attacker.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
         AdvanceToCombat(game); EndEmptyCombatTurn(game); AdvanceToMain(game);
         Check(defenderPlayer.AddBiomass(10) && game.PlayCard(defenderPlayer, blocker, BiomeType.Tundra), "Combat setup should play blocker.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Check(blocker.UntapCard(), "Combat setup should untap the blocker before the focused combat.");
         AdvanceToCombat(game); EndEmptyCombatTurn(game); AdvanceToMain(game); AdvanceToCombat(game); return game;
     }

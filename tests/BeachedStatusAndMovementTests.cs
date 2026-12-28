@@ -140,6 +140,7 @@ public sealed class BeachedMovementTests
         Assert.False(dinosaur.IsTapped());
 
         Assert.True(game.UseRunner(active, dinosaur, BiomeType.Wetlands));
+        BeachedTestFixtures.ResolveTopEffect(game);
         Assert.Equal(BiomeType.Wetlands, dinosaur.GetCurrentBiome());
         Assert.False(game.Board.IsBeached(dinosaur));
         Assert.True(dinosaur.IsTapped());

@@ -46,15 +46,11 @@ public class ActivatedAbilityResolver
     }
     public bool UseRepair(PlayerState player, CardInstance source, CardInstance target)
     {
-        if (target == null)
+        if (target == null || !CanUseDinosaurAbility(player, source))
         {
             return false;
         }
-        if (!CanUseDinosaurAbility(player, source))
-        {
-            return false;
-        }
-        if (_game.Board.GetController(target) != player)
+        if (target.GetCardType() != CardType.Dino || _game.Board.GetController(target) != player)
         {
             return false;
         }
@@ -63,72 +59,73 @@ public class ActivatedAbilityResolver
             return false;
         }
         int repairLevel = source.GetKeywordLevel(Keywords.Repair.Name);
-        if (repairLevel <= 0)
+        if (repairLevel <= 0 || source.GetCurrentBiome() != target.GetCurrentBiome())
         {
             return false;
         }
-        if (source.GetCurrentBiome() != target.GetCurrentBiome())
-        {
-            return false;
-        }
-        return _game.CardEffects.RepairArmor(target, repairLevel);
+        RepairActivatedEffect effect = new RepairActivatedEffect(source, player, target, repairLevel);
+        return _game.AddPendingEffect(effect, player);
     }
     public bool UseRunner(PlayerState player, CardInstance card, BiomeType destination)
     {
-        if (!CanUseDinosaurAbility(player, card))
+        if (!CanUseDinosaurAbility(player, card) || !_game.Board.CanMigrateWithRunner(player, card, destination))
         {
             return false;
         }
-        BiomeType previousBiome = card.GetCurrentBiome();
-        if (!_game.Board.MigrateWithRunner(player, card, destination))
+        if (!card.BeginRunnerActivation(destination))
         {
             return false;
         }
-        _game.ResolveSuccessfulDinosaurMigration(card, previousBiome, destination);
-        _game.CombatResolver.UpdateBeachedCombatRemoval(_game.CombatState);
-        _game.CheckWinCondition();
+        RunnerActivatedEffect effect = new RunnerActivatedEffect(card, player, destination);
+        if (!_game.AddPendingEffect(effect, player))
+        {
+            card.CancelRunnerActivation();
+            return false;
+        }
         return true;
     }
     public bool UseScavenge(PlayerState player, CardInstance source, CardInstance target)
     {
-        if (!CanUseDinosaurAbility(player, source))
+        if (target == null || !CanUseMainPhaseDinosaurAbility(player, source))
         {
             return false;
         }
-        if (target == null)
+        if (!player.Tarpits.Contains(target) || !target.IsInTarpits() || target.IsHatchling())
         {
             return false;
         }
-        if (!_game.Board.IsCardInPlay(source))
+        if (!source.BeginScavengeActivation())
         {
             return false;
         }
-        if (!source.HasKeyword(Keywords.Scavenge.Name))
-        {
-            return false;
-        }
-        if (source.HasUsedScavengeThisTurn())
-        {
-            return false;
-        }
-        // Remove the selected card from the player's Tarpits.
         CardInstance? removedCard = player.Tarpits.SearchAndRemove(card => card == target);
         if (removedCard == null)
         {
+            source.CancelScavengeActivation();
             return false;
         }
         if (!removedCard.SendToExile())
         {
             player.Tarpits.Push(removedCard);
+            source.CancelScavengeActivation();
             return false;
         }
-        if (!source.Scavenge())
+        if (!player.Exile.Push(removedCard))
         {
             removedCard.SendToTarpits();
             player.Tarpits.Push(removedCard);
+            source.CancelScavengeActivation();
             return false;
         }
-        player.Exile.Push(removedCard);
+        ScavengeActivatedEffect effect = new ScavengeActivatedEffect(source, player);
+        if (!_game.AddPendingEffect(effect, player))
+        {
+            player.Exile.Remove(removedCard);
+            removedCard.SendToTarpits();
+            player.Tarpits.Push(removedCard);
+            source.CancelScavengeActivation();
+            return false;
+        }
         return true;
     }
     public bool UseArchelon(PlayerState player, CardInstance source)
@@ -150,7 +147,8 @@ public class ActivatedAbilityResolver
         {
             return false;
         }
-        if (!source.AddTemporaryStatModifier(TemporaryStat.Defense, 2, currentTurn, TemporaryStatModifierDuration.StartOfTurn, currentTurn + 2))
+        ArchelonActivatedEffect effect = new ArchelonActivatedEffect(source, player, currentTurn);
+        if (!_game.AddPendingEffect(effect, player))
         {
             player.AddBiomass(2);
             return false;
@@ -177,18 +175,10 @@ public class ActivatedAbilityResolver
         {
             return false;
         }
-        int boneCollectorBonus = _game.Board.GetBoneCollectorBonus(source);
-        int expirationTurn = currentTurn + 2;
-        if (boneCollectorBonus > 0 && !target.AddTemporaryStatModifier(TemporaryStat.Defense, boneCollectorBonus, currentTurn, TemporaryStatModifierDuration.StartOfTurn, expirationTurn, TemporaryStatModifierOperation.Add, source.GetInstanceID()))
+        int bonus = _game.Board.GetBoneCollectorBonus(source);
+        OviraptorActivatedEffect effect = new OviraptorActivatedEffect(source, player, target, bonus, currentTurn);
+        if (!_game.AddPendingEffect(effect, player))
         {
-            return false;
-        }
-        if (!source.AddTemporaryKeywordModifier(Keywords.BoneCollector.Name, 0, currentTurn, TemporaryStatModifierDuration.StartOfTurn, expirationTurn))
-        {
-            if (boneCollectorBonus > 0)
-            {
-                target.RemoveTemporaryStatModifiersAppliedBy(source.GetInstanceID());
-            }
             return false;
         }
         MarkAbilityUsedThisTurn(source, OviraptorAbilityKey, currentTurn);
@@ -226,19 +216,12 @@ public class ActivatedAbilityResolver
             source.UntapCard();
             return false;
         }
-        if (target.HasKeyword(Keywords.Immune.Name))
+        DilophosaurusActivatedEffect effect = new DilophosaurusActivatedEffect(source, player, target);
+        if (!_game.AddPendingEffect(effect, player))
         {
-            return true;
-        }
-        if (!target.AddCounter(Counters.Poison.Name, 1))
-        {
-            source.UntapCard();
             player.AddBiomass(2);
+            source.UntapCard();
             return false;
-        }
-        if (target.IsInTarpits())
-        {
-            return _game.Board.CollectCardsSentToTarpits();
         }
         return true;
     }
@@ -261,17 +244,20 @@ public class ActivatedAbilityResolver
         {
             return false;
         }
-        BiomeType previousBiome = target.GetCurrentBiome();
-        if (!Biome.AreAdjacent(previousBiome, destination) || !source.TapCard())
+        if (!Biome.AreAdjacent(target.GetCurrentBiome(), destination) || !_game.Board.CanMigrateIntoBiome(target, destination))
         {
             return false;
         }
-        if (!_game.Board.MigrateCardByEffect(target, destination))
+        if (!source.TapCard())
+        {
+            return false;
+        }
+        CorythosaurusActivatedEffect effect = new CorythosaurusActivatedEffect(source, player, target, destination);
+        if (!_game.AddPendingEffect(effect, player))
         {
             source.UntapCard();
             return false;
         }
-        _game.ResolveSuccessfulDinosaurMigration(target, previousBiome, destination);
         MarkAbilityUsedThisTurn(source, CorythosaurusAbilityKey, currentTurn);
         return true;
     }
@@ -281,35 +267,19 @@ public class ActivatedAbilityResolver
         {
             return false;
         }
-        if (source.GetCardType() != CardType.Dino || !HasAbilityKey(source, MaiasauraAbilityKey))
+        if (source.GetCardType() != CardType.Dino || !HasAbilityKey(source, MaiasauraAbilityKey) || !Enum.IsDefined(typeof(MaiasauraBenefit), benefit))
         {
             return false;
         }
-        if (!Enum.IsDefined(typeof(MaiasauraBenefit), benefit) || !source.TapCard())
+        if (!source.TapCard())
         {
             return false;
         }
-        int currentTurn = _game.GetTurnCount;
-        int expirationTurn = currentTurn + 2;
-        foreach (CardInstance recipient in _game.Board.GetCardsControlledBy(player))
+        MaiasauraActivatedEffect effect = new MaiasauraActivatedEffect(source, player, benefit, _game.GetTurnCount);
+        if (!_game.AddPendingEffect(effect, player))
         {
-            if (!IsMaiasauraRecipient(source, recipient))
-            {
-                continue;
-            }
-            bool grantApplied;
-            if (benefit == MaiasauraBenefit.KeenEyes)
-            {
-                grantApplied = recipient.AddTemporaryKeywordModifier(Keywords.KeenEyes, currentTurn, TemporaryStatModifierDuration.StartOfTurn, expirationTurn);
-            }
-            else
-            {
-                grantApplied = recipient.AddTemporaryStatModifier(TemporaryStat.Defense, 1, currentTurn, TemporaryStatModifierDuration.StartOfTurn, expirationTurn);
-            }
-            if (!grantApplied)
-            {
-                return false;
-            }
+            source.UntapCard();
+            return false;
         }
         return true;
     }
@@ -333,57 +303,19 @@ public class ActivatedAbilityResolver
             return false;
         }
         PlayerState? opponent = _game.GetNonActivePlayer();
-        bool selectedFromOwnTarpits = player.Tarpits.Contains(selectedTarpitsCard);
-        bool selectedFromOpponentTarpits = opponent != null && opponent.Tarpits.Contains(selectedTarpitsCard);
-        if (selectedFromOwnTarpits == selectedFromOpponentTarpits)
+        bool inOwnTarpits = player.Tarpits.Contains(selectedTarpitsCard);
+        bool inOpponentTarpits = opponent != null && opponent.Tarpits.Contains(selectedTarpitsCard);
+        if (inOwnTarpits == inOpponentTarpits)
         {
             return false;
         }
-        PlayerState? tarpitsOwner = opponent;
-        if (selectedFromOwnTarpits)
-        {
-            tarpitsOwner = player;
-        }
-        if (tarpitsOwner == null)
-        {
-            return false;
-        }
-        CardInstance? removedCard = tarpitsOwner.Tarpits.SearchAndRemove(card => card == selectedTarpitsCard);
-        if (removedCard == null)
-        {
-            return false;
-        }
-        if (!removedCard.SendToExile())
-        {
-            tarpitsOwner.Tarpits.Push(removedCard);
-            return false;
-        }
-        if (!tarpitsOwner.Exile.Push(removedCard))
-        {
-            removedCard.SendToTarpits();
-            tarpitsOwner.Tarpits.Push(removedCard);
-            return false;
-        }
-        if (!source.ModifyCurrentHealth(2, allowExceedingMax: false))
-        {
-            return false;
-        }
-        if (!source.AddTemporaryStatModifier(TemporaryStat.Attack, 1, currentTurn, TemporaryStatModifierDuration.EndOfTurn, currentTurn))
+        MajungasaurusActivatedEffect effect = new MajungasaurusActivatedEffect(source, player, selectedTarpitsCard, currentTurn);
+        if (!_game.AddPendingEffect(effect, player))
         {
             return false;
         }
         MarkAbilityUsedThisTurn(source, MajungasaurusAbilityKey, currentTurn);
         return true;
-    }
-    private bool IsMaiasauraRecipient(CardInstance source, CardInstance candidate)
-    {
-        if (candidate == source || !_game.Board.IsCardInPlay(candidate) || candidate.GetCardType() != CardType.Dino || !candidate.HasTrait(Traits.Herbivore))
-        {
-            return false;
-        }
-        BiomeType sourceBiome = source.GetCurrentBiome();
-        BiomeType candidateBiome = candidate.GetCurrentBiome();
-        return candidateBiome == sourceBiome || Biome.AreAdjacent(candidateBiome, sourceBiome);
     }
     private bool CanUseMainPhaseDinosaurAbility(PlayerState player, CardInstance source)
     {

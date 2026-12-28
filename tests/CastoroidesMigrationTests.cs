@@ -23,7 +23,27 @@ public sealed class CastoroidesMigrationTests
 
         Assert.True(game.Board.SendCardToTarpits(enemy));
         Assert.True(Migrate(game, active, migrant, migration));
+        if (migration == "Runner")
+        {
+            BeachedTestFixtures.ResolveTopEffect(game);
+        }
         Assert.Equal(BiomeType.Wetlands, migrant.GetCurrentBiome());
+    }
+    [Fact]
+    public void RunnerCannotEnterABiomeAnEnemyCastoroidesOccupiesBeforeResolution()
+    {
+        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out PlayerState opponent);
+        CardInstance migrant = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Plains, keywords: new[] { Keywords.Runner });
+        Assert.True(migrant.UntapCard());
+        Assert.True(game.UseRunner(active, migrant, BiomeType.Wetlands));
+
+        AddCastoroides(game, opponent);
+        BeachedTestFixtures.ResolveTopEffect(game);
+        GameTestSetup.CloseEmptyResponseWindow(game);
+
+        Assert.Equal(BiomeType.Plains, migrant.GetCurrentBiome());
+        Assert.True(migrant.IsTapped());
+        Assert.True(migrant.HasUsedRunnerThisTurn());
     }
     [Fact]
     public void EnemyCastoroidesAllowsCardPlayIntoItsBiome()

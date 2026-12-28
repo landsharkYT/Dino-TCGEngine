@@ -209,7 +209,7 @@ public sealed class GameEngineCliCommandTests
         CardInstance first = fixture.Active.Hand.GetCards()[0];
         CardInstance second = fixture.Active.Hand.GetCards()[1];
 
-        string output = GameEngineCliHarness.RunMatch(fixture, $"biomass {first.GetInstanceID()}", $"biomass {second.GetInstanceID()}", "biomass 999999999", "quit");
+        string output = GameEngineCliHarness.RunMatch(fixture, $"biomass {first.GetInstanceID()}", "pass", "pass", $"biomass {second.GetInstanceID()}", "biomass 999999999", "quit");
 
         Assert.Contains("Biomass placement was rejected.", output);
         Assert.Contains("That instance ID is not in your hand.", output);
@@ -225,7 +225,7 @@ public sealed class GameEngineCliCommandTests
         CliGame fixture = GameEngineCliHarness.CreateGame();
         CardInstance rowCard = fixture.Active.Hand.GetCards()[0];
 
-        string output = GameEngineCliHarness.RunMatch(fixture, $"biomass {rowCard.GetInstanceID()}", $"tap {rowCard.GetInstanceID()}", $"tap {rowCard.GetInstanceID()}", "tap 999999999", "quit");
+        string output = GameEngineCliHarness.RunMatch(fixture, $"biomass {rowCard.GetInstanceID()}", "pass", "pass", $"tap {rowCard.GetInstanceID()}", $"tap {rowCard.GetInstanceID()}", "tap 999999999", "quit");
 
         Assert.True(rowCard.IsTapped());
         Assert.Equal(1, fixture.Active.GetCurrentBiomass());
@@ -331,6 +331,9 @@ public sealed class GameEngineCliCommandTests
         Assert.Contains("That ID is not a Phenomenon in your hand.", output);
         Assert.Same(phenomenon, fixture.Game.Board.CurrentPhenomenon);
         Assert.Equal(CardZones.InPlay, phenomenon.GetCurrentZoneName());
+        Assert.True(fixture.Game.IsResponseWindowOpen());
+        Assert.False(fixture.Game.HasPendingEffects());
+        Assert.Same(fixture.Opponent, fixture.Game.GetPriorityPlayer());
     }
     [Fact]
     public void AdaptCommandRequiresFriendlyHostAndResolvesThroughPriority()
@@ -386,19 +389,30 @@ public sealed class GameEngineCliCommandTests
         Assert.Contains("Repair was rejected.", responseOutput);
         Assert.Contains("Runner migration was rejected.", responseOutput);
         Assert.Contains("Scavenge was rejected.", responseOutput);
+        Assert.DoesNotContain("use scavenge <sourceID> <tarpitsCardID>", responseOutput);
         Assert.Same(fixture.Active, fixture.Game.GetPriorityPlayer());
         Assert.Equal(1, runner.GetCurrentDefense());
         Assert.Equal(BiomeType.Tundra, runner.GetCurrentBiome());
         Assert.Equal(3, scavenger.GetCurrentHealth());
         Assert.True(fixture.Active.Tarpits.Contains(remains));
 
-        GameEngineCliHarness.RunMatch(fixture, "pass", "pass", repair, move, scavenge, "quit");
+        GameEngineCliHarness.RunMatch(fixture, "pass", "pass", repair, "quit");
+        Assert.True(fixture.Game.HasPendingEffects());
+        Assert.Same(fixture.Opponent, fixture.Game.GetPriorityPlayer());
+        Assert.Equal(1, runner.GetCurrentDefense());
+
+        GameEngineCliHarness.RunMatch(fixture, "pass", "pass", "pass", "pass", move, "pass", "pass", "pass", "pass", scavenge, "quit");
 
         Assert.Equal(2, runner.GetCurrentDefense());
         Assert.Equal(BiomeType.Wetlands, runner.GetCurrentBiome());
         Assert.True(runner.IsTapped());
-        Assert.Equal(scavenger.GetMaxHealth(), scavenger.GetCurrentHealth());
+        Assert.Equal(3, scavenger.GetCurrentHealth());
         Assert.True(fixture.Active.Exile.Contains(remains));
+        Assert.Same(fixture.Opponent, fixture.Game.GetPriorityPlayer());
+
+        GameEngineCliHarness.RunMatch(fixture, "pass", "pass", "pass", "pass", "quit");
+        Assert.Equal(scavenger.GetMaxHealth(), scavenger.GetCurrentHealth());
+        Assert.False(fixture.Game.IsResponseWindowOpen());
     }
     [Fact]
     public void ProwlerRunnerUsesResponsePriorityWithoutClosingTheWindow()
@@ -410,10 +424,17 @@ public sealed class GameEngineCliCommandTests
         string output = GameEngineCliHarness.RunMatch(fixture, $"use runner {runner.GetInstanceID()} Wetlands", "quit");
 
         Assert.Contains("use runner <sourceID> <biome>", output);
-        Assert.Equal(BiomeType.Wetlands, runner.GetCurrentBiome());
+        Assert.Equal(BiomeType.Tundra, runner.GetCurrentBiome());
         Assert.True(runner.IsTapped());
         Assert.True(fixture.Game.IsResponseWindowOpen());
-        Assert.Same(fixture.Opponent, fixture.Game.GetPriorityPlayer());
+        Assert.Same(fixture.Active, fixture.Game.GetPriorityPlayer());
+        Assert.True(fixture.Game.HasPendingEffects());
+
+        GameEngineCliHarness.RunMatch(fixture, "pass", "pass", "quit");
+
+        Assert.Equal(BiomeType.Wetlands, runner.GetCurrentBiome());
+        Assert.True(fixture.Game.IsResponseWindowOpen());
+        Assert.Same(fixture.Active, fixture.Game.GetPriorityPlayer());
         Assert.False(fixture.Game.HasPendingEffects());
     }
     [Theory]

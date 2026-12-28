@@ -344,16 +344,18 @@ public sealed class GameEngineAgentObservationTests
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
         CardInstance card = fixture.Active.Hand.GetCards()[0];
-        RecordingSource active = new RecordingSource(() => $"biomass {card.GetInstanceID()}", () => "quit");
+        RecordingSource active = new RecordingSource(() => $"biomass {card.GetInstanceID()}", () => "pass", () => "quit");
+        RecordingSource opponent = new RecordingSource(() => "pass");
 
-        await RunAsync(fixture, active, new RecordingSource());
+        await RunAsync(fixture, active, opponent);
 
-        Assert.Equal(2, active.Requests.Count);
+        Assert.Contains("response priority:", Assert.Single(opponent.Requests).Prompt);
+        Assert.Equal(3, active.Requests.Count);
         Assert.Contains("Biomass row cards: 0", active.Requests[0].Observation);
         Assert.Contains($"ID {card.GetInstanceID()} | {card.GetCardName()}", active.Requests[0].Observation);
-        Assert.Contains("Biomass row cards: 1", active.Requests[1].Observation);
-        Assert.Contains($"ID {card.GetInstanceID()} | production 1 | untapped | face-down", active.Requests[1].Observation);
-        Assert.DoesNotContain($"ID {card.GetInstanceID()} | {card.GetCardName()}", active.Requests[1].Observation);
+        Assert.Contains("Biomass row cards: 1", active.Requests[2].Observation);
+        Assert.Contains($"ID {card.GetInstanceID()} | production 1 | untapped | face-down", active.Requests[2].Observation);
+        Assert.DoesNotContain($"ID {card.GetInstanceID()} | {card.GetCardName()}", active.Requests[2].Observation);
         Assert.True(fixture.Active.Biomass.Contains(card));
     }
     [Fact]
