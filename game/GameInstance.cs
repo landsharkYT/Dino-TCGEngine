@@ -20,6 +20,7 @@ public class GameInstance
     private readonly TriggeredAbilityResolver _triggeredAbilityResolver;
     private readonly DinosaurMigrationAbilityResolver _dinosaurMigrationAbilityResolver;
     private bool _isResolvingPendingEffect;
+    private bool _combatStartPending;
     private readonly CardAbilityEffectFactory _cardAbilityEffectFactory;
     private int _toxicSporesEffectsPending;
     private readonly object _stateLock = new object();
@@ -472,7 +473,7 @@ public class GameInstance
         {
             return false;
         }
-        if (_responseWindow.HasPendingEffects())
+        if (_responseWindow.IsOpen || _responseWindow.HasPendingEffects())
         {
             return false;
         }
@@ -527,8 +528,16 @@ public class GameInstance
                 _board.ResolveFeeder(_activePlayer);
                 break;
             case GamePhases.Main:
-                _currentPhase = GamePhases.Combat;
-                _combatState.BeginCombat();
+                if (_activePlayer == null)
+                {
+                    return false;
+                }
+                PlayerState? opponent = GetOpponent(_activePlayer);
+                if (opponent == null || !_responseWindow.Open(opponent))
+                {
+                    return false;
+                }
+                _combatStartPending = true;
                 break;
             case GamePhases.Combat:
                 if(_combatState.Step != CombatStep.None)
@@ -624,8 +633,24 @@ public class GameInstance
     {
         lock (_stateLock)
         {
-            return _cardActionResolver.PlayCard(player, card, biome, target);
+            bool windowWasOpen = _responseWindow.IsOpen;
+            bool played = _cardActionResolver.PlayCard(player, card, biome, target);
+            return FinishResponseSpeedCardPlay(player, played, windowWasOpen);
         }
+    }
+    private bool FinishResponseSpeedCardPlay(PlayerState player, bool played, bool windowWasOpen)
+    {
+        if (!played || !windowWasOpen || !_responseWindow.IsOpen || _isResolvingPendingEffect || _status != GameStatus.active)
+        {
+            return played;
+        }
+        PlayerState? opponent = GetOpponent(player);
+        if (opponent != null)
+        {
+            _responseWindow.ResetPasses();
+            _responseWindow.SetPriority(opponent);
+        }
+        return played;
     }
     public bool PlayAdaptation(PlayerState player, CardInstance adaptation, CardInstance host)
     {
@@ -850,12 +875,21 @@ public class GameInstance
     {
         lock (_stateLock)
         {
-            return _cardActionResolver.PlayBiomassCard(player, card, biome, target);
+            bool windowWasOpen = _responseWindow.IsOpen;
+            bool played = _cardActionResolver.PlayBiomassCard(player, card, biome, target);
+            return FinishResponseSpeedCardPlay(player, played, windowWasOpen);
         }
     }
     public bool IsResponseWindowOpen()
     {
         return _responseWindow.IsOpen;
+    }
+    public bool IsCombatStartPending()
+    {
+        lock (_stateLock)
+        {
+            return _combatStartPending && _responseWindow.IsOpen;
+        }
     }
     public PlayerState? GetPriorityPlayer()
     {
@@ -1018,6 +1052,17 @@ public class GameInstance
             return _responseWindow.Open(firstPriorityPlayer);
         }
     }
+    public bool RequestMainPhaseResponseWindow(PlayerState player)
+    {
+        lock (_stateLock)
+        {
+            if (_status != GameStatus.active || _currentPhase != GamePhases.Main || _activePlayer != player || _responseWindow.IsOpen || _responseWindow.HasPendingEffects())
+            {
+                return false;
+            }
+            return _responseWindow.Open(player);
+        }
+    }
     public bool PlayMappedInstant(PlayerState player, CardInstance card, CardInstance? target = null, CardInstance? selectedCard = null, BiomeType? selectedBiome = null, IReadOnlyList<DinosaurMigrationChoice>? migrationChoices = null)
     {
         lock (_stateLock)
@@ -1103,13 +1148,28 @@ public class GameInstance
             return true;
         }
     }
+    private bool CloseResponseWindowAndContinue()
+    {
+        _responseWindow.Close();
+        if (!_combatStartPending)
+        {
+            return true;
+        }
+        _combatStartPending = false;
+        if (_status != GameStatus.active || _currentPhase != GamePhases.Main)
+        {
+            return true;
+        }
+        _currentPhase = GamePhases.Combat;
+        _combatState.BeginCombat();
+        return true;
+    }
     private bool ResolveTopPendingEffect()
     {
         PendingEffect? effect = _responseWindow.PopEffect();
         if (effect == null)
         {
-            _responseWindow.Close();
-            return true;
+            return CloseResponseWindowAndContinue();
         }
         bool effectResolved;
         bool wasResolvingPendingEffect = _isResolvingPendingEffect;
@@ -1137,15 +1197,9 @@ public class GameInstance
         CheckWinCondition();
         if (_status != GameStatus.active)
         {
-            _responseWindow.Close();
-            return true;
+            return CloseResponseWindowAndContinue();
         }
         _responseWindow.ResetPasses();
-        if (!_responseWindow.HasPendingEffects())
-        {
-            _responseWindow.Close();
-            return true;
-        }
         if (_activePlayer == null)
         {
             return false;

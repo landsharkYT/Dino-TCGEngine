@@ -90,7 +90,7 @@ public sealed class MeteorShowerTests
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
         Assert.Contains(scenario.Instant, scenario.Active.Tarpits.GetCards());
         Assert.False(scenario.Game.HasPendingEffects());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
     }
     [Fact]
     public void MeteorShowerUsesCurrentSizeAtResolution()
@@ -179,7 +179,7 @@ public sealed class MeteorShowerTests
         Assert.Equal(1, scenario.Active.Tarpits.GetCards().Count(card => card == scenario.Instant));
         Assert.Equal(CardZones.Tarpits, eligible.GetCurrentZoneName());
         Assert.False(scenario.Game.HasPendingEffects());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.False(scenario.Game.PassPriority(scenario.Active));
     }
     private static Scenario ReadyScenario(int biomass = 5)

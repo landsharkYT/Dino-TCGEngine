@@ -98,7 +98,7 @@ public sealed class GameEngineCliGapTests
         CardInstance attacker = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
         Assert.True(fixture.Opponent.SetHealth(attacker.GetCurrentAttack()));
 
-        string output = GameEngineCliHarness.RunMatch(fixture, $"attack {attacker.GetInstanceID()}", "block-done", "resolve");
+        string output = GameEngineCliHarness.RunMatch(fixture, $"attack {attacker.GetInstanceID()}", "pass", "pass", "block-done", "pass", "pass", "resolve");
 
         Assert.Equal(GameInstance.GameStatus.won, fixture.Game.GetCurrentGameStatus);
         Assert.Same(fixture.Active, fixture.Game.GetWinningPlayer());
@@ -118,7 +118,7 @@ public sealed class GameEngineCliGapTests
         Assert.Equal(BiomeType.Plains, opponentCard.GetCurrentBiome());
         Assert.Same(phenomenon, fixture.Game.Board.CurrentPhenomenon);
 
-        Assert.True(fixture.Game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(fixture.Game));
         string attackOutput = GameEngineCliHarness.RunMatch(fixture, $"attack {phenomenon.GetInstanceID()}", $"attack {opponentCard.GetInstanceID()}", "quit");
 
         Assert.Contains("Every attacker ID must be one of your dinosaurs in play.", attackOutput);
@@ -133,7 +133,7 @@ public sealed class GameEngineCliGapTests
         CardInstance undeclared = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
         CardInstance blocker = GameEngineCliHarness.InPlay(fixture, fixture.Opponent, BiomeType.Plains);
 
-        string output = GameEngineCliHarness.RunMatch(fixture, $"attack {declared.GetInstanceID()}", $"block {undeclared.GetInstanceID()} {blocker.GetInstanceID()}", "quit");
+        string output = GameEngineCliHarness.RunMatch(fixture, $"attack {declared.GetInstanceID()}", "pass", "pass", $"block {undeclared.GetInstanceID()} {blocker.GetInstanceID()}", "quit");
 
         Assert.Contains("That block or optional ability choice was rejected.", output);
         Assert.Empty(fixture.Game.CombatState.Blockers[declared]);
@@ -145,6 +145,7 @@ public sealed class GameEngineCliGapTests
     {
         CliGame blockers = GameEngineCliHarness.CreateGame(GameInstance.GamePhases.Combat);
         Assert.True(blockers.Game.DeclareAttackers(blockers.Active, new List<CardInstance>()));
+        GameTestSetup.CloseEmptyResponseWindow(blockers.Game);
         GameEngineCliHarness.RunMatch(blockers);
         Assert.Equal(GameInstance.CombatStep.DeclareBlockers, blockers.Game.CombatState.Step);
 
@@ -156,9 +157,11 @@ public sealed class GameEngineCliGapTests
     }
     private static void EnterCleanup(CliGame fixture)
     {
-        Assert.True(fixture.Game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(fixture.Game));
         Assert.True(fixture.Game.DeclareAttackers(fixture.Active, new List<CardInstance>()));
+        GameTestSetup.CloseEmptyResponseWindow(fixture.Game);
         Assert.True(fixture.Game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(fixture.Game);
         Assert.True(fixture.Game.ResolveCombat());
         Assert.True(fixture.Game.AdvancePhase());
         Assert.True(fixture.Game.AdvancePhase());

@@ -92,9 +92,11 @@ public sealed class DinosaurMigrationAbilityTests
     }
     private static void FinishTurn(GameInstance game, PlayerState active)
     {
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.True(game.DeclareAttackers(active, new List<CardInstance>()));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());

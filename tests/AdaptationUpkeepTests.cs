@@ -90,6 +90,7 @@ public sealed class AdaptationUpkeepTests
 
         Assert.Equal(5, host.GetCurrentHealth());
         Assert.False(game.HasPendingEffects());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.AdvancePhase());
         Assert.Equal(GameInstance.GamePhases.Draw, game.GetCurrentPhase);
         Assert.False(game.HasPendingEffects());

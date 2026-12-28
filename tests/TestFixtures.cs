@@ -58,14 +58,32 @@ internal static partial class SmokeTests
     }
     private static void AdvanceToCombat(GameInstance game)
     {
-        if (game.GetCurrentPhase == GameInstance.GamePhases.Main) Check(game.AdvancePhase(), "Setup should advance to Combat.");
+        if (game.GetCurrentPhase == GameInstance.GamePhases.Main) Check(GameTestSetup.AdvanceToCombat(game), "Setup should advance to Combat.");
         Check(game.GetCurrentPhase == GameInstance.GamePhases.Combat, "Setup should reach Combat.");
+    }
+    private static bool DeclareAttackersAndPassPriority(GameInstance game, PlayerState player, List<CardInstance> attackers)
+    {
+        if (!game.DeclareAttackers(player, attackers))
+        {
+            return false;
+        }
+        GameTestSetup.CloseEmptyResponseWindow(game);
+        return true;
+    }
+    private static bool FinishBlockersAndPassPriority(GameInstance game)
+    {
+        if (!game.FinishBlockerDeclaration())
+        {
+            return false;
+        }
+        GameTestSetup.CloseEmptyResponseWindow(game);
+        return true;
     }
     private static void EndEmptyCombatTurn(GameInstance game)
     {
         Check(game.GetCurrentPhase == GameInstance.GamePhases.Combat, "Empty combat should begin in Combat.");
         var active = game.GetActivePlayer()!;
-        Check(game.DeclareAttackers(active, new List<CardInstance>()) && game.FinishBlockerDeclaration() && game.ResolveCombat(), "Empty combat should resolve.");
+        Check(DeclareAttackersAndPassPriority(game, active, new List<CardInstance>()) && FinishBlockersAndPassPriority(game) && game.ResolveCombat(), "Empty combat should resolve.");
         Check(game.AdvancePhase() && game.AdvancePhase() && game.AdvancePhase(), "Empty combat should end the turn.");
     }
 }

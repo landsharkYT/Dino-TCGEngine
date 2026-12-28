@@ -20,7 +20,7 @@ public class CombatCoordinator
         {
             return false;
         }
-        if (_game.HasPendingEffects())
+        if (_game.IsResponseWindowOpen() || _game.HasPendingEffects())
         {
             return false;
         }
@@ -72,7 +72,7 @@ public class CombatCoordinator
         {
             return false;
         }
-        if (_game.HasPendingEffects())
+        if (_game.IsResponseWindowOpen() || _game.HasPendingEffects())
         {
             return false;
         }
@@ -82,7 +82,16 @@ public class CombatCoordinator
             return false;
         }
         List<PendingEffect> attackTriggers = _dinosaurCombatDeclarationAbilityResolver.CreateAttackDeclarationEffects(selectedAttackers);
-        return _game.AddTriggeredEffects(attackTriggers);
+        if (attackTriggers.Count > 0)
+        {
+            return _game.AddTriggeredEffects(attackTriggers);
+        }
+        PlayerState? defender = _game.GetNonActivePlayer();
+        if (defender == null)
+        {
+            return false;
+        }
+        return _game.OpenResponseWindow(defender);
     }
     public bool DeclareBlocker(PlayerState defender, CardInstance attacker, CardInstance blocker, CardInstance? grapplerTarget = null, IReadOnlyList<CardInstance>? tenontosaurusSources = null, bool payForTrilobite = false)
     {
@@ -94,7 +103,7 @@ public class CombatCoordinator
         {
             return false;
         }
-        if (_game.HasPendingEffects())
+        if (_game.IsResponseWindowOpen() || _game.HasPendingEffects())
         {
             return false;
         }
@@ -150,7 +159,7 @@ public class CombatCoordinator
         {
             return false;
         }
-        if (_game.HasPendingEffects())
+        if (_game.IsResponseWindowOpen() || _game.HasPendingEffects())
         {
             return false;
         }
@@ -160,10 +169,20 @@ public class CombatCoordinator
         {
             return false;
         }
-        List<PendingEffect> blockTriggers = combatState.PendingBlockDeclarationEffects.OrderByDescending(effect => effect?.Controller == activePlayer).ToList();
-        if (!_game.AddTriggeredEffects(blockTriggers))
+        List<PendingEffect> blockTriggers = combatState.PendingBlockDeclarationEffects.OrderByDescending(effect => effect.Controller == activePlayer).ToList();
+        if (blockTriggers.Count > 0)
         {
-            return false;
+            if (!_game.AddTriggeredEffects(blockTriggers))
+            {
+                return false;
+            }
+        }
+        else
+        {
+            if (activePlayer == null || !_game.OpenResponseWindow(activePlayer))
+            {
+                return false;
+            }
         }
         combatState.PendingBlockDeclarationEffects.Clear();
         combatState.BeginDamageStep();

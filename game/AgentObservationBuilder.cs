@@ -29,6 +29,7 @@ internal static class AgentObservationBuilder
             ActivePlayer = activePlayerId,
             PriorityPlayer = priorityPlayerId,
             ResponseWindowOpen = game.IsResponseWindowOpen(),
+            CombatStartPending = game.IsCombatStartPending(),
             CurrentPhenomenonInstanceId = phenomenon?.GetInstanceID(),
             You = you,
             Opponent = opponentObservation,

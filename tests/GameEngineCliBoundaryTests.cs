@@ -4,6 +4,19 @@ using Xunit;
 public sealed class GameEngineCliBoundaryTests
 {
     [Fact]
+    public void RespondCommandOpensMainPriorityAndIsRejectedInCombat()
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame();
+
+        string output = GameEngineCliHarness.RunMatch(fixture, "respond", "pass", "pass", "advance", "pass", "pass", "respond", "quit");
+
+        Assert.Contains("Main. Type advance, respond,", output);
+        Assert.Contains("response priority:", output);
+        Assert.Contains("A response window cannot be opened now.", output);
+        Assert.Equal(GameInstance.GamePhases.Combat, fixture.Game.GetCurrentPhase);
+        Assert.False(fixture.Game.IsResponseWindowOpen());
+    }
+    [Fact]
     public void PlayBiomassCommandReplaysEligibleOlderCardAndRejectsUnknownId()
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
@@ -41,7 +54,7 @@ public sealed class GameEngineCliBoundaryTests
 
         string output = GameEngineCliHarness.RunMatch(fixture, $"play-biomass {card.GetInstanceID()} Plains", "quit");
 
-        Assert.Contains("Playing that Biomass card was rejected.", output);
+        Assert.Contains("Card play was rejected.", output);
         Assert.True(fixture.Active.Biomass.Contains(card));
         Assert.Equal(CardZones.Biomass, card.GetCurrentZoneName());
         Assert.Equal(2, fixture.Active.GetCurrentBiomass());
@@ -89,7 +102,7 @@ public sealed class GameEngineCliBoundaryTests
         CardInstance friendly = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
         CardInstance blocker = GameEngineCliHarness.InPlay(fixture, fixture.Opponent, BiomeType.Plains);
 
-        string output = GameEngineCliHarness.RunMatch(fixture, $"attack {attacker.GetInstanceID()}", $"block {friendly.GetInstanceID()} {blocker.GetInstanceID()}", $"block {attacker.GetInstanceID()} {friendly.GetInstanceID()}", "quit");
+        string output = GameEngineCliHarness.RunMatch(fixture, $"attack {attacker.GetInstanceID()}", "pass", "pass", $"block {friendly.GetInstanceID()} {blocker.GetInstanceID()}", $"block {attacker.GetInstanceID()} {friendly.GetInstanceID()}", "quit");
 
         Assert.Contains("That block or optional ability choice was rejected.", output);
         Assert.Contains("That blocker ID is not one of your dinosaurs in play.", output);
@@ -103,7 +116,7 @@ public sealed class GameEngineCliBoundaryTests
         CardInstance attacker = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains, keywords: new[] { Keywords.Fearsome });
         CardInstance blocker = GameEngineCliHarness.InPlay(fixture, fixture.Opponent, BiomeType.Plains);
 
-        string output = GameEngineCliHarness.RunMatch(fixture, $"attack {attacker.GetInstanceID()}", $"block {attacker.GetInstanceID()} {blocker.GetInstanceID()}", "block-done", "quit");
+        string output = GameEngineCliHarness.RunMatch(fixture, $"attack {attacker.GetInstanceID()}", "pass", "pass", $"block {attacker.GetInstanceID()} {blocker.GetInstanceID()}", "block-done", "quit");
 
         Assert.Contains("Blocker declaration cannot finish yet.", output);
         Assert.Equal(GameInstance.CombatStep.DeclareBlockers, fixture.Game.CombatState.Step);
@@ -157,7 +170,7 @@ public sealed class GameEngineCliBoundaryTests
         Assert.True(fixture.Game.AddPendingEffect(lower, fixture.Active));
         Assert.True(fixture.Game.AddPendingEffect(upper, fixture.Opponent));
 
-        string output = GameEngineCliHarness.RunMatch(fixture, "pass", "pass", "pass", "pass", "quit");
+        string output = GameEngineCliHarness.RunMatch(fixture, "pass", "pass", "pass", "pass", "pass", "pass", "quit");
 
         Assert.Contains("response priority:", output);
         Assert.Equal(new[] { "upper", "lower" }, resolutionOrder);
@@ -205,9 +218,11 @@ public sealed class GameEngineCliBoundaryTests
     }
     private static void EnterCleanup(CliGame fixture)
     {
-        Assert.True(fixture.Game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(fixture.Game));
         Assert.True(fixture.Game.DeclareAttackers(fixture.Active, new List<CardInstance>()));
+        GameTestSetup.CloseEmptyResponseWindow(fixture.Game);
         Assert.True(fixture.Game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(fixture.Game);
         Assert.True(fixture.Game.ResolveCombat());
         Assert.True(fixture.Game.AdvancePhase());
         Assert.True(fixture.Game.AdvancePhase());
@@ -223,9 +238,11 @@ public sealed class GameEngineCliBoundaryTests
     private static void EndTurn(GameInstance game, PlayerState active)
     {
         Assert.Same(active, game.GetActivePlayer());
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.True(game.DeclareAttackers(active, new List<CardInstance>()));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());

@@ -77,8 +77,9 @@ internal static partial class SmokeTests
 
         Check(GameTestSetup.StartAndKeepOpeningHands(game, firstPlayer, secondPlayer), "The game should still start after setup rejection.");
         var active = game.GetActivePlayer()!;
-        Check(game.AdvancePhase() && game.AdvancePhase() && game.AdvancePhase() && game.AdvancePhase(), "The game should reach Combat after setup rejection.");
+        Check(game.AdvancePhase() && game.AdvancePhase() && game.AdvancePhase() && GameTestSetup.AdvanceToCombat(game), "The game should reach Combat after setup rejection.");
         Check(game.DeclareAttackers(active, new List<CardInstance>()), "A valid combat should still begin after setup rejection.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Check(game.FinishBlockerDeclaration(), "The combat step should remain valid after setup rejection.");
     }
     private static void FinishBlockerDeclarationEndedGameSmoke()
@@ -98,6 +99,7 @@ internal static partial class SmokeTests
         Check(!game.DeclareAttackers(attackerPlayer, attackersWithNull), "DeclareAttackers should reject a list containing a null card.");
         Check(!attacker.IsTapped(), "A null-card rejection should not tap the valid attacker.");
         Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }), "A valid attacker should still work after null-card rejection.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Check(game.DeclareBlocker(defenderPlayer, attacker, blocker), "The valid attacker should be present in combat after null-card rejection.");
     }
     private static void CardZoneConstantsSmoke()

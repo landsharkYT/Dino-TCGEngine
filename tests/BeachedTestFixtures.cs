@@ -56,7 +56,7 @@ internal static class BeachedTestFixtures
     public static GameInstance CombatGame(out PlayerState active, out PlayerState opponent)
     {
         GameInstance game = MainGame(out active, out opponent);
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.Equal(GameInstance.GamePhases.Combat, game.GetCurrentPhase);
         return game;
     }

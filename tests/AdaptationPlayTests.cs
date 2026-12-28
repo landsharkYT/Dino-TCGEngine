@@ -36,7 +36,7 @@ public sealed class AdaptationPlayTests
         Assert.Same(scenario.Active, scenario.Game.Board.GetController(scenario.Adaptation));
         Assert.Single(scenario.Host.GetAttachedCards());
         Assert.False(scenario.Game.HasPendingEffects());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.Null(scenario.Game.GetPriorityPlayer());
     }
     [Fact]
@@ -75,7 +75,7 @@ public sealed class AdaptationPlayTests
     public void PlayAdaptationRejectsWrongTimingAndExistingResponseState()
     {
         Scenario wrongPhase = ReadyScenario(918000);
-        Assert.True(wrongPhase.Game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(wrongPhase.Game));
         Assert.Equal(GameInstance.GamePhases.Combat, wrongPhase.Game.GetCurrentPhase);
         AssertRejectedWithoutChanges(wrongPhase, wrongPhase.Active, wrongPhase.Adaptation, wrongPhase.Host);
 
@@ -139,7 +139,7 @@ public sealed class AdaptationPlayTests
         Assert.Single(scenario.Host.GetAttachedCards());
         Assert.Equal(biomassAfterFirstPlay, scenario.Active.GetCurrentBiomass());
         Assert.False(scenario.Game.HasPendingEffects());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
     }
     [Fact]
     public void AdaptationGoesToOwnersTarpitsIfHostLeavesBeforeResolution()
@@ -156,7 +156,7 @@ public sealed class AdaptationPlayTests
         Assert.Null(scenario.Game.Board.GetController(scenario.Adaptation));
         Assert.Empty(scenario.Host.GetAttachedCards());
         Assert.False(scenario.Game.HasPendingEffects());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
     }
     [Fact]
     public void EvasiveManeuverCanMoveAdaptationHostBeforeAttachmentResolves()
@@ -194,7 +194,7 @@ public sealed class AdaptationPlayTests
         Assert.Equal(7, scenario.Active.GetCurrentBiomass());
         Assert.Equal(8, scenario.Opponent.GetCurrentBiomass());
         Assert.False(scenario.Game.HasPendingEffects());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
     }
     [Fact]
     public void EvasiveManeuverRejectsWrongTargetAndInvalidDestinationWhileAdaptationWaits()
@@ -243,10 +243,12 @@ public sealed class AdaptationPlayTests
         Assert.True(blocker.UntapCard());
         Assert.True(scenario.Host.HasKeyword(Keywords.Venomous.Name));
 
-        Assert.True(scenario.Game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(scenario.Game));
         Assert.True(scenario.Game.DeclareAttackers(scenario.Active, new List<CardInstance> { scenario.Host }));
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.True(scenario.Game.DeclareBlocker(scenario.Opponent, scenario.Host, blocker));
         Assert.True(scenario.Game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.True(scenario.Game.ResolveCombat());
 
         Assert.Equal(4, blocker.GetCurrentHealth());
@@ -266,10 +268,12 @@ public sealed class AdaptationPlayTests
 
         Assert.Equal(5, scenario.Host.GetCurrentDefense());
         Assert.True(scenario.Host.HasKeyword(Keywords.ThickHide.Name));
-        Assert.True(scenario.Game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(scenario.Game));
         Assert.True(scenario.Game.DeclareAttackers(scenario.Active, new List<CardInstance> { scenario.Host }));
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.True(scenario.Game.DeclareBlocker(scenario.Opponent, scenario.Host, blocker));
         Assert.True(scenario.Game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.True(scenario.Game.ResolveCombat());
 
         Assert.Equal(4, scenario.Host.GetCurrentHealth());

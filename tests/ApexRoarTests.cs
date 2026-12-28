@@ -52,7 +52,7 @@ public sealed class ApexRoarTests
         Assert.Single(scenario.Active.Tarpits.GetCards(), card => card == scenario.ApexRoar);
         Assert.Single(scenario.Opponent.Tarpits.GetCards(), card => card == enemyInstant);
         Assert.False(scenario.Game.HasPendingEffects());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
     }
     [Fact]
     public void ApexRoarRejectsWhenThereIsNoResponseWindowOrNoPendingEffect()

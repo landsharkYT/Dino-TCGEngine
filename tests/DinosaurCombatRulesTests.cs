@@ -14,8 +14,25 @@ public sealed class DinosaurCombatRulesTests
         CardInstance blocker = AddDinosaur(game.Board, defender, abilityKey);
 
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareBlocker(defender, attacker, blocker));
         Assert.Equal(canFinish, game.FinishBlockerDeclaration());
+    }
+    [Fact]
+    public void FearsomeAttackerMayRemainUnblockedWhenDefenderHasNoLegalBlocker()
+    {
+        GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState defender);
+        CardInstance attacker = AddDinosaur(game.Board, active, attack: 3, keywords: new[] { Keywords.Fearsome }, biome: BiomeType.Wetlands);
+        CardInstance defenderCard = AddDinosaur(game.Board, defender, biome: BiomeType.Plains);
+        int healthBefore = defender.GetHealth();
+
+        Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
+        Assert.False(game.DeclareBlocker(defender, attacker, defenderCard));
+        Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
+        Assert.True(game.ResolveCombat());
+        Assert.Equal(healthBefore - 3, defender.GetHealth());
     }
     [Fact]
     public void GiganotosaurusCanBlockLargerApexButStillObeysFlyingRestrictions()
@@ -26,6 +43,7 @@ public sealed class DinosaurCombatRulesTests
         CardInstance otherBlocker = AddDinosaur(game.Board, defender);
 
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.False(game.DeclareBlocker(defender, attacker, otherBlocker));
         Assert.True(attacker.AddTrait(Traits.Flying));
         Assert.False(game.DeclareBlocker(defender, attacker, giganotosaurus));
@@ -59,6 +77,7 @@ public sealed class DinosaurCombatRulesTests
         Assert.Equal(2, oxalaia.GetCurrentAttack());
         Assert.False(oxalaia.HasKeyword(Keywords.Reach.Name));
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { flyer }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.Equal(canBlock, game.DeclareBlocker(defender, flyer, oxalaia));
     }
     [Theory]
@@ -104,6 +123,7 @@ public sealed class DinosaurCombatRulesTests
         Assert.False(game.Board.CanTargetCard(hunter, basilosaurus));
         Assert.False(game.DeclareAttackers(active, attackers, hunterTargets: hunterTargets));
         Assert.True(game.DeclareAttackers(active, attackers));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareBlocker(defender, hunter, basilosaurus));
         Assert.True(game.FinishBlockerDeclaration());
     }
@@ -119,6 +139,7 @@ public sealed class DinosaurCombatRulesTests
 
         Assert.True(game.Board.ResolveIntimidate(attacker, blocker, game.GetTurnCount));
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.Equal(canBlock, game.DeclareBlocker(defender, attacker, blocker));
     }
     [Theory]
@@ -136,8 +157,10 @@ public sealed class DinosaurCombatRulesTests
         int startingHealth = defender.GetHealth();
 
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareBlocker(defender, attacker, blocker));
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
         Assert.Contains(blocker, defender.Tarpits.GetCards());
         Assert.Equal(startingHealth - playerDamage, defender.GetHealth());
@@ -214,8 +237,10 @@ public sealed class DinosaurCombatRulesTests
         Dictionary<CardInstance, CardInstance> choices = new Dictionary<CardInstance, CardInstance> { [attackingKronosaurus] = defendingTarget, [otherGrappler] = defendingTarget };
 
         Assert.True(game.DeclareAttackers(active, attackers, grapplerTargets: choices));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareBlocker(defender, attackingTarget, defendingKronosaurus, attackingTarget));
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());
@@ -328,6 +353,7 @@ public sealed class DinosaurCombatRulesTests
         CardInstance adaptation = GameEngineCliHarness.InHand(defender, GameEngineCliHarness.Effect(CardType.Adaptation));
         Assert.True(game.Board.AttachAdaptation(defender, blocker, adaptation));
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
 
         Assert.False(game.DeclareBlocker(defender, attacker, blocker, attacker));
         Assert.Equal(GameInstance.CombatStep.DeclareBlockers, game.CombatState.Step);
@@ -348,6 +374,8 @@ public sealed class DinosaurCombatRulesTests
         {
             $"attack {attacker.GetInstanceID()} grappler {attacker.GetInstanceID()} {protectedDefender.GetInstanceID()}",
             $"attack {attacker.GetInstanceID()} {protectedAttacker.GetInstanceID()}",
+            "pass",
+            "pass",
             $"block {protectedAttacker.GetInstanceID()} {blocker.GetInstanceID()} grappler {protectedAttacker.GetInstanceID()}",
             "quit"
         });
@@ -374,6 +402,8 @@ public sealed class DinosaurCombatRulesTests
         Queue<string> commands = new Queue<string>(new[]
         {
             $"attack {attackerID} grappler {attackerID} {target.GetInstanceID()}",
+            "pass",
+            "pass",
             $"block {attackerID} {titanoboa.GetInstanceID()} grappler {attackerID}",
             "block-done",
             "quit"

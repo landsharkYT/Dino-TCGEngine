@@ -114,9 +114,11 @@ public sealed class FeedingFrenzyTests
         SetHealth(unblocked.Target, 3);
         PlayAndResolve(unblocked);
         Assert.True(unblocked.Target.UntapCard());
-        Assert.True(unblocked.Game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(unblocked.Game));
         Assert.True(unblocked.Game.DeclareAttackers(unblocked.Active, new List<CardInstance> { unblocked.Target }));
+        GameTestSetup.CloseEmptyResponseWindow(unblocked.Game);
         Assert.True(unblocked.Game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(unblocked.Game);
         Assert.True(unblocked.Game.ResolveCombat());
 
         Assert.Equal(3, unblocked.Target.GetCurrentHealth());
@@ -177,6 +179,7 @@ public sealed class FeedingFrenzyTests
     {
         Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, scenario.Target));
         ResolveAfterPlay(scenario);
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
     }
     private static void ResolveAfterPlay(FeedingScenario scenario)
     {
@@ -205,17 +208,21 @@ public sealed class FeedingFrenzyTests
     }
     private static void EnterCombatAndDeclareBlock(GameInstance game, PlayerState attackerPlayer, CardInstance attacker, PlayerState defender, CardInstance blocker)
     {
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.Equal(GameInstance.GamePhases.Combat, game.GetCurrentPhase);
         Assert.True(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareBlocker(defender, attacker, blocker));
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
     }
     private static void AdvanceToCleanup(GameInstance game, PlayerState active)
     {
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.True(game.DeclareAttackers(active, new List<CardInstance>()));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());

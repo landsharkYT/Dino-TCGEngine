@@ -162,7 +162,7 @@ public sealed class MarrowExtractionTests
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
         Assert.Single(scenario.Active.Tarpits.GetCards(), card => card == scenario.Instant);
         Assert.False(scenario.Game.HasPendingEffects());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
     }
     [Theory]
     [InlineData(false)]
@@ -334,7 +334,8 @@ public sealed class MarrowExtractionTests
 
         bool[] finalPasses = await Task.WhenAll(Task.Run(() => scenario.Game.PassPriority(scenario.Active)), Task.Run(() => scenario.Game.PassPriority(scenario.Active)));
 
-        Assert.True(finalPasses.Count(result => result) <= 1);
+        Assert.All(finalPasses, result => Assert.True(result));
+        Assert.Same(scenario.Opponent, scenario.Game.GetPriorityPlayer());
         Assert.Equal(scenario.Target.GetMaxHealth(), scenario.Target.GetCurrentHealth());
         Assert.Equal("exile", scenario.Selected.GetCurrentZoneName());
         Assert.Single(scenario.Active.Exile.GetCards(), card => card == scenario.Selected);
@@ -343,6 +344,8 @@ public sealed class MarrowExtractionTests
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
         Assert.Single(scenario.Active.Tarpits.GetCards(), card => card == scenario.Instant);
         Assert.False(scenario.Game.HasPendingEffects());
+        Assert.True(scenario.Game.IsResponseWindowOpen());
+        Assert.True(scenario.Game.PassPriority(scenario.Opponent));
         Assert.False(scenario.Game.IsResponseWindowOpen());
     }
     private static void AssertRejectedPlayUnchanged(Scenario scenario, CardInstance? target, CardInstance? selected)

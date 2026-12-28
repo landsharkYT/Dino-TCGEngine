@@ -162,11 +162,11 @@ public sealed class MetabolicOverdriveTests
     public void MetabolicOverdriveDoesNotRemoveAlreadyDeclaredAttackerFromCombat()
     {
         Scenario scenario = ReadyScenario(targetKeywords: new[] { Keywords.Haste });
-        Assert.True(scenario.Game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(scenario.Game));
         Assert.Equal(GameInstance.GamePhases.Combat, scenario.Game.GetCurrentPhase);
         Assert.True(scenario.Game.DeclareAttackers(scenario.Active, new List<CardInstance> { scenario.Target }));
         Assert.Contains(scenario.Target, scenario.Game.CombatState.Attackers);
-        Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
+        Assert.True(scenario.Game.PassPriority(scenario.Opponent));
 
         Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, scenario.Target));
         ResolvePlayed(scenario);
@@ -176,7 +176,9 @@ public sealed class MetabolicOverdriveTests
 
         PlayerState defender = scenario.Opponent;
         int healthBeforeCombat = defender.GetHealth();
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.True(scenario.Game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.True(scenario.Game.ResolveCombat());
         Assert.Equal(healthBeforeCombat - scenario.Target.GetCurrentAttack(), defender.GetHealth());
     }
@@ -200,7 +202,7 @@ public sealed class MetabolicOverdriveTests
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
         Assert.Equal(1, scenario.Active.Tarpits.GetCards().Count(card => card == scenario.Instant));
         Assert.False(scenario.Game.HasPendingEffects());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.False(scenario.Game.PassPriority(scenario.Active));
     }
     private static void AssertRejected(Scenario scenario, CardInstance target)
@@ -252,6 +254,7 @@ public sealed class MetabolicOverdriveTests
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
         Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, scenario.Target));
         ResolvePlayed(scenario);
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
     }
     private static void ResolvePlayed(Scenario scenario)
     {

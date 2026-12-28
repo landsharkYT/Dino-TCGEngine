@@ -10,6 +10,10 @@ internal sealed class GameStatePrinter
         output.AppendLine("Player status and zone counts:");
         AppendPlayerSummary(output, playerOne, viewingPlayer == playerOne, playerOne, playerTwo);
         AppendPlayerSummary(output, playerTwo, viewingPlayer == playerTwo, playerOne, playerTwo);
+        if (game.IsCombatStartPending())
+        {
+            output.AppendLine("Main is ending. Combat begins when this response window closes.");
+        }
         AppendPendingEffectStack(output, game);
         output.AppendLine("Your Biomass row:");
         foreach (CardInstance card in viewingPlayer.Biomass.GetCards())

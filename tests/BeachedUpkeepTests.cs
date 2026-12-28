@@ -94,6 +94,7 @@ public sealed class BeachedUpkeepTests
 
         BeachedTestFixtures.ResolveTopEffect(game);
         Assert.Equal(4, dinosaur.GetCurrentHealth());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.AdvancePhase());
 
         Assert.Equal(GameInstance.GamePhases.Draw, game.GetCurrentPhase);
@@ -178,6 +179,7 @@ public sealed class BeachedUpkeepTests
 
         Assert.False(game.HasPendingEffects());
         Assert.Equal(4, dinosaur.GetCurrentHealth());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.False(game.PassPriority(active));
         Assert.Equal(4, dinosaur.GetCurrentHealth());
         Assert.True(game.AdvancePhase());

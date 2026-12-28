@@ -49,7 +49,7 @@ internal static partial class SmokeTests
         Check(!TryUseScavenge(noKeyword.game, noKeyword.player, noKeyword.source, noKeyword.target) && noKeyword.source.GetCurrentHealth() == 2 && noKeyword.target.GetCurrentZoneName() == CardZones.Tarpits, "A source without Scavenge should be rejected without changing either card.");
 
         var outsideMain = CreateScavengeGame();
-        Check(outsideMain.game.AdvancePhase() && !TryUseScavenge(outsideMain.game, outsideMain.player, outsideMain.source, outsideMain.target) && outsideMain.source.GetCurrentHealth() == 2 && outsideMain.target.GetCurrentZoneName() == CardZones.Tarpits, "Scavenge should be rejected outside Main without changing either card.");
+        Check(GameTestSetup.AdvanceToCombat(outsideMain.game) && !TryUseScavenge(outsideMain.game, outsideMain.player, outsideMain.source, outsideMain.target) && outsideMain.source.GetCurrentHealth() == 2 && outsideMain.target.GetCurrentZoneName() == CardZones.Tarpits, "Scavenge should be rejected outside Main without changing either card.");
 
         var missingTarget = CreateScavengeGame();
         var elsewhere = Instance(25001);

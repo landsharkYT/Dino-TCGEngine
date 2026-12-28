@@ -20,7 +20,7 @@ public sealed class PurussaurusEntryTests
         BeachedTestFixtures.ResolveTopEffect(game);
 
         Assert.Equal(4, dinosaur.GetCurrentHealth());
-        Assert.False(game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(game);
     }
     [Theory]
     [InlineData("normal")]
@@ -48,7 +48,7 @@ public sealed class PurussaurusEntryTests
         Assert.Equal(5, dinosaur.GetCurrentHealth());
         BeachedTestFixtures.ResolveTopEffect(game);
         Assert.Equal(4, dinosaur.GetCurrentHealth());
-        Assert.False(game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(game);
     }
     [Fact]
     public void FriendlyPurussaurusAndEnemyPurussaurusInOtherBiomesDoNotTrigger()
@@ -78,7 +78,7 @@ public sealed class PurussaurusEntryTests
         Assert.True(game.IsResponseWindowOpen());
         BeachedTestFixtures.ResolveTopEffect(game);
         Assert.Equal(3, dinosaur.GetCurrentHealth());
-        Assert.False(game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(game);
     }
     [Theory]
     [InlineData(false)]
@@ -108,7 +108,7 @@ public sealed class PurussaurusEntryTests
         Assert.True(dinosaur.IsInTarpits());
         Assert.Null(game.Board.GetController(dinosaur));
         Assert.Same(dinosaur, Assert.Single(active.Tarpits.GetCards()));
-        Assert.False(game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(game);
     }
     private static CardInstance PlayDinosaurFromHand(GameInstance game, PlayerState player, BiomeType biome, int health = 5)
     {

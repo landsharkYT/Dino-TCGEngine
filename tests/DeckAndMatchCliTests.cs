@@ -933,6 +933,10 @@ public sealed class DeckAndMatchCliTests
             {
                 command = "keep";
             }
+            else if (prompt.Contains("response priority:", StringComparison.Ordinal))
+            {
+                command = "pass";
+            }
             else if (prompt.Contains("type block <", StringComparison.Ordinal))
             {
                 command = "block-done";

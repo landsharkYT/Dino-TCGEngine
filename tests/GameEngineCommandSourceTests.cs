@@ -37,8 +37,8 @@ public sealed class GameEngineCommandSourceTests
         Assert.True(fixture.Game.OpenResponseWindow(fixture.Opponent));
         CardInstance activeCard = fixture.Active.Hand.GetCards()[0];
         CardInstance opponentCard = fixture.Opponent.Hand.GetCards()[0];
-        RecordingCommandSource active = new RecordingCommandSource(() => "pass", () => "resolve", () => "attack none", () => "resolve", () => "quit");
-        RecordingCommandSource opponent = new RecordingCommandSource(() => "instant invalid", () => "pass", () => "block invalid", () => "block-done");
+        RecordingCommandSource active = new RecordingCommandSource(() => "pass", () => "resolve", () => "attack none", () => "pass", () => "pass", () => "resolve", () => "quit");
+        RecordingCommandSource opponent = new RecordingCommandSource(() => "instant invalid", () => "pass", () => "pass", () => "block invalid", () => "block-done", () => "pass");
 
         await CreateEngine(fixture, active, opponent).RunInteractiveMatchAsync(fixture.Game, fixture.First, fixture.Second);
 
@@ -48,11 +48,12 @@ public sealed class GameEngineCommandSourceTests
         Assert.StartsWith("Usage: block", opponent.Feedback[1]);
         Assert.Contains("response priority:", opponent.Requests[0].Prompt);
         Assert.Contains("Type advance,", active.Requests[1].Prompt);
-        Assert.Contains("block-done", opponent.Requests[2].Prompt);
+        Assert.Contains("response priority:", opponent.Requests[2].Prompt);
+        Assert.Contains("block-done", opponent.Requests[3].Prompt);
         Assert.Contains($"ID {activeCard.GetInstanceID()} |", active.Requests[1].Observation);
         Assert.DoesNotContain($"ID {opponentCard.GetInstanceID()} |", active.Requests[1].Observation);
-        Assert.Contains($"ID {opponentCard.GetInstanceID()} |", opponent.Requests[2].Observation);
-        Assert.DoesNotContain($"ID {activeCard.GetInstanceID()} |", opponent.Requests[2].Observation);
+        Assert.Contains($"ID {opponentCard.GetInstanceID()} |", opponent.Requests[3].Observation);
+        Assert.DoesNotContain($"ID {activeCard.GetInstanceID()} |", opponent.Requests[3].Observation);
         Assert.Equal(GameInstance.CombatStep.None, fixture.Game.CombatState.Step);
     }
     [Fact]

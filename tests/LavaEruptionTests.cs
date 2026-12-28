@@ -90,12 +90,14 @@ public sealed class LavaEruptionTests
 
         Assert.True(game.Board.MigrateCardByEffect(dinosaur, BiomeType.Plains));
         Assert.Equal(6, dinosaur.GetCurrentHealth());
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.Equal(GameInstance.GamePhases.Combat, game.GetCurrentPhase);
         Assert.Equal(6, dinosaur.GetCurrentHealth());
 
         Assert.True(game.DeclareAttackers(controller, new List<CardInstance>()));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
         Assert.True(game.AdvancePhase());
 
@@ -213,9 +215,11 @@ public sealed class LavaEruptionTests
     {
         Assert.Same(active, game.GetActivePlayer());
         Assert.Equal(GameInstance.GamePhases.Main, game.GetCurrentPhase);
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.True(game.DeclareAttackers(active, new List<CardInstance>()));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());

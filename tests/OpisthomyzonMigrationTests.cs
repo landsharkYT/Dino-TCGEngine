@@ -25,7 +25,7 @@ public sealed class OpisthomyzonMigrationTests
 
         Assert.Equal(expectedBiome, scenario.Opisthomyzon.GetCurrentBiome());
         Assert.Equal(0, scenario.Active.GetCurrentBiomass());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
     }
     [Theory]
     [InlineData(true)]
@@ -48,7 +48,7 @@ public sealed class OpisthomyzonMigrationTests
 
         Assert.Equal(BiomeType.Plains, scenario.Opisthomyzon.GetCurrentBiome());
         Assert.Equal(0, scenario.Active.GetCurrentBiomass());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
     }
     [Fact]
     public void TheHostMovingOutsideWetlandsOffersNoChoice()
@@ -83,7 +83,7 @@ public sealed class OpisthomyzonMigrationTests
         Assert.True(scenario.Game.SubmitPendingCardChoice(scenario.Active, replacement));
         Assert.True(replacement.HasTrait(Traits.Ectotherm));
         Assert.Equal(0, scenario.Active.GetCurrentBiomass());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
     }
     private static Scenario StartWithSymbiosisHost()
     {

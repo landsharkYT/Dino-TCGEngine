@@ -41,7 +41,9 @@ public enum AgentActionKind
     FinishBlockerDeclaration,
     ResolveCombat,
 
-    PassPriority,
+    // Preserve existing numeric action values.
+    OpenResponseWindow = 22,
+    PassPriority = 18,
     PlayInstant,
     SubmitPendingCardChoice,
     UseActivatedAbility
@@ -81,6 +83,7 @@ public sealed record AgentObservation
     public AgentPlayerId? ActivePlayer { get; init; }
     public AgentPlayerId? PriorityPlayer { get; init; }
     public bool ResponseWindowOpen { get; init; }
+    public bool CombatStartPending { get; init; }
 
     public long? CurrentPhenomenonInstanceId { get; init; }
 

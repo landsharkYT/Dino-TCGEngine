@@ -104,7 +104,7 @@ internal static partial class SmokeTests
         var game = CreateRepairGame(out var player, out var source, out var target);
         Check(source.AddKeyword(Keywords.Repair.Name, 1) && target.ApplyArmorDamage(1), "The source should have Repair 1 and the target should have armor damage.");
         Check(game.GetCurrentPhase == GameInstance.GamePhases.Main, "The Repair setup should begin in Main.");
-        Check(game.AdvancePhase() && game.GetCurrentPhase == GameInstance.GamePhases.Combat, "The game should leave Main before the rejection.");
+        Check(GameTestSetup.AdvanceToCombat(game) && game.GetCurrentPhase == GameInstance.GamePhases.Combat, "The game should leave Main before the rejection.");
         Check(!game.UseRepair(player, source, target), "Repair should be rejected outside Main.");
         Check(target.GetCurrentDefense() == 1, "An outside-Main rejection should not change DEF.");
     }

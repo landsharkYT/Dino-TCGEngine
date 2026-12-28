@@ -50,20 +50,119 @@ public sealed class AgentActionDispatcherTests
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
         GameInstance game = fixture.Game;
+        CardInstance dinosaur = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
+        CardInstance activeHandCard = fixture.Active.Hand.GetCards()[0];
+        CardInstance opponentBiomassCard = fixture.Opponent.Hand.GetCards()[0];
+        Assert.True(fixture.Opponent.AddCardToBiomass(opponentBiomassCard));
+        Assert.True(fixture.Active.AddBiomass(1));
         AgentAction advance = new AgentAction { Type = AgentActionKind.AdvancePhase };
+        AgentAction pass = new AgentAction { Type = AgentActionKind.PassPriority };
+        AgentAction tap = new AgentAction { Type = AgentActionKind.TapBiomass, CardInstanceId = opponentBiomassCard.GetInstanceID() };
         Assert.False(game.SubmitAgentAction(fixture.Opponent, advance));
         Assert.True(game.SubmitAgentAction(fixture.Active, advance));
         AgentAction declareNone = new AgentAction { Type = AgentActionKind.DeclareAttackers };
+        Assert.Equal(GameInstance.GamePhases.Main, game.GetCurrentPhase);
+        Assert.Equal(GameInstance.CombatStep.None, game.CombatState.Step);
+        Assert.True(game.IsResponseWindowOpen());
+        Assert.False(game.HasPendingEffects());
+        Assert.Same(fixture.Opponent, game.GetPriorityPlayer());
+        Assert.False(game.SubmitAgentAction(fixture.Active, declareNone));
+        Assert.False(game.SubmitAgentAction(fixture.Active, pass));
+        Assert.True(game.SubmitAgentAction(fixture.Opponent, tap));
+        Assert.Equal(opponentBiomassCard.GetBiomassProduction(), fixture.Opponent.GetCurrentBiomass());
+        Assert.True(game.SubmitAgentAction(fixture.Opponent, pass));
+        Assert.Equal(GameInstance.GamePhases.Main, game.GetCurrentPhase);
+        Assert.False(game.MigrateCard(fixture.Active, dinosaur, BiomeType.Wetlands));
+        Assert.False(game.BiomassCard(fixture.Active, activeHandCard));
+        Assert.Equal(BiomeType.Plains, dinosaur.GetCurrentBiome());
+        Assert.Equal(1, fixture.Active.GetCurrentBiomass());
+        Assert.True(fixture.Active.Hand.Contains(activeHandCard));
+        Assert.True(game.SubmitAgentAction(fixture.Active, pass));
+        Assert.False(game.IsResponseWindowOpen());
+        Assert.Equal(GameInstance.GamePhases.Combat, game.GetCurrentPhase);
         Assert.False(game.SubmitAgentAction(fixture.Opponent, declareNone));
         Assert.True(game.SubmitAgentAction(fixture.Active, declareNone));
         Assert.Empty(game.CombatState.Attackers);
 
         AgentAction finishBlocking = new AgentAction { Type = AgentActionKind.FinishBlockerDeclaration };
         Assert.False(game.SubmitAgentAction(fixture.Active, finishBlocking));
+        Assert.False(game.SubmitAgentAction(fixture.Opponent, finishBlocking));
+        Assert.Same(fixture.Opponent, game.GetPriorityPlayer());
+        Assert.True(game.SubmitAgentAction(fixture.Opponent, pass));
+        Assert.True(game.SubmitAgentAction(fixture.Active, pass));
         Assert.True(game.SubmitAgentAction(fixture.Opponent, finishBlocking));
         AgentAction resolve = new AgentAction { Type = AgentActionKind.ResolveCombat };
+        Assert.True(game.IsResponseWindowOpen());
+        Assert.Same(fixture.Active, game.GetPriorityPlayer());
+        Assert.False(game.SubmitAgentAction(fixture.Active, resolve));
+        Assert.True(game.SubmitAgentAction(fixture.Active, pass));
+        Assert.True(game.SubmitAgentAction(fixture.Opponent, pass));
         Assert.False(game.SubmitAgentAction(fixture.Opponent, resolve));
         Assert.True(game.SubmitAgentAction(fixture.Active, resolve));
+    }
+    [Fact]
+    public void DefenderCanPlayAnInstantAfterAttackersAreDeclared()
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame(GameInstance.GamePhases.Combat);
+        GameInstance game = fixture.Game;
+        CardInstance attacker = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
+        CardInstance blocker = GameEngineCliHarness.InPlay(fixture, fixture.Opponent, BiomeType.Plains);
+        CardInstance instant = AddMappedInstant(fixture.Opponent, "desperate-migration-effect");
+        Assert.True(fixture.Opponent.AddBiomass(2));
+        AgentAction attack = new AgentAction { Type = AgentActionKind.DeclareAttackers, Attackers = new[] { new AgentAttackDeclaration { AttackerInstanceId = attacker.GetInstanceID() } } };
+        AgentAction block = new AgentAction { Type = AgentActionKind.DeclareBlocker, AttackerInstanceId = attacker.GetInstanceID(), BlockerInstanceId = blocker.GetInstanceID() };
+        AgentAction pass = new AgentAction { Type = AgentActionKind.PassPriority };
+        AgentAction play = new AgentAction { Type = AgentActionKind.PlayInstant, CardInstanceId = instant.GetInstanceID(), MigrationChoicesProvided = true };
+
+        Assert.True(game.OpenResponseWindow(fixture.Active));
+        Assert.False(game.SubmitAgentAction(fixture.Active, attack));
+        Assert.False(attacker.IsTapped());
+        GameTestSetup.CloseEmptyResponseWindow(game);
+        Assert.True(game.SubmitAgentAction(fixture.Active, attack));
+        Assert.True(game.IsResponseWindowOpen());
+        Assert.False(game.HasPendingEffects());
+        Assert.Same(fixture.Opponent, game.GetPriorityPlayer());
+        Assert.False(game.SubmitAgentAction(fixture.Opponent, block));
+        Assert.Empty(game.CombatState.Blockers[attacker]);
+
+        Assert.True(game.SubmitAgentAction(fixture.Opponent, play));
+        Assert.True(game.SubmitAgentAction(fixture.Active, pass));
+        Assert.True(game.SubmitAgentAction(fixture.Opponent, pass));
+        Assert.True(fixture.Opponent.Tarpits.Contains(instant));
+        Assert.False(game.SubmitAgentAction(fixture.Opponent, block));
+        Assert.True(game.SubmitAgentAction(fixture.Active, pass));
+        Assert.False(game.SubmitAgentAction(fixture.Opponent, block));
+        Assert.True(game.SubmitAgentAction(fixture.Opponent, pass));
+        Assert.True(game.SubmitAgentAction(fixture.Opponent, block));
+        Assert.Same(blocker, Assert.Single(game.CombatState.Blockers[attacker]));
+    }
+    [Fact]
+    public void DefenderCanPlayProwlerAfterBlockersBeforeDamage()
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame(GameInstance.GamePhases.Combat);
+        GameInstance game = fixture.Game;
+        CardInstance attacker = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains, keywords: new[] { Keywords.Haste });
+        CardInstance blocker = GameEngineCliHarness.InPlay(fixture, fixture.Opponent, BiomeType.Plains);
+        CardInstance prowler = GameEngineCliHarness.InHand(fixture.Opponent, GameEngineCliHarness.Dinosaur(keywords: new[] { Keywords.Prowler }));
+
+        Assert.True(game.DeclareAttackers(fixture.Active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
+
+        Assert.True(game.DeclareBlocker(fixture.Opponent, attacker, blocker));
+        Assert.True(game.FinishBlockerDeclaration());
+        Assert.True(game.IsResponseWindowOpen());
+        Assert.Same(fixture.Active, game.GetPriorityPlayer());
+        Assert.False(game.ResolveCombat());
+
+        Assert.False(game.PlayCard(fixture.Opponent, prowler, BiomeType.Plains));
+        Assert.True(game.PassPriority(fixture.Active));
+        Assert.True(game.PlayCard(fixture.Opponent, prowler, BiomeType.Plains));
+        Assert.True(prowler.IsInPlay());
+        Assert.True(prowler.IsTapped());
+        Assert.Same(fixture.Active, game.GetPriorityPlayer());
+
+        GameTestSetup.CloseEmptyResponseWindow(game);
+        Assert.True(game.ResolveCombat());
     }
     [Fact]
     public void TypedAttackValidatesDeclarationsBeforeApplyingDevastateGrapplerAndHunter()
@@ -103,6 +202,102 @@ public sealed class AgentActionDispatcherTests
         Assert.True(grappleTarget.WasGrappledBy(attacker.GetInstanceID()));
         Assert.Same(hunterTarget, game.CombatState.HunterTargets[attacker]);
         Assert.Equal(GameInstance.CombatStep.DeclareBlockers, game.CombatState.Step);
+    }
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MainResponseWindowLetsBothAgentsPlayInstantsInStackOrder(bool enterCombat)
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame();
+        GameInstance game = fixture.Game;
+        PlayerState firstPlayer = fixture.Active;
+        PlayerState secondPlayer = fixture.Opponent;
+        AgentAction open = Assert.IsType<AgentAction>(JsonSerializer.Deserialize<AgentAction>("{\"type\":\"OpenResponseWindow\"}", AgentProtocolJson.CreateOptions()));
+        if (enterCombat)
+        {
+            (firstPlayer, secondPlayer) = (secondPlayer, firstPlayer);
+            open = new AgentAction { Type = AgentActionKind.AdvancePhase };
+        }
+        CardInstance first = AddMappedInstant(firstPlayer, "desperate-migration-effect");
+        CardInstance second = AddMappedInstant(secondPlayer, "desperate-migration-effect");
+        Assert.True(firstPlayer.AddBiomass(2));
+        Assert.True(secondPlayer.AddBiomass(2));
+        AgentAction play = new AgentAction { Type = AgentActionKind.PlayInstant, CardInstanceId = first.GetInstanceID(), MigrationChoicesProvided = true };
+        AgentAction pass = new AgentAction { Type = AgentActionKind.PassPriority };
+
+        Assert.True(game.SubmitAgentAction(fixture.Active, open));
+        Assert.Same(firstPlayer, game.GetPriorityPlayer());
+        Assert.True(game.SubmitAgentAction(firstPlayer, play));
+        Assert.Same(secondPlayer, game.GetPriorityPlayer());
+        Assert.True(game.SubmitAgentAction(secondPlayer, play with { CardInstanceId = second.GetInstanceID() }));
+
+        Assert.True(game.SubmitAgentAction(firstPlayer, pass));
+        Assert.True(game.SubmitAgentAction(secondPlayer, pass));
+        Assert.True(secondPlayer.Tarpits.Contains(second));
+        Assert.False(firstPlayer.Tarpits.Contains(first));
+        Assert.True(game.IsResponseWindowOpen());
+        Assert.Equal(GameInstance.GamePhases.Main, game.GetCurrentPhase);
+
+        Assert.True(game.SubmitAgentAction(fixture.Active, pass));
+        Assert.True(game.SubmitAgentAction(fixture.Opponent, pass));
+        Assert.True(firstPlayer.Tarpits.Contains(first));
+        Assert.False(game.HasPendingEffects());
+        Assert.True(game.IsResponseWindowOpen());
+        Assert.Same(fixture.Active, game.GetPriorityPlayer());
+        Assert.Equal(GameInstance.GamePhases.Main, game.GetCurrentPhase);
+        Assert.Equal(enterCombat, game.IsCombatStartPending());
+
+        Assert.True(game.SubmitAgentAction(fixture.Active, pass));
+        Assert.True(game.IsResponseWindowOpen());
+        Assert.Same(fixture.Opponent, game.GetPriorityPlayer());
+        Assert.True(game.SubmitAgentAction(fixture.Opponent, pass));
+        Assert.False(game.IsResponseWindowOpen());
+        if (enterCombat)
+        {
+            Assert.Equal(GameInstance.GamePhases.Combat, game.GetCurrentPhase);
+            Assert.Equal(GameInstance.CombatStep.DeclareAttackers, game.CombatState.Step);
+        }
+        else
+        {
+            Assert.Equal(GameInstance.GamePhases.Main, game.GetCurrentPhase);
+        }
+    }
+    [Fact]
+    public void EmptyMainResponseWindowBlocksOrdinaryPlayUntilBothPlayersPass()
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame();
+        GameInstance game = fixture.Game;
+        CardInstance dinosaur = GameEngineCliHarness.InHand(fixture.Active, GameEngineCliHarness.Dinosaur());
+        CardInstance unearthed = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains, keywords: new[] { Keywords.Unearthed });
+        Assert.True(game.Board.SendCardToTarpits(unearthed));
+        Assert.True(fixture.Active.AddBiomass(5));
+        AgentAction open = new AgentAction { Type = AgentActionKind.OpenResponseWindow };
+        AgentAction pass = new AgentAction { Type = AgentActionKind.PassPriority };
+        AgentAction advance = new AgentAction { Type = AgentActionKind.AdvancePhase };
+        AgentAction play = new AgentAction { Type = AgentActionKind.PlayDinosaurFromHand, CardInstanceId = dinosaur.GetInstanceID(), Biome = BiomeType.Plains };
+        AgentAction unearth = play with { Type = AgentActionKind.PlayUnearthedDinosaur, CardInstanceId = unearthed.GetInstanceID() };
+
+        Assert.False(game.SubmitAgentAction(fixture.Opponent, open));
+        Assert.True(game.SubmitAgentAction(fixture.Active, open));
+        Assert.False(game.SubmitAgentAction(fixture.Active, open));
+        Assert.Empty(game.GetPendingEffectViews());
+        Assert.False(game.SubmitAgentAction(fixture.Active, advance));
+        Assert.False(game.SubmitAgentAction(fixture.Active, play));
+        Assert.False(game.SubmitAgentAction(fixture.Active, unearth));
+        Assert.True(fixture.Active.Hand.Contains(dinosaur));
+        Assert.True(fixture.Active.Tarpits.Contains(unearthed));
+        Assert.Equal(5, fixture.Active.GetCurrentBiomass());
+
+        Assert.True(game.SubmitAgentAction(fixture.Active, pass));
+        Assert.True(game.IsResponseWindowOpen());
+        Assert.Same(fixture.Opponent, game.GetPriorityPlayer());
+        Assert.True(game.SubmitAgentAction(fixture.Opponent, pass));
+        Assert.False(game.IsResponseWindowOpen());
+        Assert.Equal(GameInstance.GamePhases.Main, game.GetCurrentPhase);
+        Assert.True(game.SubmitAgentAction(fixture.Active, play));
+        Assert.True(game.SubmitAgentAction(fixture.Active, unearth));
+        Assert.True(game.SubmitAgentAction(fixture.Active, advance));
+        Assert.False(game.SubmitAgentAction(fixture.Active, open));
     }
     [Fact]
     public void DesperateMigrationDistinguishesOmittedChoicesFromExplicitEmptyList()

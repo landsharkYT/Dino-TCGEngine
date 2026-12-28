@@ -85,7 +85,7 @@ public sealed class DesperateMigrationTests
         Assert.Equal(BiomeType.Wetlands, dinosaur.GetCurrentBiome());
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
         Assert.False(scenario.Game.HasPendingEffects());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
     }
     [Fact]
     public void MoreThanTwoChoicesAreRejectedBeforePaymentOrMovement()

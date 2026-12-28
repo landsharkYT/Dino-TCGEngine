@@ -168,7 +168,7 @@ public sealed class RulesGapTests
             Assert.Equal(0, order[^1]);
         }
         Assert.False(game.HasPendingEffects());
-        Assert.False(game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(game);
     }
     [Fact]
     public void TriggerBatchWithAnInvalidEntryLeavesTheResponseWindowUntouched()
@@ -188,7 +188,7 @@ public sealed class RulesGapTests
         Assert.True(game.PassPriority(active));
         Assert.Equal(1, Assert.Single(order));
         Assert.False(game.HasPendingEffects());
-        Assert.False(game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(game);
     }
     [Fact]
     public void PendingEffectsPreventPhaseAdvancement()
@@ -256,8 +256,9 @@ public sealed class RulesGapTests
         var attacker = active.Hand.Peek();
         Assert.True(attacker.AddKeyword(Keywords.Haste.Name, 1));
         Assert.True(active.AddBiomass(2) && game.PlayCard(active, attacker, BiomeType.Tundra));
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.FinishBlockerDeclaration());
         Assert.True(game.AddPendingEffect(new RecordingPendingEffect(active, 61017, new List<int>()), active));
 
@@ -280,6 +281,8 @@ public sealed class RulesGapTests
         Assert.Equal(GameInstance.CombatStep.DeclareAttackers, GetCombatStep(game));
         Assert.Empty(game.CombatState.Attackers);
         BeachedTestFixtures.ResolveTopEffect(game);
+        Assert.False(game.DeclareAttackers(active, attackers));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareAttackers(active, attackers));
 
         Assert.True(game.AddPendingEffect(new RecordingPendingEffect(defender, 2, resolutionOrder), defender));
@@ -288,6 +291,9 @@ public sealed class RulesGapTests
         Assert.Equal(GameInstance.CombatStep.DeclareBlockers, GetCombatStep(game));
         Assert.Empty(game.CombatState.Blockers[attacker]);
         BeachedTestFixtures.ResolveTopEffect(game);
+        Assert.False(game.DeclareBlocker(defender, attacker, blocker));
+        Assert.False(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareBlocker(defender, attacker, blocker));
         Assert.True(game.FinishBlockerDeclaration());
         Assert.Equal(GameInstance.CombatStep.Damage, GetCombatStep(game));
@@ -340,9 +346,11 @@ public sealed class RulesGapTests
         var attacker = active.Hand.Peek();
         Assert.True(attacker.AddKeyword(Keywords.Haste.Name, 1));
         Assert.True(active.AddBiomass(2) && game.PlayCard(active, attacker, BiomeType.Tundra));
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
 
         var results = await Task.WhenAll(Enumerable.Range(0, 64).Select(_ => Task.Run(game.ResolveCombat)));
 

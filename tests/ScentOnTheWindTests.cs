@@ -71,7 +71,7 @@ public sealed class ScentOnTheWindTests
         Assert.Equal(topToBottom.Skip(4).Reverse(), scenario.Active.Deck.GetCards());
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
         Assert.False(scenario.Game.HasPendingEffects());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.All(lookedAt, card => Assert.Equal(1, CountInPlayerZones(scenario.Active, card)));
     }
     [Fact]
@@ -156,7 +156,7 @@ public sealed class ScentOnTheWindTests
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
         Assert.Equal(GameInstance.GameStatus.active, scenario.Game.GetCurrentGameStatus);
         Assert.False(scenario.Game.HasPendingEffects());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
     }
     [Fact]
     public void InvalidScentChoiceLeavesChoiceAndCardsUnchanged()
@@ -248,7 +248,7 @@ public sealed class ScentOnTheWindTests
         Assert.All(topToBottom.Take(4), card => Assert.Equal(1, CountInPlayerZones(scenario.Active, card)));
         Assert.Equal(topToBottom.Skip(4).Reverse(), scenario.Active.Deck.GetCards());
         Assert.False(scenario.Game.HasPendingEffects());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
     }
     private static PendingCardChoice PlayUntilChoice(ScentScenario scenario)
     {

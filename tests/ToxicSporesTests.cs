@@ -95,8 +95,10 @@ public sealed class ToxicSporesTests
 
         BeginCombat(scenario);
         Assert.True(scenario.Game.DeclareAttackers(scenario.Active, new List<CardInstance> { firstAttacker, secondAttacker }));
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.True(scenario.Game.DeclareBlocker(scenario.Opponent, secondAttacker, blocker));
         Assert.True(scenario.Game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.True(scenario.Game.ResolveCombat());
         Assert.True(scenario.Game.AdvancePhase());
 
@@ -129,8 +131,10 @@ public sealed class ToxicSporesTests
 
         BeginCombat(scenario);
         Assert.True(scenario.Game.DeclareAttackers(scenario.Active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.True(scenario.Game.FinishBlockerDeclaration());
         Assert.True(scenario.Game.Board.SendCardToTarpits(attacker));
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.True(scenario.Game.ResolveCombat());
         Assert.True(scenario.Game.AdvancePhase());
 
@@ -166,10 +170,12 @@ public sealed class ToxicSporesTests
         Assert.True(scenario.Game.AdvancePhase());
         Assert.True(scenario.Game.AdvancePhase());
         Assert.Equal(GameInstance.GamePhases.Main, scenario.Game.GetCurrentPhase);
-        Assert.True(scenario.Game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(scenario.Game));
 
         Assert.True(scenario.Game.DeclareAttackers(scenario.Opponent, new List<CardInstance> { nextPlayersAttacker }));
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.True(scenario.Game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.True(scenario.Game.ResolveCombat());
         Assert.True(scenario.Game.AdvancePhase());
 
@@ -248,7 +254,9 @@ public sealed class ToxicSporesTests
 
         BeginCombat(scenario);
         Assert.True(scenario.Game.DeclareAttackers(scenario.Active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.True(scenario.Game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.True(scenario.Game.ResolveCombat());
         Assert.True(scenario.Game.AdvancePhase());
         Assert.Equal(GameInstance.GamePhases.End, scenario.Game.GetCurrentPhase);
@@ -332,19 +340,21 @@ public sealed class ToxicSporesTests
         Assert.True(scenario.Game.PassPriority(scenario.Opponent));
         Assert.True(scenario.Game.PassPriority(scenario.Active));
         Assert.False(scenario.Game.HasPendingEffects());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
     }
     private static void BeginCombat(Scenario scenario)
     {
         Assert.Equal(GameInstance.GamePhases.Main, scenario.Game.GetCurrentPhase);
-        Assert.True(scenario.Game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(scenario.Game));
         Assert.Equal(GameInstance.GamePhases.Combat, scenario.Game.GetCurrentPhase);
     }
     private static void ResolveCombatToEnd(Scenario scenario, params CardInstance[] attackers)
     {
         BeginCombat(scenario);
         Assert.True(scenario.Game.DeclareAttackers(scenario.Active, attackers.ToList()));
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.True(scenario.Game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.True(scenario.Game.ResolveCombat());
         Assert.True(scenario.Game.AdvancePhase());
         Assert.Equal(GameInstance.GamePhases.End, scenario.Game.GetCurrentPhase);
@@ -353,7 +363,9 @@ public sealed class ToxicSporesTests
     {
         BeginCombat(scenario);
         Assert.True(scenario.Game.DeclareAttackers(scenario.Active, new List<CardInstance>()));
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.True(scenario.Game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.True(scenario.Game.ResolveCombat());
         Assert.True(scenario.Game.AdvancePhase());
         Assert.Equal(GameInstance.GamePhases.End, scenario.Game.GetCurrentPhase);

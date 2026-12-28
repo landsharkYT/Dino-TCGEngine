@@ -133,12 +133,19 @@ public sealed class AmbushInstantTests
     public void AmbushWorksDuringDamageStep()
     {
         AmbushScenario scenario = ReadyScenario(BiomeType.Wetlands);
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.True(scenario.Game.FinishBlockerDeclaration());
         Assert.Equal(GameInstance.CombatStep.Damage, scenario.Game.CombatState.Step);
+        Assert.Same(scenario.Active, scenario.Game.GetPriorityPlayer());
+        Assert.True(scenario.Game.PassPriority(scenario.Active));
+        Assert.Same(scenario.Caster, scenario.Game.GetPriorityPlayer());
 
         ResolveAmbush(scenario);
 
         AssertAmbushSuppressedKeywords(scenario.Target);
+        Assert.False(scenario.Game.ResolveCombat());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
+        Assert.True(scenario.Game.ResolveCombat());
     }
     [Fact]
     public void AmbushIsRejectedOutsideCombat()
@@ -178,6 +185,7 @@ public sealed class AmbushInstantTests
         Assert.False(scenario.Game.IsResponseWindowOpen());
 
         Assert.True(scenario.Game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.True(scenario.Game.ResolveCombat());
         Assert.Equal(GameInstance.CombatStep.None, scenario.Game.CombatState.Step);
 
@@ -301,7 +309,7 @@ public sealed class AmbushInstantTests
         PlayerState first = new PlayerState(CreateDeck(165000));
         PlayerState second = new PlayerState(CreateDeck(166000));
         GameInstance game = StartGameToMain(first, second);
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.Equal(GameInstance.GamePhases.Combat, game.GetCurrentPhase);
 
         PlayerState active = game.GetActivePlayer()!;
@@ -322,7 +330,10 @@ public sealed class AmbushInstantTests
         Assert.True(caster.AddBiomass(3));
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { target }));
         Assert.Contains(target, game.CombatState.Attackers);
-        Assert.True(game.OpenResponseWindow(caster));
+        if (caster == active)
+        {
+            Assert.True(game.PassPriority(other));
+        }
 
         return new AmbushScenario(game, active, other, caster, targetController, instant, target, support);
     }

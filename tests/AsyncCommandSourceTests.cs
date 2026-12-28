@@ -10,17 +10,12 @@ public sealed class AsyncCommandSourceTests
         TaskCompletionSource<CommandSourceResult> answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource<CommandSourceResult> next = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource<bool> secondRequest = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        int reads = 0;
-        RecordingSource active = new((_, _, _) =>
+        RecordingSource active = new((_, _, _) => answer.Task);
+        RecordingSource opponent = new((_, _, _) =>
         {
-            if (Interlocked.Increment(ref reads) == 1)
-            {
-                return answer.Task;
-            }
             secondRequest.TrySetResult(true);
             return next.Task;
         });
-        RecordingSource opponent = new();
         CardInstance[] hand = fixture.Active.Hand.GetCards().ToArray();
 
         Task<MatchRunResult> run = Runner(fixture, active, opponent)
@@ -35,12 +30,14 @@ public sealed class AsyncCommandSourceTests
 
         answer.SetResult(CommandSourceResult.FromCommand("advance"));
         await secondRequest.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        Assert.Equal(GameInstance.GamePhases.Combat, fixture.Game.GetCurrentPhase);
+        Assert.Equal(GameInstance.GamePhases.Main, fixture.Game.GetCurrentPhase);
+        Assert.Same(fixture.Opponent, fixture.Game.GetPriorityPlayer());
+        Assert.Contains("response priority:", Assert.Single(opponent.Requests).Prompt);
         Assert.False(run.IsCompleted);
         next.SetResult(CommandSourceResult.Quit());
 
         Assert.Equal(MatchRunOutcome.Interrupted, (await run).Outcome);
-        Assert.Empty(opponent.Requests);
+        Assert.Single(active.Requests);
     }
     [Fact]
     public async Task CancellationWhileWaitingStopsMatchWithoutAnotherRequest()
@@ -144,6 +141,7 @@ public sealed class AsyncCommandSourceTests
         CliGame fixture = GameEngineCliHarness.CreateGame(GameInstance.GamePhases.Combat);
         CardInstance attacker = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
         Assert.True(fixture.Game.DeclareAttackers(fixture.Active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(fixture.Game);
         RecordingSource active = new();
         RecordingSource defender = Fixed(CommandSourceResult.Disconnected("Defender left."));
 

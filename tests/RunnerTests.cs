@@ -21,7 +21,7 @@ internal static partial class SmokeTests
         var outsideMainRunner = Instance(401, keywords: new List<KeywordType> { Keywords.Runner });
         outsideMainRunner.SendToHand();
         outsideMainPlayer.Hand.Push(outsideMainRunner);
-        Check(outsideMainPlayer.AddBiomass(10) && outsideMainGame.PlayCard(outsideMainPlayer, outsideMainRunner, BiomeType.Tundra) && outsideMainRunner.UntapCard() && outsideMainGame.AdvancePhase(), "The Runner should be prepared before leaving Main.");
+        Check(outsideMainPlayer.AddBiomass(10) && outsideMainGame.PlayCard(outsideMainPlayer, outsideMainRunner, BiomeType.Tundra) && outsideMainRunner.UntapCard() && GameTestSetup.AdvanceToCombat(outsideMainGame), "The Runner should be prepared before leaving Main.");
         Check(!outsideMainGame.UseRunner(outsideMainPlayer, outsideMainRunner, BiomeType.Wetlands), "Runner should be rejected outside Main.");
 
         var normalMigrationGame = NewStartedGame(out var normalPlayer, out _);

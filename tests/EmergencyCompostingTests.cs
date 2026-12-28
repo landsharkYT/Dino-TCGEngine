@@ -148,9 +148,12 @@ public sealed class EmergencyCompostingTests
         PlayAndResolve(scenario, selected);
 
         Assert.Equal(6, scenario.Active.GetCurrentBiomass());
-        Assert.True(scenario.Game.AdvancePhase()); // Main -> Combat
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
+        Assert.True(GameTestSetup.AdvanceToCombat(scenario.Game)); // Main -> Combat
         Assert.True(scenario.Game.DeclareAttackers(scenario.Active, new List<CardInstance>()));
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.True(scenario.Game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.True(scenario.Game.ResolveCombat());
         Assert.True(scenario.Game.AdvancePhase()); // Combat -> End
         Assert.True(scenario.Game.AdvancePhase()); // End -> Cleanup
@@ -261,13 +264,16 @@ public sealed class EmergencyCompostingTests
 
         bool[] finalPasses = await Task.WhenAll(Task.Run(() => scenario.Game.PassPriority(scenario.Active)), Task.Run(() => scenario.Game.PassPriority(scenario.Active)));
 
-        Assert.True(finalPasses.Count(result => result) <= 1);
+        Assert.All(finalPasses, result => Assert.True(result));
+        Assert.Same(scenario.Opponent, scenario.Game.GetPriorityPlayer());
         Assert.Equal(6, scenario.Active.GetCurrentBiomass());
         Assert.Equal("exile", selected.GetCurrentZoneName());
         Assert.Single(scenario.Active.Exile.GetCards(), card => card == selected);
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
         Assert.Single(scenario.Active.Tarpits.GetCards(), card => card == scenario.Instant);
         Assert.False(scenario.Game.HasPendingEffects());
+        Assert.True(scenario.Game.IsResponseWindowOpen());
+        Assert.True(scenario.Game.PassPriority(scenario.Opponent));
         Assert.False(scenario.Game.IsResponseWindowOpen());
     }
     private static void AssertRejected(EmergencyScenario scenario, CardInstance? selected, CardInstance? target = null)

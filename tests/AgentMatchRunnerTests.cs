@@ -47,6 +47,46 @@ public sealed class AgentMatchRunnerTests
         }
     }
     [Fact]
+    public async Task EmptyMainResponseWindowRoutesToBothAgents()
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame();
+        List<AgentDecisionKind> activeDecisions = new List<AgentDecisionKind>();
+        List<AgentDecisionKind> opponentDecisions = new List<AgentDecisionKind>();
+
+        DelegateAgentActionSource active = new DelegateAgentActionSource(observation =>
+        {
+            activeDecisions.Add(observation.Decision);
+            if (activeDecisions.Count == 1)
+            {
+                return AgentActionSourceResult.FromAction(new AgentAction { Type = AgentActionKind.OpenResponseWindow });
+            }
+            if (activeDecisions.Count == 2)
+            {
+                return AgentActionSourceResult.FromAction(new AgentAction { Type = AgentActionKind.PassPriority });
+            }
+            return AgentActionSourceResult.EndOfInput();
+        }, _ => { });
+        DelegateAgentActionSource opponent = new DelegateAgentActionSource(observation =>
+        {
+            opponentDecisions.Add(observation.Decision);
+            return AgentActionSourceResult.FromAction(new AgentAction { Type = AgentActionKind.PassPriority });
+        }, _ => { });
+        IAgentActionSource first = active;
+        IAgentActionSource second = opponent;
+        if (fixture.Active == fixture.Second)
+        {
+            (first, second) = (second, first);
+        }
+
+        MatchRunResult result = await new AgentMatchRunner(first, second).RunAsync(fixture.Game, fixture.First, fixture.Second);
+
+        Assert.Equal(MatchRunOutcome.Interrupted, result.Outcome);
+        Assert.Equal(new[] { AgentDecisionKind.TurnAction, AgentDecisionKind.ResponsePriority, AgentDecisionKind.TurnAction }, activeDecisions);
+        Assert.Equal(new[] { AgentDecisionKind.ResponsePriority }, opponentDecisions);
+        Assert.False(fixture.Game.IsResponseWindowOpen());
+        Assert.Equal(GameInstance.GamePhases.Main, fixture.Game.GetCurrentPhase);
+    }
+    [Fact]
     public async Task RejectedActionGivesFeedbackBeforeRetry()
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
@@ -57,6 +97,7 @@ public sealed class AgentMatchRunnerTests
         {
             AgentActionSourceResult.FromAction(invalidDiscard),
             AgentActionSourceResult.FromAction(new AgentAction { Type = AgentActionKind.AdvancePhase }),
+            AgentActionSourceResult.FromAction(new AgentAction { Type = AgentActionKind.PassPriority }),
             AgentActionSourceResult.EndOfInput()
         });
         DelegateAgentActionSource active = new DelegateAgentActionSource(observation =>
@@ -68,7 +109,14 @@ public sealed class AgentMatchRunnerTests
             }
             return answers.Dequeue();
         }, feedback.Add);
-        DelegateAgentActionSource opponent = new DelegateAgentActionSource(_ => throw new InvalidOperationException("The opponent should not be prompted."), message => Assert.Fail($"Unexpected opponent feedback: {message}"));
+        List<AgentDecisionKind> opponentDecisions = new List<AgentDecisionKind>();
+        DelegateAgentActionSource opponent = new DelegateAgentActionSource(observation =>
+        {
+            opponentDecisions.Add(observation.Decision);
+            Assert.Equal(GameInstance.GamePhases.Main, observation.Phase);
+            Assert.Equal(2, phases.Count);
+            return AgentActionSourceResult.FromAction(new AgentAction { Type = AgentActionKind.PassPriority });
+        }, message => Assert.Fail($"Unexpected opponent feedback: {message}"));
         DelegateAgentActionSource first = active;
         DelegateAgentActionSource second = opponent;
         if (fixture.Active == fixture.Second)
@@ -79,7 +127,8 @@ public sealed class AgentMatchRunnerTests
         MatchRunResult result = await new AgentMatchRunner(first, second).RunAsync(fixture.Game, fixture.First, fixture.Second);
 
         Assert.Equal(MatchRunOutcome.Interrupted, result.Outcome);
-        Assert.Equal(new[] { GameInstance.GamePhases.Main, GameInstance.GamePhases.Main, GameInstance.GamePhases.Combat }, phases);
+        Assert.Equal(new[] { GameInstance.GamePhases.Main, GameInstance.GamePhases.Main, GameInstance.GamePhases.Main, GameInstance.GamePhases.Combat }, phases);
+        Assert.Equal(AgentDecisionKind.ResponsePriority, Assert.Single(opponentDecisions));
         Assert.Equal("Action was rejected.", Assert.Single(feedback));
         Assert.Empty(answers);
     }

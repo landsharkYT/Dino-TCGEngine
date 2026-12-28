@@ -11,7 +11,14 @@ internal static class GameEngineCliHarness
         Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
         while (game.GetCurrentPhase != phase)
         {
-            Assert.True(game.AdvancePhase());
+            if (game.GetCurrentPhase == GameInstance.GamePhases.Main)
+            {
+                Assert.True(GameTestSetup.AdvanceToCombat(game));
+            }
+            else
+            {
+                Assert.True(game.AdvancePhase());
+            }
         }
         return new CliGame(game, first, second, game.GetActivePlayer()!, game.GetActivePlayer() == first ? second : first);
     }

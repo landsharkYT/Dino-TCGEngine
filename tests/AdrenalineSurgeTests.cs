@@ -55,9 +55,12 @@ public sealed class AdrenalineSurgeTests
         AdrenalineScenario scenario = ReadyScenario();
         PlayAndResolve(scenario);
 
-        Assert.True(scenario.Game.AdvancePhase());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
+        Assert.True(GameTestSetup.AdvanceToCombat(scenario.Game));
         Assert.True(scenario.Game.DeclareAttackers(scenario.Active, new List<CardInstance> { scenario.Target }));
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.True(scenario.Game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.True(scenario.Game.ResolveCombat());
         Assert.True(scenario.Game.AdvancePhase());
         Assert.True(scenario.Game.AdvancePhase());
@@ -133,7 +136,7 @@ public sealed class AdrenalineSurgeTests
         AdrenalineScenario scenario = ReadyScenario(targetKeywords: new[] { Keywords.Runner });
         PlayAndResolve(scenario);
 
-        Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
+        Assert.Same(scenario.Active, scenario.Game.GetPriorityPlayer());
         Assert.True(scenario.Game.UseRunner(scenario.Active, scenario.Target, BiomeType.Wetlands));
         Assert.Equal(BiomeType.Wetlands, scenario.Target.GetCurrentBiome());
     }
@@ -143,7 +146,8 @@ public sealed class AdrenalineSurgeTests
         AdrenalineScenario scenario = ReadyScenario();
         PlayAndResolve(scenario);
 
-        Assert.True(scenario.Game.AdvancePhase());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
+        Assert.True(GameTestSetup.AdvanceToCombat(scenario.Game));
         Assert.Equal(GameInstance.GamePhases.Combat, scenario.Game.GetCurrentPhase);
         Assert.True(scenario.Game.DeclareAttackers(scenario.Active, new List<CardInstance> { scenario.Target }));
         Assert.Contains(scenario.Target, scenario.Game.CombatState.Attackers);

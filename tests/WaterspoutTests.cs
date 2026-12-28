@@ -327,7 +327,7 @@ public sealed class WaterspoutTests
             Assert.False(game.Board.IsBeached(aquatic));
         }
 
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.Equal(!removeWaterspout, game.DeclareAttackers(active, new List<CardInstance> { aquatic }));
         Assert.Equal(!removeWaterspout, aquatic.IsTapped());
         Assert.Equal(!removeWaterspout, game.CombatState.Attackers.Contains(aquatic));
@@ -342,8 +342,9 @@ public sealed class WaterspoutTests
         CardInstance elsewhere = Place(game, defender, BiomeType.Tundra, aquatic: true);
         Assert.False(game.Board.IsBeached(blocker));
         Assert.True(blocker.HasKeyword(Keywords.Reach.Name));
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { flying }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
 
         Assert.False(game.DeclareBlocker(defender, flying, elsewhere));
         Assert.True(game.DeclareBlocker(defender, flying, blocker));
@@ -358,8 +359,9 @@ public sealed class WaterspoutTests
         CardInstance blocker = Place(game, defender, BiomeType.Plains, aquatic: true);
         Assert.True(game.Board.DestroyCurrentPhenomenon());
         Assert.True(game.Board.IsBeached(blocker));
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { flying }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
 
         Assert.False(game.DeclareBlocker(defender, flying, blocker));
         Assert.False(blocker.HasKeyword(Keywords.Reach.Name));

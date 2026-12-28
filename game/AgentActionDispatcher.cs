@@ -81,6 +81,8 @@ internal static class AgentActionDispatcher
                 return DeclareBlocker(game, actor, action);
             case AgentActionKind.FinishBlockerDeclaration:
                 return game.GetNonActivePlayer() == actor && game.FinishBlockerDeclaration();
+            case AgentActionKind.OpenResponseWindow:
+                return game.RequestMainPhaseResponseWindow(actor);
             case AgentActionKind.PassPriority:
                 return game.GetPriorityPlayer() == actor && game.PassPriority(actor);
             case AgentActionKind.SubmitPendingCardChoice:

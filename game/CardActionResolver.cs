@@ -139,7 +139,7 @@ public class CardActionResolver
         {
             return false;
         }
-        if (_game.HasPendingEffects())
+        if (_game.IsResponseWindowOpen() || _game.HasPendingEffects())
         {
             return false;
         }
@@ -206,7 +206,7 @@ public class CardActionResolver
         {
             return false;
         }
-        if (_game.HasPendingEffects())
+        if (_game.IsResponseWindowOpen() || _game.HasPendingEffects())
         {
             return false;
         }
@@ -258,7 +258,7 @@ public class CardActionResolver
         {
             return false;
         }
-        if (_game.HasPendingEffects())
+        if (_game.IsResponseWindowOpen() || _game.HasPendingEffects())
         {
             return false;
         }
@@ -405,7 +405,7 @@ public class CardActionResolver
         {
             return false;
         }
-        bool canPlayDuringMain = _game.GetCurrentPhase == GameInstance.GamePhases.Main && _game.GetActivePlayer() == player && !_game.HasPendingEffects();
+        bool canPlayDuringMain = _game.GetCurrentPhase == GameInstance.GamePhases.Main && _game.GetActivePlayer() == player && !_game.IsResponseWindowOpen() && !_game.HasPendingEffects();
         bool hasResponsePriority = _game.IsResponseWindowOpen() && _game.GetPriorityPlayer() == player;
         bool canPlayAtInstantSpeed = card.GetCardType() == CardType.Dino && hasResponsePriority &&
             (card.HasKeyword(Keywords.Prowler.Name) ||

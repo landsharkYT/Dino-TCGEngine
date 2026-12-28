@@ -117,7 +117,9 @@ internal static partial class SmokeTests
         Check(game.PlayInstant(active, card, effect) && !active.Hand.Contains(card) && card.GetCurrentZoneName() == CardZones.Stack && card.IsOnStack() && active.GetCurrentBiomass() == before - card.GetCurrentBiomassCost() && game.GetPriorityPlayer() == opponent && game.IsResponseWindowOpen(), "The priority player should play an Instant, pay once, move it to the stack, and pass priority.");
 
         Check(game.PassPriority(opponent) && game.HasPendingEffects() && effect.ResolveCount == 0, "The first pass should not resolve the Instant.");
-        Check(game.PassPriority(active) && effect.ResolveCount == 1 && !game.HasPendingEffects() && !game.IsResponseWindowOpen() && game.GetPriorityPlayer() == null && card.IsInTarpits() && active.Tarpits.Contains(card) && active.GetCurrentBiomass() == before - card.GetCurrentBiomassCost(), "The second pass should resolve the Instant once, move it to Tarpits, retain payment, and close the window.");
+        Check(game.PassPriority(active) && effect.ResolveCount == 1 && !game.HasPendingEffects() && game.IsResponseWindowOpen() && game.GetPriorityPlayer() == active && card.IsInTarpits() && active.Tarpits.Contains(card) && active.GetCurrentBiomass() == before - card.GetCurrentBiomassCost(), "The second pass should resolve the Instant once, move it to Tarpits, retain payment, and give priority to the active player.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
+        Check(effect.ResolveCount == 1 && game.GetPriorityPlayer() == null, "Two fresh passes should clear priority without resolving the Instant again.");
     }
     private static void InstantResolutionOrderSmoke()
     {
@@ -133,7 +135,8 @@ internal static partial class SmokeTests
 
         Check(game.PlayInstant(active, first, firstEffect) && game.PassPriority(opponent) && game.PlayInstant(active, second, secondEffect), "The active player should be able to add a second Instant after passing priority.");
         Check(game.PassPriority(opponent) && game.PassPriority(active) && order.SequenceEqual(new[] { 2 }) && game.HasPendingEffects() && first.IsOnStack() && !second.IsOnStack() && second.IsInTarpits() && game.GetPriorityPlayer() == active, "The second Instant should resolve first while the first remains pending.");
-        Check(game.PassPriority(active) && game.PassPriority(opponent) && order.SequenceEqual(new[] { 2, 1 }) && !game.HasPendingEffects() && !game.IsResponseWindowOpen(), "The first Instant should resolve second and close the response window.");
+        Check(game.PassPriority(active) && game.PassPriority(opponent) && order.SequenceEqual(new[] { 2, 1 }) && !game.HasPendingEffects() && game.IsResponseWindowOpen(), "The first Instant should resolve second and leave the response window open.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
 
         var failedCard = InstantCard(54012);
         PutInstantInHand(active, failedCard);

@@ -256,13 +256,16 @@ public sealed class ConsumeTheWeakTests
 
         bool[] finalPasses = await Task.WhenAll(Task.Run(() => scenario.Game.PassPriority(scenario.Active)), Task.Run(() => scenario.Game.PassPriority(scenario.Active)));
 
-        Assert.True(finalPasses.Count(result => result) <= 1);
+        Assert.All(finalPasses, result => Assert.True(result));
+        Assert.Same(scenario.Opponent, scenario.Game.GetPriorityPlayer());
         Assert.Equal(scenario.Target.GetMaxHealth(), scenario.Target.GetCurrentHealth());
         Assert.Equal(CardZones.Tarpits, scenario.Sacrifice.GetCurrentZoneName());
         Assert.Single(scenario.Active.Tarpits.GetCards(), card => card == scenario.Sacrifice);
         Assert.Equal(5, scenario.Active.GetCurrentBiomass());
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
         Assert.False(scenario.Game.HasPendingEffects());
+        Assert.True(scenario.Game.IsResponseWindowOpen());
+        Assert.True(scenario.Game.PassPriority(scenario.Opponent));
         Assert.False(scenario.Game.IsResponseWindowOpen());
         Assert.False(scenario.Game.PassPriority(scenario.Active));
         Assert.Equal(CardZones.Tarpits, scenario.Sacrifice.GetCurrentZoneName());

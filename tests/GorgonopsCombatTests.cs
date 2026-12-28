@@ -29,7 +29,7 @@ public sealed class GorgonopsCombatTests
         Assert.Same(eligible, Assert.Single(choice.SelectableCards));
         Assert.False(game.SubmitPendingCardChoice(active, highCost));
         Assert.True(game.SubmitPendingCardChoice(active, eligible));
-        Assert.False(game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.False(active.Tarpits.Contains(eligible));
         Assert.True(active.Hand.Contains(eligible));
         Assert.Equal(CardZones.Hand, eligible.GetCurrentZoneName());
@@ -97,7 +97,7 @@ public sealed class GorgonopsCombatTests
         Assert.Same(attackerSelection, Assert.Single(attackerChoice.SelectableCards));
         Assert.True(game.SubmitPendingCardChoice(active, null));
         Assert.True(active.Tarpits.Contains(attackerSelection));
-        Assert.False(game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(game);
     }
     [Fact]
     public void GorgonopsQueuesBehindAChoiceOpenedByTheSameDeath()
@@ -118,13 +118,15 @@ public sealed class GorgonopsCombatTests
         Assert.True(game.SubmitPendingCardChoice(defender, null));
         Assert.True(game.SubmitPendingCardChoice(active, eligible));
         Assert.True(active.Hand.Contains(eligible));
-        Assert.False(game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(game);
     }
     private static void DeclareBlockedAttack(GameInstance game, PlayerState active, PlayerState defender, CardInstance attacker, CardInstance blocker)
     {
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareBlocker(defender, attacker, blocker));
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
     }
     private static CardInstance AddCombatant(GameInstance game, PlayerState player, string? abilityKey, int health, int attack)
     {

@@ -93,11 +93,13 @@ public sealed class TemporaryKeywordModifierTests
 
         Assert.True(fixture.Card.AddTemporaryKeywordModifier(new KeywordType(Keywords.Frenzied.Name, 1), turn, TemporaryStatModifierDuration.EndOfCombatPhase, null));
 
-        Assert.True(fixture.Game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(fixture.Game));
         Assert.True(fixture.Card.HasKeyword(Keywords.Frenzied.Name));
 
         Assert.True(fixture.Game.DeclareAttackers(fixture.Active, new List<CardInstance>()));
+        GameTestSetup.CloseEmptyResponseWindow(fixture.Game);
         Assert.True(fixture.Game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(fixture.Game);
         Assert.True(fixture.Game.ResolveCombat());
         Assert.True(fixture.Game.AdvancePhase());
 
@@ -277,10 +279,12 @@ public sealed class TemporaryKeywordModifierTests
     }
     private static void AdvanceToCleanup(GameInstance game)
     {
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         PlayerState active = game.GetActivePlayer()!;
         Assert.True(game.DeclareAttackers(active, new List<CardInstance>()));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());

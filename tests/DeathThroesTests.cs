@@ -8,7 +8,7 @@ internal static partial class SmokeTests
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
         Check(blocker.AddKeyword(Keywords.DeathThroes.Name, 1) && attacker.ModifyCurrentAttack(7), "The blocker should have Death Throes and the attacker should be lethal.");
-        Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }) && game.DeclareBlocker(defenderPlayer, attacker, blocker) && game.FinishBlockerDeclaration() && game.ResolveCombat(), "Combat should resolve the Death Throes blocker.");
+        Check(DeclareAttackersAndPassPriority(game, attackerPlayer, new List<CardInstance> { attacker }) && game.DeclareBlocker(defenderPlayer, attacker, blocker) && FinishBlockersAndPassPriority(game) && game.ResolveCombat(), "Combat should resolve the Death Throes blocker.");
         Check(blocker.GetCurrentZoneName() == CardZones.Tarpits && attacker.GetCurrentHealth() == 1, "A combat-lethal blocker should deal its printed ATK as Death Throes damage, ignoring the attacker's DEF.");
     }
     private static void DeathThroesUsesPrintedAttackSmoke()
@@ -34,7 +34,7 @@ internal static partial class SmokeTests
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
         Check(attacker.AddKeyword(Keywords.DeathThroes.Name, 1) && attacker.ModifyCurrentHealth(-4, false), "The attacking Death Throes dinosaur should begin at lethal combat health.");
-        Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }) && game.DeclareBlocker(defenderPlayer, attacker, blocker) && game.FinishBlockerDeclaration() && game.ResolveCombat(), "Combat should resolve the Death Throes attacker.");
+        Check(DeclareAttackersAndPassPriority(game, attackerPlayer, new List<CardInstance> { attacker }) && game.DeclareBlocker(defenderPlayer, attacker, blocker) && FinishBlockersAndPassPriority(game) && game.ResolveCombat(), "Combat should resolve the Death Throes attacker.");
         Check(attacker.GetCurrentZoneName() == CardZones.Tarpits && blocker.GetCurrentHealth() == 1, "A combat-lethal attacker should damage the opposing blocker that contributed combat damage.");
     }
     private static void DeathThroesOnlyDamagesContributorSmoke()
@@ -92,7 +92,7 @@ internal static partial class SmokeTests
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
         Check(defenderPlayer.AddBiomass(2) && blocker.AddKeyword(Keywords.DeathThroes.Name, 1) && blocker.AddKeyword(Keywords.Regeneration.Name, 1) && attacker.ModifyCurrentAttack(7), "The blocker should have Death Throes, Regeneration, and a lethal attacker.");
-        Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }) && game.DeclareBlocker(defenderPlayer, attacker, blocker) && game.FinishBlockerDeclaration() && game.ResolveCombat(), "Combat should resolve the regenerating Death Throes blocker.");
+        Check(DeclareAttackersAndPassPriority(game, attackerPlayer, new List<CardInstance> { attacker }) && game.DeclareBlocker(defenderPlayer, attacker, blocker) && FinishBlockersAndPassPriority(game) && game.ResolveCombat(), "Combat should resolve the regenerating Death Throes blocker.");
         Check(blocker.GetCurrentZoneName() == CardZones.InPlay && blocker.GetCurrentHealth() == 5 && blocker.IsTapped() && attacker.GetCurrentHealth() == 4, "Regeneration should prevent Death Throes by keeping the dinosaur out of the Tarpits.");
     }
     private static void DeathThroesRejectsFriendlySourceSmoke()
@@ -128,7 +128,7 @@ internal static partial class SmokeTests
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
         Check(attacker.AddKeyword(Keywords.DoubleStrike.Name, 1) && blocker.AddKeyword(Keywords.DeathThroes.Name, 1) && attacker.ModifyCurrentAttack(7), "The Double Strike attacker should be able to kill the Death Throes blocker on hit one.");
-        Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }) && game.DeclareBlocker(defenderPlayer, attacker, blocker) && game.FinishBlockerDeclaration() && game.ResolveCombat(), "Double Strike combat should resolve after the first hit kills the blocker.");
+        Check(DeclareAttackersAndPassPriority(game, attackerPlayer, new List<CardInstance> { attacker }) && game.DeclareBlocker(defenderPlayer, attacker, blocker) && FinishBlockersAndPassPriority(game) && game.ResolveCombat(), "Double Strike combat should resolve after the first hit kills the blocker.");
         Check(blocker.GetCurrentZoneName() == CardZones.Tarpits && attacker.GetCurrentHealth() == 1, "Death Throes should trigger once, and a dead blocker should not participate in hit two.");
     }
     private static void DeathThroesZeroPrintedAttackSmoke()
@@ -145,42 +145,42 @@ internal static partial class SmokeTests
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
         Check(blocker.AddKeyword(Keywords.DeathThroes.Name, 1) && blocker.AddKeyword(Keywords.ThickHide.Name, 1) && attacker.ModifyCurrentAttack(7), "Thick Hide should coexist with Death Throes on a lethal blocker.");
-        Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }) && game.DeclareBlocker(defenderPlayer, attacker, blocker) && game.FinishBlockerDeclaration() && game.ResolveCombat(), "Thick Hide Death Throes combat should resolve.");
+        Check(DeclareAttackersAndPassPriority(game, attackerPlayer, new List<CardInstance> { attacker }) && game.DeclareBlocker(defenderPlayer, attacker, blocker) && FinishBlockersAndPassPriority(game) && game.ResolveCombat(), "Thick Hide Death Throes combat should resolve.");
         Check(blocker.GetCurrentZoneName() == CardZones.Tarpits && attacker.GetCurrentHealth() == 1, "Thick Hide should not suppress Death Throes.");
     }
     private static void DeathThroesDecomposeSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
         Check(blocker.AddKeyword(Keywords.DeathThroes.Name, 1) && blocker.AddKeyword(Keywords.Decompose.Name, 1) && attacker.ModifyCurrentAttack(7), "The blocker should have both Tarpits-triggered abilities.");
-        Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }) && game.DeclareBlocker(defenderPlayer, attacker, blocker) && game.FinishBlockerDeclaration() && game.ResolveCombat(), "Death Throes and Decompose combat should resolve.");
+        Check(DeclareAttackersAndPassPriority(game, attackerPlayer, new List<CardInstance> { attacker }) && game.DeclareBlocker(defenderPlayer, attacker, blocker) && FinishBlockersAndPassPriority(game) && game.ResolveCombat(), "Death Throes and Decompose combat should resolve.");
         Check(blocker.GetCurrentZoneName() == CardZones.Tarpits && defenderPlayer.GetCurrentBiomass() == 1 && attacker.GetCurrentHealth() == 1, "Decompose should grant one Biomass while Death Throes deals one packet of damage.");
     }
     private static void DeathThroesGorgeOrderingSmoke()
     {
         var survivesGame = CreateCombatGame(out var survivesAttackerPlayer, out var survivesDefenderPlayer, out var survivesAttacker, out var survivesBlocker);
         Check(survivesAttacker.AddKeyword(Keywords.Gorge.Name, 1) && survivesBlocker.AddKeyword(Keywords.DeathThroes.Name, 1) && survivesAttacker.ModifyCurrentAttack(7), "The surviving Gorge source should kill a Death Throes blocker.");
-        Check(survivesGame.DeclareAttackers(survivesAttackerPlayer, new List<CardInstance> { survivesAttacker }) && survivesGame.DeclareBlocker(survivesDefenderPlayer, survivesAttacker, survivesBlocker) && survivesGame.FinishBlockerDeclaration() && survivesGame.ResolveCombat() && survivesBlocker.GetCurrentZoneName() == CardZones.Tarpits && survivesAttacker.GetCurrentHealth() == 3, "Gorge should heal after Death Throes if its source remains in play.");
+        Check(DeclareAttackersAndPassPriority(survivesGame, survivesAttackerPlayer, new List<CardInstance> { survivesAttacker }) && survivesGame.DeclareBlocker(survivesDefenderPlayer, survivesAttacker, survivesBlocker) && FinishBlockersAndPassPriority(survivesGame) && survivesGame.ResolveCombat() && survivesBlocker.GetCurrentZoneName() == CardZones.Tarpits && survivesAttacker.GetCurrentHealth() == 3, "Gorge should heal after Death Throes if its source remains in play.");
 
         var diesGame = CreateCombatGame(out var diesAttackerPlayer, out var diesDefenderPlayer, out var diesAttacker, out var diesBlocker);
         Check(diesAttacker.AddKeyword(Keywords.Gorge.Name, 1) && diesBlocker.AddKeyword(Keywords.DeathThroes.Name, 1) && diesAttacker.ModifyCurrentAttack(7) && diesAttacker.ModifyCurrentHealth(-2, false), "The second Gorge source should be vulnerable to Death Throes.");
-        Check(diesGame.DeclareAttackers(diesAttackerPlayer, new List<CardInstance> { diesAttacker }) && diesGame.DeclareBlocker(diesDefenderPlayer, diesAttacker, diesBlocker) && diesGame.FinishBlockerDeclaration() && diesGame.ResolveCombat() && diesAttacker.GetCurrentZoneName() == CardZones.Tarpits, "Gorge should not heal a source killed by Death Throes.");
+        Check(DeclareAttackersAndPassPriority(diesGame, diesAttackerPlayer, new List<CardInstance> { diesAttacker }) && diesGame.DeclareBlocker(diesDefenderPlayer, diesAttacker, diesBlocker) && FinishBlockersAndPassPriority(diesGame) && diesGame.ResolveCombat() && diesAttacker.GetCurrentZoneName() == CardZones.Tarpits, "Gorge should not heal a source killed by Death Throes.");
     }
     private static void DeathThroesStampedeSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
         Check(attacker.AddKeyword(Keywords.Stampede.Name, 1) && blocker.AddKeyword(Keywords.DeathThroes.Name, 1) && attacker.ModifyCurrentAttack(7), "Stampede and Death Throes should be present for the blocked attack.");
-        Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }) && game.DeclareBlocker(defenderPlayer, attacker, blocker) && game.FinishBlockerDeclaration() && game.ResolveCombat(), "Stampede Death Throes combat should resolve.");
+        Check(DeclareAttackersAndPassPriority(game, attackerPlayer, new List<CardInstance> { attacker }) && game.DeclareBlocker(defenderPlayer, attacker, blocker) && FinishBlockersAndPassPriority(game) && game.ResolveCombat(), "Stampede Death Throes combat should resolve.");
         Check(blocker.GetCurrentZoneName() == CardZones.Tarpits && attacker.GetCurrentHealth() == 1 && defenderPlayer.GetHealth() == 37, "Death Throes should damage the attacker while Stampede separately deals excess damage to the player.");
     }
     private static void DeathThroesCombatModifierSmoke()
     {
         var punctureGame = CreateCombatGame(out var punctureAttackerPlayer, out var punctureDefenderPlayer, out var punctureAttacker, out var punctureBlocker);
         Check(punctureAttacker.AddKeyword(Keywords.Puncture.Name, 1) && punctureBlocker.AddKeyword(Keywords.DeathThroes.Name, 1) && punctureAttacker.ModifyCurrentAttack(2), "Puncture should make the Death Throes blocker lethal with five attack.");
-        Check(punctureGame.DeclareAttackers(punctureAttackerPlayer, new List<CardInstance> { punctureAttacker }) && punctureGame.DeclareBlocker(punctureDefenderPlayer, punctureAttacker, punctureBlocker) && punctureGame.FinishBlockerDeclaration() && punctureGame.ResolveCombat() && punctureBlocker.GetCurrentZoneName() == CardZones.Tarpits, "Puncture combat damage should still trigger Death Throes.");
+        Check(DeclareAttackersAndPassPriority(punctureGame, punctureAttackerPlayer, new List<CardInstance> { punctureAttacker }) && punctureGame.DeclareBlocker(punctureDefenderPlayer, punctureAttacker, punctureBlocker) && FinishBlockersAndPassPriority(punctureGame) && punctureGame.ResolveCombat() && punctureBlocker.GetCurrentZoneName() == CardZones.Tarpits, "Puncture combat damage should still trigger Death Throes.");
 
         var crushGame = CreateCombatGame(out var crushAttackerPlayer, out var crushDefenderPlayer, out var crushAttacker, out var crushBlocker);
         Check(crushAttacker.AddKeyword(Keywords.Crush.Name, 1) && crushBlocker.AddKeyword(Keywords.DeathThroes.Name, 1) && crushAttacker.ModifyCurrentAttack(4), "Crush should reduce the blocker DEF before lethal combat damage.");
-        Check(crushGame.DeclareAttackers(crushAttackerPlayer, new List<CardInstance> { crushAttacker }) && crushGame.DeclareBlocker(crushDefenderPlayer, crushAttacker, crushBlocker) && crushGame.FinishBlockerDeclaration() && crushGame.ResolveCombat() && crushBlocker.GetCurrentZoneName() == CardZones.Tarpits, "Crush combat damage should still trigger Death Throes.");
+        Check(DeclareAttackersAndPassPriority(crushGame, crushAttackerPlayer, new List<CardInstance> { crushAttacker }) && crushGame.DeclareBlocker(crushDefenderPlayer, crushAttacker, crushBlocker) && FinishBlockersAndPassPriority(crushGame) && crushGame.ResolveCombat() && crushBlocker.GetCurrentZoneName() == CardZones.Tarpits, "Crush combat damage should still trigger Death Throes.");
 
         var ambushBoard = new BoardState();
         var ambushAttackerPlayer = new PlayerState(new Deck());
@@ -198,7 +198,7 @@ internal static partial class SmokeTests
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
         Check(attacker.AddKeyword(Keywords.DeathThroes.Name, 1) && attacker.AddKeyword(Keywords.Bleed.Name, 1) && attacker.ModifyCurrentHealth(-4, false), "The attacker should be able to damage and then die during the same hit.");
-        Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }) && game.DeclareBlocker(defenderPlayer, attacker, blocker) && game.FinishBlockerDeclaration() && game.ResolveCombat(), "The source-death combat should resolve.");
+        Check(DeclareAttackersAndPassPriority(game, attackerPlayer, new List<CardInstance> { attacker }) && game.DeclareBlocker(defenderPlayer, attacker, blocker) && FinishBlockersAndPassPriority(game) && game.ResolveCombat(), "The source-death combat should resolve.");
         Check(attacker.GetCurrentZoneName() == CardZones.Tarpits && blocker.HasCounter(Counters.Bleed.Name), "A combat trigger created before the source dies should still resolve.");
     }
     private static void DeathThroesFearsomeChoiceSmoke()

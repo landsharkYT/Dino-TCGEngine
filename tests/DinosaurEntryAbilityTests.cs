@@ -30,9 +30,11 @@ public sealed class DinosaurEntryAbilityTests
             Assert.True(dinosaur.HasKeyword(Keywords.Haste.Name));
         }
 
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.True(game.DeclareAttackers(active, new List<CardInstance>()));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());
@@ -83,11 +85,17 @@ public sealed class DinosaurEntryAbilityTests
             Assert.Equal(0, defender.GetCurrentBiomass());
             Assert.True(cryolophosaurus.HasKeyword(Keywords.Haste.Name));
             Assert.False(cryolophosaurus.IsTapped());
+            Assert.Same(active, game.GetPriorityPlayer());
+            Assert.True(game.PassPriority(active));
+            Assert.True(game.IsResponseWindowOpen());
         }
         else
         {
             Assert.Equal(1, defender.GetCurrentBiomass());
         }
+        Assert.Same(defender, game.GetPriorityPlayer());
+        Assert.True(game.PassPriority(defender));
+        Assert.False(game.IsResponseWindowOpen());
     }
     [Fact]
     public void ConcavenatorDestroyedOnEntryByHeatwaveReceivesNoHasteInTarpits()

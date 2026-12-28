@@ -261,7 +261,7 @@ public sealed class CatastrophicImpactTests
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
         Assert.True(scenario.Active.Tarpits.Contains(scenario.Instant));
         Assert.False(scenario.Game.HasPendingEffects());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
     }
     private static void AssertDeckContainsExactly(PlayerState player, IEnumerable<CardInstance> expectedCards)
     {

@@ -199,7 +199,7 @@ public sealed class CardAbilityEffectFactoryTests
 
         Assert.Equal(CardZones.Tarpits, reinforce.GetCurrentZoneName());
         Assert.Equal(2, target.GetCurrentDefense());
-        Assert.False(game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(game);
     }
     private static CardInstance CreatePlayTarget()
     {

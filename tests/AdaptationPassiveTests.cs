@@ -61,7 +61,8 @@ public sealed class AdaptationPassiveTests
         Assert.Equal(3, active.GetCurrentBiomass());
         AdaptationAbilityTestFixtures.ResolveTopEffect(game);
 
-        Assert.True(game.AdvancePhase());
+        GameTestSetup.CloseEmptyResponseWindow(game);
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.Equal(GameInstance.GamePhases.Combat, game.GetCurrentPhase);
         Assert.False(game.MigrateCard(active, host, BiomeType.Wetlands));
         Assert.Equal(BiomeType.Tundra, host.GetCurrentBiome());

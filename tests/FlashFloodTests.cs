@@ -99,7 +99,7 @@ public sealed class FlashFloodTests
 
         Assert.True(tapped.IsTapped());
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
     }
     [Fact]
     public void FlashFloodDoesNotAffectNonDinosaurCardsInPlay()
@@ -142,7 +142,7 @@ public sealed class FlashFloodTests
         Assert.False(flyer.IsTapped());
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
         Assert.False(scenario.Game.HasPendingEffects());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
     }
     [Fact]
     public void FlashFloodDoesNotTapDinosaursUntilTheInstantResolves()

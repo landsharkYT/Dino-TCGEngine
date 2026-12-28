@@ -170,9 +170,11 @@ public sealed class OvergrowthTests
     {
         Assert.Same(activePlayer, game.GetActivePlayer());
         Assert.Equal(GameInstance.GamePhases.Main, game.GetCurrentPhase);
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.True(game.DeclareAttackers(activePlayer, new List<CardInstance>()));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());

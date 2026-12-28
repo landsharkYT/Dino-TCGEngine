@@ -55,6 +55,10 @@ public sealed class ConcurrencyHardeningTests
 
         Assert.Empty(result.Exceptions);
         Assert.Equal(4, result.Successes);
+        Assert.Equal(GameInstance.GamePhases.Main, fixture.Game.GetCurrentPhase);
+        Assert.Same(fixture.Game.GetNonActivePlayer(), fixture.Game.GetPriorityPlayer());
+        Assert.True(fixture.Game.PassPriority(fixture.Game.GetNonActivePlayer()!));
+        Assert.True(fixture.Game.PassPriority(fixture.Game.GetActivePlayer()!));
         Assert.Equal(GameInstance.GamePhases.Combat, fixture.Game.GetCurrentPhase);
         Assert.Equal(1, fixture.Game.GetTurnCount);
         Assert.Equal(GameInstance.GameStatus.active, fixture.Game.GetCurrentGameStatus);

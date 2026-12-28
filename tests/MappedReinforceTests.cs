@@ -136,7 +136,7 @@ public sealed class MappedReinforceTests
 
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
         Assert.Equal(2, scenario.Target.GetCurrentDefense());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
     }
     [Fact]
     public void MappedReinforceMovesToStackBeforeResolution()
@@ -226,18 +226,19 @@ public sealed class MappedReinforceTests
 
         Resolve(scenario);
 
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.False(scenario.Game.PassPriority(scenario.Active));
         Assert.Equal(2, scenario.Target.GetCurrentDefense());
         Assert.False(scenario.Game.HasPendingEffects());
     }
     [Fact]
-    public void MappedReinforceClosesResponseWindowAfterResolution()
+    public void MappedReinforceLeavesAnEmptyResponseWindowUntilBothPlayersPass()
     {
         ReinforceScenario scenario = ReadyScenario();
 
         Resolve(scenario);
 
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.Null(scenario.Game.GetPriorityPlayer());
     }
     [Fact]
@@ -267,7 +268,7 @@ public sealed class MappedReinforceTests
 
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
         Assert.False(scenario.Game.HasPendingEffects());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
     }
     [Fact]
     public void ReinforceDoesNothingIfTargetBecomesCamoBeforeResolution()
@@ -446,6 +447,7 @@ public sealed class MappedReinforceTests
         ReinforceScenario scenario = ReadyScenario();
         Resolve(scenario);
 
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         CardInstance laterInstant = CreateMappedInstant(80111);
         Assert.True(laterInstant.SendToHand() && scenario.Active.Hand.Push(laterInstant));
         int biomassBefore = scenario.Active.GetCurrentBiomass();
@@ -479,7 +481,8 @@ public sealed class MappedReinforceTests
 
         bool[] finalPasses = await Task.WhenAll(Task.Run(() => scenario.Game.PassPriority(scenario.Active)), Task.Run(() => scenario.Game.PassPriority(scenario.Active)));
 
-        Assert.True(finalPasses.Count(result => result) <= 1);
+        Assert.All(finalPasses, result => Assert.True(result));
+        Assert.Same(scenario.Opponent, scenario.Game.GetPriorityPlayer());
         Assert.Equal(2, scenario.Target.GetCurrentDefense());
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
         Assert.False(scenario.Game.HasPendingEffects());

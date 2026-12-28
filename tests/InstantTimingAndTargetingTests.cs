@@ -119,7 +119,8 @@ internal static partial class SmokeTests
 
         Check(game.PlayInstant(active, first, firstEffect) && game.PassPriority(opponent) && game.PlayInstant(active, second, secondEffect), "A second Instant should be playable after the first player passes.");
         Check(game.PassPriority(opponent) && game.PassPriority(active) && order.SequenceEqual(new[] { 2 }) && first.IsOnStack() && game.HasPendingEffects() && game.IsResponseWindowOpen() && game.GetPriorityPlayer() == active, "The newest Instant should resolve first while the older one remains pending.");
-        Check(game.PassPriority(active) && game.PassPriority(opponent) && order.SequenceEqual(new[] { 2, 1 }) && !game.HasPendingEffects() && !game.IsResponseWindowOpen() && game.GetPriorityPlayer() == null && firstEffect.ResolveCount == 1 && secondEffect.ResolveCount == 1, "Each effect should resolve exactly once and close the response window when empty.");
+        Check(game.PassPriority(active) && game.PassPriority(opponent) && order.SequenceEqual(new[] { 2, 1 }) && !game.HasPendingEffects() && game.IsResponseWindowOpen() && game.GetPriorityPlayer() == active && firstEffect.ResolveCount == 1 && secondEffect.ResolveCount == 1, "Each effect should resolve exactly once and return priority to the active player.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
 
         var failedCard = InstantCard(54122);
         PutInstantInHand(active, failedCard);
@@ -178,7 +179,7 @@ internal static partial class SmokeTests
         });
         PutInstantInHand(player, hasteRunner);
         Check(player.AddBiomass(2) && game.PlayCard(player, hasteRunner, BiomeType.Tundra), "The Haste Runner should enter play.");
-        Check(game.AdvancePhase() && game.OpenResponseWindow(player) && game.UseRunner(player, hasteRunner, BiomeType.Wetlands) && hasteRunner.GetCurrentBiome() == BiomeType.Wetlands, "Haste should allow a dinosaur ability during an Instant-speed priority window.");
+        Check(GameTestSetup.AdvanceToCombat(game) && game.OpenResponseWindow(player) && game.UseRunner(player, hasteRunner, BiomeType.Wetlands) && hasteRunner.GetCurrentBiome() == BiomeType.Wetlands, "Haste should allow a dinosaur ability during an Instant-speed priority window.");
 
         var prowlerGame = NewStartedGame(out var prowlerPlayer, out _);
         AdvanceToMain(prowlerGame);
@@ -188,13 +189,13 @@ internal static partial class SmokeTests
             Keywords.Prowler
         });
         PutInstantInHand(prowlerPlayer, prowlerRunner);
-        Check(prowlerPlayer.AddBiomass(2) && prowlerGame.PlayCard(prowlerPlayer, prowlerRunner, BiomeType.Tundra) && prowlerRunner.UntapCard() && prowlerGame.AdvancePhase() && prowlerGame.OpenResponseWindow(prowlerPlayer) && prowlerGame.UseRunner(prowlerPlayer, prowlerRunner, BiomeType.Wetlands), "Prowler should allow its dinosaur abilities during an Instant-speed priority window.");
+        Check(prowlerPlayer.AddBiomass(2) && prowlerGame.PlayCard(prowlerPlayer, prowlerRunner, BiomeType.Tundra) && prowlerRunner.UntapCard() && GameTestSetup.AdvanceToCombat(prowlerGame) && prowlerGame.OpenResponseWindow(prowlerPlayer) && prowlerGame.UseRunner(prowlerPlayer, prowlerRunner, BiomeType.Wetlands), "Prowler should allow its dinosaur abilities during an Instant-speed priority window.");
 
         var normalGame = NewStartedGame(out var normalPlayer, out _);
         AdvanceToMain(normalGame);
         var normalRunner = Instance(54152, keywords: new List<KeywordType> { Keywords.Runner });
         PutInstantInHand(normalPlayer, normalRunner);
-        Check(normalPlayer.AddBiomass(2) && normalGame.PlayCard(normalPlayer, normalRunner, BiomeType.Tundra) && normalRunner.UntapCard() && normalGame.AdvancePhase() && normalGame.OpenResponseWindow(normalPlayer) && !normalGame.UseRunner(normalPlayer, normalRunner, BiomeType.Wetlands), "A normal dinosaur ability should remain Main-phase-only.");
+        Check(normalPlayer.AddBiomass(2) && normalGame.PlayCard(normalPlayer, normalRunner, BiomeType.Tundra) && normalRunner.UntapCard() && GameTestSetup.AdvanceToCombat(normalGame) && normalGame.OpenResponseWindow(normalPlayer) && !normalGame.UseRunner(normalPlayer, normalRunner, BiomeType.Wetlands), "A normal dinosaur ability should remain Main-phase-only.");
 
         var coldGame = NewStartedGame(out var coldPlayer, out _);
         AdvanceToMain(coldGame);
@@ -204,7 +205,7 @@ internal static partial class SmokeTests
             Keywords.Haste
         });
         PutInstantInHand(coldPlayer, cold);
-        Check(coldPlayer.AddBiomass(2) && coldGame.PlayCard(coldPlayer, cold, BiomeType.Tundra) && coldGame.AdvancePhase() && !coldGame.DeclareAttackers(coldPlayer, new List<CardInstance> { cold }), "Haste and Prowler should not bypass unrelated cold attack restrictions.");
+        Check(coldPlayer.AddBiomass(2) && coldGame.PlayCard(coldPlayer, cold, BiomeType.Tundra) && GameTestSetup.AdvanceToCombat(coldGame) && !coldGame.DeclareAttackers(coldPlayer, new List<CardInstance> { cold }), "Haste and Prowler should not bypass unrelated cold attack restrictions.");
     }
     private static void InstantTargetPolicySmoke()
     {

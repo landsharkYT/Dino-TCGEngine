@@ -3,6 +3,45 @@ using Xunit;
 [Collection("Console output tests")]
 public sealed class GameEngineAgentObservationTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void BothPlayerViewsIdentifyTheResponseWindowBeforeCombat(bool enterCombat)
+    {
+        const string notice = "Main is ending. Combat begins when this response window closes.";
+        CliGame fixture = GameEngineCliHarness.CreateGame();
+        GameInstance game = fixture.Game;
+        GameStatePrinter printer = new GameStatePrinter();
+        PlayerState firstPriority = fixture.Active;
+        PlayerState secondPriority = fixture.Opponent;
+        GameInstance.GamePhases nextPhase = GameInstance.GamePhases.Main;
+        if (enterCombat)
+        {
+            Assert.True(game.AdvancePhase());
+            (firstPriority, secondPriority) = (secondPriority, firstPriority);
+            nextPhase = GameInstance.GamePhases.Combat;
+        }
+        else
+        {
+            Assert.True(game.RequestMainPhaseResponseWindow(fixture.Active));
+        }
+
+        foreach (PlayerState player in new[] { firstPriority, secondPriority })
+        {
+            AgentObservation observation = game.GetAgentObservationFor(player, AgentDecisionKind.ResponsePriority);
+            Assert.Equal(GameInstance.GamePhases.Main, observation.Phase);
+            Assert.True(observation.ResponseWindowOpen);
+            Assert.Equal(enterCombat, observation.CombatStartPending);
+            Assert.Equal(enterCombat, printer.RenderPlayerView(game, player, fixture.First, fixture.Second).Contains(notice, StringComparison.Ordinal));
+            Assert.True(game.PassPriority(player));
+        }
+
+        AgentObservation afterPasses = game.GetAgentObservationFor(fixture.Active, AgentDecisionKind.TurnAction);
+        Assert.Equal(nextPhase, afterPasses.Phase);
+        Assert.False(afterPasses.ResponseWindowOpen);
+        Assert.False(afterPasses.CombatStartPending);
+        Assert.DoesNotContain(notice, printer.RenderPlayerView(game, fixture.Active, fixture.First, fixture.Second));
+    }
     [Fact]
     public void StructuredObservationPreservesPrivateZonesAndIncludesPublicPhenomenon()
     {
@@ -52,8 +91,10 @@ public sealed class GameEngineAgentObservationTests
         CardInstance attacker = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains, keywords: new[] { Keywords.Territorial });
         CardInstance blocker = GameEngineCliHarness.InPlay(fixture, fixture.Opponent, BiomeType.Plains);
         Assert.True(game.DeclareAttackers(fixture.Active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareBlocker(fixture.Opponent, attacker, blocker));
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         game.CombatResolver.ResolveFirstCombatHit(fixture.Opponent, game.CombatState);
 
         AgentObservation observation = game.GetAgentObservationFor(fixture.Active, AgentDecisionKind.TurnAction);
@@ -277,6 +318,7 @@ public sealed class GameEngineAgentObservationTests
         {
             [attacker] = blocker
         }));
+        GameTestSetup.CloseEmptyResponseWindow(fixture.Game);
         Assert.True(fixture.Game.DeclareBlocker(fixture.Opponent, attacker, blocker));
         Assert.True(fixture.Game.CombatState.PunctureAttackers.Add(attacker));
         Assert.True(fixture.Game.CombatState.MarkRemovedFromCombat(attacker));
@@ -327,7 +369,7 @@ public sealed class GameEngineAgentObservationTests
 
         await RunAsync(fixture, active, opponent);
 
-        Assert.Equal(new[] { "Dinosaur play was rejected.", "Migration was rejected." }, active.Feedback);
+        Assert.Equal(new[] { "Card play was rejected.", "Migration was rejected." }, active.Feedback);
         Assert.Empty(opponent.Feedback);
         Assert.Empty(opponent.Requests);
         Assert.True(fixture.Active.Hand.Contains(aquatic));
@@ -403,8 +445,8 @@ public sealed class GameEngineAgentObservationTests
         CliGame fixture = GameEngineCliHarness.CreateGame(GameInstance.GamePhases.Combat);
         CardInstance attacker = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains);
         Assert.True(fixture.Opponent.SetHealth(attacker.GetCurrentAttack()));
-        RecordingSource active = new RecordingSource(() => $"attack {attacker.GetInstanceID()}", () => "resolve", () => throw new Xunit.Sdk.XunitException("Requested a command after game end."));
-        RecordingSource opponent = new RecordingSource(() => "block-done", () => throw new Xunit.Sdk.XunitException("Requested a command after game end."));
+        RecordingSource active = new RecordingSource(() => $"attack {attacker.GetInstanceID()}", () => "pass", () => "pass", () => "resolve", () => throw new Xunit.Sdk.XunitException("Requested a command after game end."));
+        RecordingSource opponent = new RecordingSource(() => "pass", () => "block-done", () => "pass", () => throw new Xunit.Sdk.XunitException("Requested a command after game end."));
         MatchRunResult? result = null;
         string output = await GameEngineCliHarness.CaptureAsync(new StringReader(""), async () =>
         {
@@ -413,8 +455,10 @@ public sealed class GameEngineAgentObservationTests
 
         Assert.Equal(GameInstance.GameStatus.won, fixture.Game.GetCurrentGameStatus);
         Assert.Same(fixture.Active, fixture.Game.GetWinningPlayer());
-        Assert.Equal(2, active.Requests.Count);
-        Assert.Single(opponent.Requests);
+        Assert.Equal(4, active.Requests.Count);
+        Assert.Equal(3, opponent.Requests.Count);
+        Assert.Contains("response priority:", active.Requests[2].Prompt);
+        Assert.Contains("response priority:", opponent.Requests[2].Prompt);
         Assert.Empty(active.Feedback);
         Assert.Empty(opponent.Feedback);
         MatchRunOutcome expected = MatchRunOutcome.PlayerOneWon;

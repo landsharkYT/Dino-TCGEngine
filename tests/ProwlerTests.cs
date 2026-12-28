@@ -38,13 +38,13 @@ internal static partial class SmokeTests
 
         var combatGame = ProwlerGame(out var combatPlayer, ProwlerCard(50712));
         AdvanceToMain(combatGame);
-        Check(combatGame.AdvancePhase() && combatGame.GetCurrentPhase == GameInstance.GamePhases.Combat, "The Prowler fixture should reach Combat.");
+        Check(GameTestSetup.AdvanceToCombat(combatGame) && combatGame.GetCurrentPhase == GameInstance.GamePhases.Combat, "The Prowler fixture should reach Combat.");
         var combatCard = combatPlayer.Hand.Peek();
         Check(combatPlayer.AddBiomass(2) && !combatGame.PlayCard(combatPlayer, combatCard, BiomeType.Tundra), "A Prowler should not play during Combat yet.");
 
         var endGame = ProwlerGame(out var endPlayer, ProwlerCard(50713));
         AdvanceToMain(endGame);
-        Check(endGame.AdvancePhase() && endGame.DeclareAttackers(endPlayer, new List<CardInstance>()) && endGame.FinishBlockerDeclaration() && endGame.ResolveCombat() && endGame.AdvancePhase() && endGame.GetCurrentPhase == GameInstance.GamePhases.End, "The Prowler fixture should reach End after resolving Combat.");
+        Check(GameTestSetup.AdvanceToCombat(endGame) && DeclareAttackersAndPassPriority(endGame, endPlayer, new List<CardInstance>()) && FinishBlockersAndPassPriority(endGame) && endGame.ResolveCombat() && endGame.AdvancePhase() && endGame.GetCurrentPhase == GameInstance.GamePhases.End, "The Prowler fixture should reach End after resolving Combat.");
         Check(endPlayer.AddBiomass(2) && !endGame.PlayCard(endPlayer, endPlayer.Hand.Peek(), BiomeType.Tundra), "A Prowler should not be playable during End yet.");
     }
     private static void ProwlerFailedPlayRollbackSmoke()

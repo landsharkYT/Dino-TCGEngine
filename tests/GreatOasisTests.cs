@@ -111,7 +111,7 @@ public sealed class GreatOasisTests
         Assert.Equal(3, dinosaur.GetCurrentHealth());
     }
     [Fact]
-    public void GreatOasisResolvesOnceAndClosesResponseWindow()
+    public void GreatOasisResolvesOnceBeforeTheResponseWindowCloses()
     {
         GameInstance game = AdaptationAbilityTestFixtures.StartedGame(out PlayerState active, out PlayerState opponent);
         CardInstance first = AdaptationAbilityTestFixtures.PutDinosaurInPlay(game, active, BiomeType.Wetlands);
@@ -126,7 +126,7 @@ public sealed class GreatOasisTests
         Assert.Equal(3, first.GetCurrentHealth());
         Assert.Equal(3, second.GetCurrentHealth());
         Assert.False(game.HasPendingEffects());
-        Assert.False(game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.Null(game.GetPriorityPlayer());
 
         Assert.True(game.AdvancePhase());

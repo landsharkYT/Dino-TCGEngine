@@ -65,7 +65,7 @@ public sealed class IceAgeTests
         GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out _);
         CardInstance attacker = PlaceDinosaur(game, active, BiomeType.Wetlands, aquatic: true, endotherm: endotherm);
         PlayIceAge(game, active);
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
 
         Assert.Equal(endotherm, game.DeclareAttackers(active, new List<CardInstance> { attacker }));
         Assert.Equal(endotherm, attacker.IsTapped());
@@ -80,8 +80,9 @@ public sealed class IceAgeTests
         CardInstance attacker = PlaceDinosaur(game, active, BiomeType.Wetlands, aquatic: true, endotherm: true);
         CardInstance blocker = PlaceDinosaur(game, defender, BiomeType.Wetlands, aquatic: true, endotherm: endotherm);
         PlayIceAge(game, active);
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
 
         Assert.Equal(endotherm, game.DeclareBlocker(defender, attacker, blocker));
         Assert.Equal(endotherm, game.CombatState.Blockers[attacker].Contains(blocker));
@@ -276,9 +277,11 @@ public sealed class IceAgeTests
     {
         Assert.Same(active, game.GetActivePlayer());
         Assert.Equal(GameInstance.GamePhases.Main, game.GetCurrentPhase);
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.True(game.DeclareAttackers(active, new List<CardInstance>()));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());

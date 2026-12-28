@@ -123,7 +123,7 @@ public sealed class GameCliRunner
                 }
                 IPlayerCommandSource priorityCommandSource = GetCommandSource(priorityPlayer, playerOne, playerTwo);
                 string responseObservation = _statePrinter.RenderPlayerView(game, priorityPlayer, playerOne, playerTwo);
-                string responsePrompt = $"Turn {game.GetTurnCount}, response priority: {_statePrinter.GetPlayerName(priorityPlayer, playerOne, playerTwo)}. Type pass, {InstantCommandSyntax}, use repair <sourceID> <targetID>, use runner <sourceID> <biome>, use scavenge <sourceID> <tarpitsCardID>, or quit.";
+                string responsePrompt = $"Turn {game.GetTurnCount}, response priority: {_statePrinter.GetPlayerName(priorityPlayer, playerOne, playerTwo)}. Type pass, tap <instanceID>, play <instanceID> <biome> [targetID], play-biomass <instanceID> <biome> [targetID], {InstantCommandSyntax}, use repair <sourceID> <targetID>, use runner <sourceID> <biome>, use scavenge <sourceID> <tarpitsCardID>, or quit.";
                 CommandReadResult responseRead = await ReadCommandAsync(priorityCommandSource, responseObservation, responsePrompt, "response priority", cancellationToken);
                 if (responseRead.Stop != null)
                 {
@@ -139,6 +139,16 @@ public sealed class GameCliRunner
                     continue;
                 }
                 string[] responseParts = responseCommand.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (responseParts.Length > 0 && responseParts[0].Equals("tap", StringComparison.OrdinalIgnoreCase))
+                {
+                    HandleTapBiomassCommand(game, priorityPlayer, responseParts, priorityCommandSource);
+                    continue;
+                }
+                if (responseParts.Length > 0 && (responseParts[0].Equals("play", StringComparison.OrdinalIgnoreCase) || responseParts[0].Equals("play-biomass", StringComparison.OrdinalIgnoreCase)))
+                {
+                    HandlePlayCardCommand(game, priorityPlayer, responseParts, priorityCommandSource);
+                    continue;
+                }
                 if (responseParts.Length > 0 && responseParts[0].Equals("instant", StringComparison.OrdinalIgnoreCase))
                 {
                     HandleInstantCommand(game, priorityPlayer, responseParts, priorityCommandSource);
@@ -169,7 +179,12 @@ public sealed class GameCliRunner
             IPlayerCommandSource commandSource = GetCommandSource(activePlayer, playerOne, playerTwo);
             string observation = _statePrinter.RenderPlayerView(game, activePlayer, playerOne, playerTwo);
             bool mustDiscard = game.GetCurrentPhase == GameInstance.GamePhases.Cleanup && activePlayer.Hand.Size() > 9;
-            string commandPrompt = $"Type advance, biomass <instanceID>, tap <instanceID>, phenomenon <instanceID>, adapt <adaptationID> <hostID>, play <instanceID> <biome> [targetID], play-biomass <instanceID> <biome> [targetID], unearthed <instanceID> <biome> [targetID], migrate <instanceID> <biome>, use archelon <sourceID>, use dilophosaurus <sourceID> <targetID>, use corythosaurus <sourceID> <herbivoreID> <biome>, use maiasaura <sourceID> <keen-eyes|defense>, use majungasaurus <sourceID> <tarpitsDinosaurID>, use oviraptor <sourceID> <targetID>, use repair <sourceID> <targetID>, use runner <sourceID> <biome>, use scavenge <sourceID> <tarpitsCardID>, {AttackCommandSyntax}, resolve, or quit.";
+            string respondSyntax = string.Empty;
+            if (game.GetCurrentPhase == GameInstance.GamePhases.Main)
+            {
+                respondSyntax = "respond, ";
+            }
+            string commandPrompt = $"Type advance, {respondSyntax}biomass <instanceID>, tap <instanceID>, phenomenon <instanceID>, adapt <adaptationID> <hostID>, play <instanceID> <biome> [targetID], play-biomass <instanceID> <biome> [targetID], unearthed <instanceID> <biome> [targetID], migrate <instanceID> <biome>, use archelon <sourceID>, use dilophosaurus <sourceID> <targetID>, use corythosaurus <sourceID> <herbivoreID> <biome>, use maiasaura <sourceID> <keen-eyes|defense>, use majungasaurus <sourceID> <tarpitsDinosaurID>, use oviraptor <sourceID> <targetID>, use repair <sourceID> <targetID>, use runner <sourceID> <biome>, use scavenge <sourceID> <tarpitsCardID>, {AttackCommandSyntax}, resolve, or quit.";
             if (mustDiscard)
             {
                 commandPrompt = "Use discard <instanceID> until you have nine cards, then advance to end the turn. Type quit to exit.";
@@ -181,6 +196,14 @@ public sealed class GameCliRunner
                 return turnRead.Stop;
             }
             string command = turnRead.Command;
+            if (command.Equals("respond", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!game.RequestMainPhaseResponseWindow(activePlayer))
+                {
+                    commandSource.ReceiveFeedback("A response window cannot be opened now.");
+                }
+                continue;
+            }
             if (command.Equals("advance", StringComparison.OrdinalIgnoreCase))
             {
                 if (!game.AdvancePhase())
@@ -314,97 +337,12 @@ public sealed class GameCliRunner
             }
             if (commandParts.Length > 0 && commandParts[0].Equals("tap", StringComparison.OrdinalIgnoreCase))
             {
-                if (commandParts.Length != 2)
-                {
-                    commandSource.ReceiveFeedback("Usage: tap <instanceID>");
-                    continue;
-                }
-                if (!long.TryParse(commandParts[1], out long instanceID))
-                {
-                    commandSource.ReceiveFeedback("Usage: tap <instanceID>");
-                    continue;
-                }
-                CardInstance? card = activePlayer.Biomass.SearchCard( candidate => candidate.GetInstanceID() == instanceID);
-                if (card == null)
-                {
-                    commandSource.ReceiveFeedback("That ID is not in your Biomass row.");
-                    continue;
-                }
-                if (!game.TapBiomassCard(activePlayer, card, usePhenomenonBiomassBonus: false))
-                {
-                    commandSource.ReceiveFeedback("Tapping that Biomass card was rejected.");
-                }
+                HandleTapBiomassCommand(game, activePlayer, commandParts, commandSource);
                 continue;
             }
-            if (commandParts.Length > 0 && commandParts[0].Equals("play", StringComparison.OrdinalIgnoreCase))
+            if (commandParts.Length > 0 && (commandParts[0].Equals("play", StringComparison.OrdinalIgnoreCase) || commandParts[0].Equals("play-biomass", StringComparison.OrdinalIgnoreCase)))
             {
-                if (commandParts.Length != 3 && commandParts.Length != 4)
-                {
-                    commandSource.ReceiveFeedback("Usage: play <instanceID> <biome> [targetID]");
-                    continue;
-                }
-                if (!long.TryParse(commandParts[1], out long instanceID))
-                {
-                    commandSource.ReceiveFeedback("Usage: play <instanceID> <biome> [targetID]");
-                    continue;
-                }
-                if (!TryParsePlayableBiome(commandParts[2], out BiomeType biome))
-                {
-                    commandSource.ReceiveFeedback("Biome must be Tundra, Wetlands, Plains, or Scorched_Earth.");
-                    continue;
-                }
-                CardInstance? card = activePlayer.Hand.SearchCard(candidate => candidate.GetInstanceID() == instanceID);
-                if (card == null)
-                {
-                    commandSource.ReceiveFeedback("That instance ID is not in your hand.");
-                    continue;
-                }
-                if (card.GetCardType() != CardType.Dino)
-                {
-                    commandSource.ReceiveFeedback("This command currently plays dinosaurs only.");
-                    continue;
-                }
-                if (!TryFindEntryTarget(game, commandParts, commandSource, out CardInstance? target))
-                {
-                    continue;
-                }
-                if (!game.PlayCard(activePlayer, card, biome, target))
-                {
-                    commandSource.ReceiveFeedback("Dinosaur play was rejected.");
-                }
-                continue;
-            }
-            if (commandParts.Length > 0 && commandParts[0].Equals("play-biomass", StringComparison.OrdinalIgnoreCase))
-            {
-                if (commandParts.Length != 3 && commandParts.Length != 4)
-                {
-                    commandSource.ReceiveFeedback("Usage: play-biomass <instanceID> <biome> [targetID]");
-                    continue;
-                }
-                if (!long.TryParse(commandParts[1], out long instanceID))
-                {
-                    commandSource.ReceiveFeedback("Usage: play-biomass <instanceID> <biome> [targetID]");
-                    continue;
-                }
-                if (!TryParsePlayableBiome(commandParts[2], out BiomeType biome))
-                {
-                    commandSource.ReceiveFeedback("Biome must be Tundra, Wetlands, Plains, or Scorched_Earth.");
-                    continue;
-                }
-                CardInstance? card = activePlayer.Biomass.SearchCard(candidate => candidate.GetInstanceID() == instanceID);
-                if (card == null)
-                {
-                    commandSource.ReceiveFeedback("That ID is not in your Biomass row.");
-                    continue;
-                }
-                if (!TryFindEntryTarget(game, commandParts, commandSource, out CardInstance? target))
-                {
-                    continue;
-                }
-                if (!game.PlayBiomassCard(activePlayer, card, biome, target))
-                {
-                    commandSource.ReceiveFeedback("Playing that Biomass card was rejected.");
-                }
+                HandlePlayCardCommand(game, activePlayer, commandParts, commandSource);
                 continue;
             }
             if (commandParts.Length > 0 && commandParts[0].Equals("unearthed", StringComparison.OrdinalIgnoreCase))
@@ -847,6 +785,81 @@ public sealed class GameCliRunner
     private bool IsValidGrapplerTarget(GameInstance game, CardInstance source, CardInstance target)
     {
         return game.Board.CanGrapple(source, target);
+    }
+    private void HandleTapBiomassCommand(GameInstance game, PlayerState player, string[] parts, IPlayerCommandSource commandSource)
+    {
+        if (parts.Length != 2 || !long.TryParse(parts[1], out long instanceID))
+        {
+            commandSource.ReceiveFeedback("Usage: tap <instanceID>");
+            return;
+        }
+        CardInstance? card = player.Biomass.SearchCard(candidate => candidate.GetInstanceID() == instanceID);
+        if (card == null)
+        {
+            commandSource.ReceiveFeedback("That ID is not in your Biomass row.");
+            return;
+        }
+        if (!game.TapBiomassCard(player, card, usePhenomenonBiomassBonus: false))
+        {
+            commandSource.ReceiveFeedback("Tapping that Biomass card was rejected.");
+        }
+    }
+    private void HandlePlayCardCommand(GameInstance game, PlayerState player, string[] parts, IPlayerCommandSource commandSource)
+    {
+        bool fromBiomass = parts[0].Equals("play-biomass", StringComparison.OrdinalIgnoreCase);
+        string usage = "Usage: play <instanceID> <biome> [targetID]";
+        string missingCard = "That instance ID is not in your hand.";
+        if (fromBiomass)
+        {
+            usage = "Usage: play-biomass <instanceID> <biome> [targetID]";
+            missingCard = "That ID is not in your Biomass row.";
+        }
+        if ((parts.Length != 3 && parts.Length != 4) || !long.TryParse(parts[1], out long instanceID))
+        {
+            commandSource.ReceiveFeedback(usage);
+            return;
+        }
+        if (!TryParsePlayableBiome(parts[2], out BiomeType biome))
+        {
+            commandSource.ReceiveFeedback("Biome must be Tundra, Wetlands, Plains, or Scorched_Earth.");
+            return;
+        }
+        CardInstance? card;
+        if (fromBiomass)
+        {
+            card = player.Biomass.SearchCard(candidate => candidate.GetInstanceID() == instanceID);
+        }
+        else
+        {
+            card = player.Hand.SearchCard(candidate => candidate.GetInstanceID() == instanceID);
+        }
+        if (card == null)
+        {
+            commandSource.ReceiveFeedback(missingCard);
+            return;
+        }
+        if (!fromBiomass && card.GetCardType() != CardType.Dino)
+        {
+            commandSource.ReceiveFeedback("This command currently plays dinosaurs only.");
+            return;
+        }
+        if (!TryFindEntryTarget(game, parts, commandSource, out CardInstance? target))
+        {
+            return;
+        }
+        bool played;
+        if (fromBiomass)
+        {
+            played = game.PlayBiomassCard(player, card, biome, target);
+        }
+        else
+        {
+            played = game.PlayCard(player, card, biome, target);
+        }
+        if (!played)
+        {
+            commandSource.ReceiveFeedback("Card play was rejected.");
+        }
     }
     private void HandleInstantCommand(GameInstance game, PlayerState player, string[] commandParts, IPlayerCommandSource commandSource)
     {

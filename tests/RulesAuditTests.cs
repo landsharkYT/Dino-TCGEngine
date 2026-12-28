@@ -28,9 +28,11 @@ public sealed class RulesAuditTests
     }
     private static void EndTurn(GameInstance game)
     {
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.True(game.DeclareAttackers(game.GetActivePlayer()!, new()));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
         Assert.True(game.AdvancePhase());
         Assert.Equal(GameInstance.GamePhases.End, game.GetCurrentPhase);
@@ -124,9 +126,11 @@ public sealed class RulesAuditTests
         CardInstance firstDiscard = active.Hand.Peek();
         CardInstance opponentCard = opponent.Hand.Peek();
         Assert.False(game.DiscardCard(active, firstDiscard));
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.True(game.DeclareAttackers(active, new()));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());
@@ -139,6 +143,7 @@ public sealed class RulesAuditTests
         Assert.True(game.AddPendingEffect(new CallbackEffect(null, active, _ => true), active));
         Assert.False(game.DiscardCard(active, firstDiscard));
         PassTwice(game);
+        GameTestSetup.CloseEmptyResponseWindow(game);
 
         Assert.True(game.DiscardCard(active, firstDiscard));
         Assert.False(game.DiscardCard(active, firstDiscard));
@@ -185,6 +190,7 @@ public sealed class RulesAuditTests
         PassTwice(game);
         PassTwice(game);
         Assert.Equal(new[] { 2, 3, 1 }, order);
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.Null(game.GetPriorityPlayer());
     }
     private static void PassTwice(GameInstance game)
@@ -365,11 +371,13 @@ public sealed class RulesAuditTests
         Assert.True(game.PlayCard(active, attacker, BiomeType.Plains));
         Assert.True(game.Board.AddCardToBoard(defender, blocker, BiomeType.Plains));
         Assert.True(blocker.UntapCard());
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.True(game.DeclareAttackers(active, new() { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareBlocker(defender, attacker, blocker));
         Assert.True(game.Board.MigrateCard(blocker, BiomeType.Wetlands));
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
         Assert.Equal(5, attacker.GetCurrentHealth());
         Assert.Equal(5, blocker.GetCurrentHealth());

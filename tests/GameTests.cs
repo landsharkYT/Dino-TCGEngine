@@ -24,7 +24,7 @@ internal static partial class SmokeTests
         Check(game.AdvancePhase() && game.AdvancePhase() && game.AdvancePhase() && game.GetCurrentPhase == GameInstance.GamePhases.Main, "Phases should reach Main.");
         Check(active.AddBiomass(3) && game.PlayCard(active, card, BiomeType.Tundra) && game.ControlsCard(active, card), "The active player should play a card.");
         Check(active.AddBiomass(1) && game.MigrateCard(active, card, BiomeType.Wetlands), "The active player should migrate a card.");
-        Check(game.AdvancePhase() && game.DeclareAttackers(active, new List<CardInstance>()) && game.FinishBlockerDeclaration() && game.ResolveCombat(), "Combat should resolve before advancing.");
+        Check(GameTestSetup.AdvanceToCombat(game) && DeclareAttackersAndPassPriority(game, active, new List<CardInstance>()) && FinishBlockersAndPassPriority(game) && game.ResolveCombat(), "Combat should resolve before advancing.");
         Check(game.AdvancePhase() && game.AdvancePhase() && game.AdvancePhase() && game.GetTurnCount == 2, "A resolved turn should end normally.");
     }
     private static void AquaticPlayCardRefundSmoke()
@@ -54,7 +54,7 @@ internal static partial class SmokeTests
         Check(active.AddBiomass(10) && game.PlayCard(active, hasteFeeder, BiomeType.Tundra) && !hasteFeeder.IsTapped(), "A Haste Feeder should enter untapped during Main.");
         Check(active.GetCurrentBiomass() == 16, "Playing Feeders should not create biomass immediately beyond the payment pool.");
 
-        Check(game.AdvancePhase() && game.DeclareAttackers(active, new List<CardInstance>()) && game.FinishBlockerDeclaration() && game.ResolveCombat(), "The Feeder controller's combat should resolve before the turn ends.");
+        Check(GameTestSetup.AdvanceToCombat(game) && DeclareAttackersAndPassPriority(game, active, new List<CardInstance>()) && FinishBlockersAndPassPriority(game) && game.ResolveCombat(), "The Feeder controller's combat should resolve before the turn ends.");
         Check(game.AdvancePhase() && game.AdvancePhase() && game.AdvancePhase(), "The Feeder controller's turn should end at the opponent's Untap.");
         Check(game.GetActivePlayer() == opponent && game.GetCurrentPhase == GameInstance.GamePhases.Untap, "The opponent should receive the intervening turn.");
 
@@ -66,9 +66,9 @@ internal static partial class SmokeTests
         Check(active.GetCurrentBiomass() == 2, "Both Feeders should grant one biomass at the beginning of the next Main Phase.");
         Check(!feeder.IsTapped() && !hasteFeeder.IsTapped(), "Successful Feeder resolution should not tap either dinosaur.");
 
-        Check(game.AdvancePhase() && game.GetCurrentPhase == GameInstance.GamePhases.Combat, "The Feeder controller should be able to leave Main normally.");
+        Check(GameTestSetup.AdvanceToCombat(game) && game.GetCurrentPhase == GameInstance.GamePhases.Combat, "The Feeder controller should be able to leave Main normally.");
         Check(active.GetCurrentBiomass() == 2, "Leaving Main should not grant a second Feeder trigger in the same turn.");
-        Check(game.DeclareAttackers(active, new List<CardInstance>()) && game.FinishBlockerDeclaration() && game.ResolveCombat() && game.AdvancePhase() && game.AdvancePhase() && game.AdvancePhase(), "The Feeder controller's second turn should complete through Cleanup.");
+        Check(DeclareAttackersAndPassPriority(game, active, new List<CardInstance>()) && FinishBlockersAndPassPriority(game) && game.ResolveCombat() && game.AdvancePhase() && game.AdvancePhase() && game.AdvancePhase(), "The Feeder controller's second turn should complete through Cleanup.");
         Check(active.GetCurrentBiomass() == 0, "Unspent Feeder biomass should disappear during Cleanup.");
     }
 }

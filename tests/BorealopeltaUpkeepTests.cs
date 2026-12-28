@@ -9,6 +9,7 @@ public sealed class BorealopeltaUpkeepTests
         CardInstance borealopelta = AddBorealopelta(game, active);
         Assert.True(borealopelta.UntapCard());
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { borealopelta }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.False(borealopelta.IsCamoActive());
         FinishCombatTurn(game);
         Assert.Same(opponent, game.GetActivePlayer());
@@ -35,6 +36,7 @@ public sealed class BorealopeltaUpkeepTests
         Assert.True(otherBorealopelta.BreakCamo());
         Assert.True(borealopelta.UntapCard());
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareBlocker(defender, attacker, borealopelta));
         Assert.False(borealopelta.IsCamoActive());
         FinishCombatTurn(game);
@@ -85,19 +87,26 @@ public sealed class BorealopeltaUpkeepTests
         Assert.False(game.AdvancePhase());
         BeachedTestFixtures.ResolveTopEffect(game);
         Assert.False(game.HasPendingEffects());
+        GameTestSetup.CloseEmptyResponseWindow(game);
     }
     private static void FinishTurnWithoutAttacking(GameInstance game)
     {
-        while (game.GetCurrentPhase != GameInstance.GamePhases.Combat)
+        while (game.GetCurrentPhase != GameInstance.GamePhases.Main && game.GetCurrentPhase != GameInstance.GamePhases.Combat)
         {
             Assert.True(game.AdvancePhase());
         }
+        if (game.GetCurrentPhase == GameInstance.GamePhases.Main)
+        {
+            Assert.True(GameTestSetup.AdvanceToCombat(game));
+        }
         Assert.True(game.DeclareAttackers(game.GetActivePlayer()!, new List<CardInstance>()));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         FinishCombatTurn(game);
     }
     private static void FinishCombatTurn(GameInstance game)
     {
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());

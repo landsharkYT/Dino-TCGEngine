@@ -69,7 +69,7 @@ internal static partial class SmokeTests
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
         Check(attacker.AddKeyword(Keywords.CorrosiveSpit.Name, 1) && blocker.AddKeyword(Keywords.Spiked.Name, 1), "The attacker should have Corrosive Spit and the blocker should have Spiked.");
         var adaptation = AttachTestAdaptation(game.Board, defenderPlayer, blocker, 50515);
-        Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }) && game.DeclareBlocker(defenderPlayer, attacker, blocker), "The Corrosive Spit attacker and Spiked blocker should be declared.");
+        Check(DeclareAttackersAndPassPriority(game, attackerPlayer, new List<CardInstance> { attacker }) && game.DeclareBlocker(defenderPlayer, attacker, blocker), "The Corrosive Spit attacker and Spiked blocker should be declared.");
         Check(adaptation.IsInTarpits() && attacker.GetCurrentHealth() == 5, "Corrosive Spit should destroy the Adaptation while Spiked is still held.");
         Check(game.FinishBlockerDeclaration(), "Finishing blocker declaration should queue Spiked damage.");
         BeachedTestFixtures.ResolveTopEffect(game);

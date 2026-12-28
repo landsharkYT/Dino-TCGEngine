@@ -83,7 +83,7 @@ public sealed class PrimalInstinctTests
         Assert.True(scenario.Active.CanPlaceBiomass());
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
         Assert.False(scenario.Game.HasPendingEffects());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.Equal(topToBottom.Skip(3).Reverse(), scenario.Active.Deck.GetCards());
     }
     [Fact]

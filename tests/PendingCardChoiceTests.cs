@@ -60,7 +60,7 @@ public sealed class PendingCardChoiceTests
         Assert.Same(selected, scenario.Effect.SelectedCard);
         Assert.Equal(1, scenario.Effect.CompletedResolutionCount);
         Assert.False(scenario.Game.HasPendingEffects());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
     }
     [Fact]
     public void InvalidChoiceIsRejectedWithoutClearingPendingChoice()
@@ -100,7 +100,7 @@ public sealed class PendingCardChoiceTests
         Assert.Equal(GameInstance.GamePhases.Main, scenario.Game.GetCurrentPhase);
     }
     [Fact]
-    public void SubmittingChoiceResumesStackAndClosesWindowWhenEmpty()
+    public void SubmittingChoiceResumesStackAndAllowsResponsesAfterTheLastEffect()
     {
         ChoiceScenario scenario = ChoicePendingScenario(withLowerEffect: true);
         CardInstance selected = Assert.Single(scenario.Choice.SelectableCards);
@@ -120,7 +120,7 @@ public sealed class PendingCardChoiceTests
 
         Assert.Equal(1, scenario.LowerEffect.ResolutionCount);
         Assert.False(scenario.Game.HasPendingEffects());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.Null(scenario.Game.GetPriorityPlayer());
     }
     [Fact]
@@ -160,7 +160,7 @@ public sealed class PendingCardChoiceTests
         Assert.Equal(1, scenario.Effect.CompletedResolutionCount);
         Assert.Same(selected, scenario.Effect.SelectedCard);
         Assert.False(scenario.Game.HasPendingEffects());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
     }
     private static ChoiceScenario ChoicePendingScenario(bool allowsNoSelection = true, bool withLowerEffect = false)
     {

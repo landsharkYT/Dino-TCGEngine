@@ -63,11 +63,12 @@ internal static partial class SmokeTests
         Check(game.AddPendingEffect(first, active) && game.HasPendingEffects() && game.IsResponseWindowOpen() && game.GetPriorityPlayer() == opponent, "Adding an effect should open the response window and give priority to the opponent.");
         Check(!game.PassPriority(active) && game.GetPriorityPlayer() == opponent, "The wrong player should not be able to pass priority.");
         Check(game.PassPriority(opponent) && game.HasPendingEffects() && game.GetPriorityPlayer() == active && order.Count == 0, "The first valid pass should transfer priority without resolving the effect.");
-        Check(game.PassPriority(active) && !game.HasPendingEffects() && !game.IsResponseWindowOpen() && game.GetPriorityPlayer() == null && order.SequenceEqual(new[] { 1 }), "The second valid pass should resolve and remove the top effect, then close the window.");
+        Check(game.PassPriority(active) && !game.HasPendingEffects() && game.IsResponseWindowOpen() && game.GetPriorityPlayer() == active && order.SequenceEqual(new[] { 1 }), "The second valid pass should resolve and remove the top effect and return priority to the active player.");
 
         Check(game.AddPendingEffect(first, active) && game.PassPriority(opponent) && game.GetPriorityPlayer() == active && game.AddPendingEffect(second, active) && game.GetPriorityPlayer() == opponent && game.PassPriority(opponent) && game.PassPriority(active) && order.SequenceEqual(new[] { 1, 2 }) && game.HasPendingEffects() && game.IsResponseWindowOpen() && game.GetPriorityPlayer() == active, "Adding a new effect should reset consecutive passes while retaining the response window for remaining effects.");
 
-        Check(game.PassPriority(active) && game.PassPriority(opponent) && !game.HasPendingEffects() && !game.IsResponseWindowOpen() && game.GetPriorityPlayer() == null && order.SequenceEqual(new[] { 1, 2, 1 }), "After the remaining effect resolves, the stack and priority state should be cleared.");
+        Check(game.PassPriority(active) && game.PassPriority(opponent) && !game.HasPendingEffects() && game.IsResponseWindowOpen() && order.SequenceEqual(new[] { 1, 2, 1 }), "After the remaining effect resolves, the stack should be empty and priority should remain open.");
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Check(!game.PassPriority(active), "Passing priority when no response window is open should fail.");
     }
     private static void ResponseWindowResolutionOrderSmoke()
@@ -79,7 +80,7 @@ internal static partial class SmokeTests
 
         Check(game.AddPendingEffect(first, active) && game.AddPendingEffect(second, opponent) && game.GetPriorityPlayer() == active, "Multiple pending effects should remain stacked while the newest effect grants priority to the active player.");
         Check(game.PassPriority(active) && game.PassPriority(opponent) && order.SequenceEqual(new[] { 20 }) && game.HasPendingEffects() && game.IsResponseWindowOpen() && game.GetPriorityPlayer() == active, "The newest effect should resolve first and leave older effects pending with priority returned to the active player.");
-        Check(game.PassPriority(active) && game.PassPriority(opponent) && order.SequenceEqual(new[] { 20, 10 }) && !game.HasPendingEffects() && !game.IsResponseWindowOpen(), "Remaining effects should resolve in LIFO order and close the response window when empty.");
+        Check(game.PassPriority(active) && game.PassPriority(opponent) && order.SequenceEqual(new[] { 20, 10 }) && !game.HasPendingEffects() && game.IsResponseWindowOpen(), "Remaining effects should resolve in LIFO order and leave the response window open.");
     }
     private static void ResponseWindowValidationSmoke()
     {

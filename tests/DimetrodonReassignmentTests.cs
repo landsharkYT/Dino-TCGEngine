@@ -41,7 +41,7 @@ public sealed class DimetrodonReassignmentTests
         }
         Assert.True(game.SubmitPendingCardChoice(controller, selection));
         Assert.Equal(chooseReplacement, replacement.HasTrait(Traits.Ectotherm));
-        Assert.False(game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(game);
     }
     [Fact]
     public void DesperateMigrationQueuesBothReassignmentChoices()
@@ -75,7 +75,7 @@ public sealed class DimetrodonReassignmentTests
         Assert.True(game.SubmitPendingCardChoice(opponent, firstReplacement));
         Assert.True(firstReplacement.HasTrait(Traits.Ectotherm));
         Assert.True(secondReplacement.HasTrait(Traits.Ectotherm));
-        Assert.False(game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(game);
     }
     [Theory]
     [InlineData(true)]
@@ -105,7 +105,7 @@ public sealed class DimetrodonReassignmentTests
         Assert.Same(replacement, Assert.Single(choice.SelectableCards));
         Assert.True(game.SubmitPendingCardChoice(opponent, replacement));
         Assert.True(replacement.HasTrait(Traits.Ectotherm));
-        Assert.False(game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(game);
     }
     [Fact]
     public void ADepartingDimetrodonRemovesItsGrantWithoutOpeningAChoice()
@@ -141,7 +141,7 @@ public sealed class DimetrodonReassignmentTests
         Assert.True(game.SubmitPendingCardChoice(opponent, secondReplacement));
         Assert.True(firstReplacement.HasTrait(Traits.Ectotherm));
         Assert.True(secondReplacement.HasTrait(Traits.Ectotherm));
-        Assert.False(game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(game);
     }
     private static CardInstance AddDimetrodon(GameInstance game, PlayerState controller, BiomeType biome)
     {

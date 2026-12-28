@@ -530,13 +530,10 @@ public class CombatResolver
         {
             return true;
         }
-        if (blockers.Count >= 2)
+        // Leaving a Fearsome attacker unblocked is legal.
+        if (blockers.Count == 0 || blockers.Count >= 2)
         {
             return true;
-        }
-        if (blockers.Count != 1)
-        {
-            return false;
         }
         return _dinosaurCombatRules.CanBlockFearsomeAlone(blockers[0]);
     }

@@ -115,6 +115,7 @@ public sealed class DinosaurAbilityEdgeTests
         Assert.Equal(2, enemy.GetCurrentAttack());
         Assert.Equal(4, active.GetCurrentBiomass());
         Assert.Equal(CardZones.Tarpits, instant.GetCurrentZoneName());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.False(game.PassPriority(active));
         Assert.Equal(5, source.GetCurrentAttack());
         Assert.Equal(4, enemy.GetCurrentHealth());
@@ -250,13 +251,15 @@ public sealed class DinosaurAbilityEdgeTests
         Assert.Equal(5, game.Board.GetEffectiveAttack(attacker));
         Assert.Equal(2, game.Board.GetEffectiveAttack(blocker));
 
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.True(game.DeclareAttackers(active, new List<CardInstance>
         {
             attacker
         }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareBlocker(opponent, attacker, blocker));
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
 
         Assert.Equal(2, blocker.GetCurrentHealth());
@@ -288,9 +291,11 @@ public sealed class DinosaurAbilityEdgeTests
     }
     private static void FinishTurn(GameInstance game, PlayerState active)
     {
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.True(game.DeclareAttackers(active, new List<CardInstance>()));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());

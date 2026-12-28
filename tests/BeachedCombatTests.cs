@@ -36,6 +36,7 @@ public sealed class BeachedCombatTests
         Assert.True(attacker.UntapCard());
         Assert.True(blocker.UntapCard());
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
 
         Assert.True(game.Board.IsBeached(blocker));
         Assert.True(attacker.HasTrait(Traits.Flying));
@@ -53,6 +54,7 @@ public sealed class BeachedCombatTests
         Assert.True(attacker.UntapCard());
         Assert.True(blocker.UntapCard());
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
 
         Assert.True(game.DeclareBlocker(defender, attacker, blocker));
         Assert.Contains(blocker, game.CombatState.Blockers[attacker]);
@@ -69,6 +71,7 @@ public sealed class BeachedCombatTests
         Assert.False(game.Board.IsBeached(blocker));
 
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareBlocker(defender, attacker, blocker));
     }
     [Fact]
@@ -78,11 +81,13 @@ public sealed class BeachedCombatTests
         CardInstance attacker = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Plains);
         Assert.True(attacker.UntapCard());
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(attacker.AddTrait(Traits.Aquatic));
 
         game.CombatResolver.UpdateBeachedCombatRemoval(game.CombatState);
         Assert.True(game.CombatState.IsRemovedFromCombat(attacker));
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
 
         Assert.Equal(40, defender.GetHealth());
@@ -99,6 +104,7 @@ public sealed class BeachedCombatTests
         Assert.True(attacker.UntapCard());
         Assert.True(blocker.UntapCard());
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareBlocker(defender, attacker, blocker));
         Assert.True(blocker.AddTrait(Traits.Aquatic));
 
@@ -106,6 +112,7 @@ public sealed class BeachedCombatTests
         Assert.True(game.CombatState.IsRemovedFromCombat(blocker));
         Assert.Contains(blocker, game.CombatState.Blockers[attacker]);
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
 
         Assert.Equal(40, defender.GetHealth());
@@ -121,12 +128,14 @@ public sealed class BeachedCombatTests
         Assert.True(attacker.UntapCard());
         Assert.True(blocker.UntapCard());
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareBlocker(defender, attacker, blocker));
         Assert.True(blocker.AddTrait(Traits.Aquatic));
 
         game.CombatResolver.UpdateBeachedCombatRemoval(game.CombatState);
         Assert.False(game.CombatState.IsRemovedFromCombat(blocker));
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
 
         Assert.Equal(4, attacker.GetCurrentHealth());
@@ -140,6 +149,7 @@ public sealed class BeachedCombatTests
         CardInstance attacker = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Plains);
         Assert.True(attacker.UntapCard());
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(attacker.AddTrait(Traits.Aquatic));
         game.CombatResolver.UpdateBeachedCombatRemoval(game.CombatState);
         Assert.True(game.CombatState.IsRemovedFromCombat(attacker));
@@ -149,6 +159,7 @@ public sealed class BeachedCombatTests
         Assert.False(game.Board.IsBeached(attacker));
         Assert.True(game.CombatState.IsRemovedFromCombat(attacker));
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
 
         Assert.Equal(40, defender.GetHealth());
@@ -169,12 +180,14 @@ public sealed class BeachedCombatTests
         Assert.True(attacker.UntapCard());
         Assert.True(blocker.UntapCard());
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareBlocker(defender, attacker, blocker));
         Assert.True(blocker.AddTrait(Traits.Aquatic));
         game.CombatResolver.UpdateBeachedCombatRemoval(game.CombatState);
 
         Assert.Contains(blocker, game.CombatState.Blockers[attacker]);
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
         Assert.Equal(expectedDefenderHealth, defender.GetHealth());
         Assert.Equal(5, attacker.GetCurrentHealth());
@@ -193,12 +206,14 @@ public sealed class BeachedCombatTests
         Assert.True(removedBlocker.UntapCard());
         Assert.True(remainingBlocker.UntapCard());
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareBlocker(defender, attacker, removedBlocker));
         Assert.True(game.DeclareBlocker(defender, attacker, remainingBlocker));
         Assert.True(removedBlocker.AddTrait(Traits.Aquatic));
         game.CombatResolver.UpdateBeachedCombatRemoval(game.CombatState);
 
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
 
         Assert.Equal(5, removedBlocker.GetCurrentHealth());
@@ -281,10 +296,12 @@ public sealed class BeachedCombatTests
         CardInstance attacker = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Plains);
         Assert.True(attacker.UntapCard());
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(attacker.AddTrait(Traits.Aquatic));
         game.CombatResolver.UpdateBeachedCombatRemoval(game.CombatState);
         Assert.True(game.CombatState.IsRemovedFromCombat(attacker));
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
 
         Assert.True(game.AdvancePhase());

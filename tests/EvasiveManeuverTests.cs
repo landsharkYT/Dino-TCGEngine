@@ -132,7 +132,7 @@ public sealed class EvasiveManeuverTests
         Assert.Equal(CardZones.Tarpits, reinforce.GetCurrentZoneName());
         Assert.Equal(2, target.GetCurrentDefense());
         Assert.False(scenario.Game.HasPendingEffects());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.Equal(6, scenario.Active.GetCurrentBiomass());
     }
     [Fact]
@@ -152,7 +152,7 @@ public sealed class EvasiveManeuverTests
         Assert.True(scenario.Game.HasPendingEffects());
         ResolveUnderlyingEffect(scenario);
         Assert.False(scenario.Game.HasPendingEffects());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
     }
     [Fact]
     public void EvasiveManeuverCanMoveTargetAfterNormalMigrationThisTurn()
@@ -170,7 +170,7 @@ public sealed class EvasiveManeuverTests
         Assert.True(scenario.Game.HasPendingEffects());
         ResolveUnderlyingEffect(scenario);
         Assert.False(scenario.Game.HasPendingEffects());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
     }
     [Fact]
     public void EvasiveManeuverRejectsPlayWithoutPriority()

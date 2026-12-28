@@ -38,14 +38,14 @@ internal static partial class SmokeTests
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
         Check(blocker.AddKeyword(Keywords.Decompose.Name, 1) && attacker.ModifyCurrentAttack(7), "The blocker should have Decompose and the attacker should be lethal.");
-        Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }) && game.DeclareBlocker(defenderPlayer, attacker, blocker) && game.FinishBlockerDeclaration() && game.ResolveCombat(), "Combat lethal resolution should complete.");
+        Check(DeclareAttackersAndPassPriority(game, attackerPlayer, new List<CardInstance> { attacker }) && game.DeclareBlocker(defenderPlayer, attacker, blocker) && FinishBlockersAndPassPriority(game) && game.ResolveCombat(), "Combat lethal resolution should complete.");
         Check(blocker.GetCurrentZoneName() == CardZones.Tarpits && defenderPlayer.GetCurrentBiomass() == 1, "Combat lethal resolution should trigger Decompose for the defeated blocker.");
     }
     private static void DecomposePoisonThresholdSmoke()
     {
         var game = CreateCombatGame(out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
         Check(blocker.AddKeyword(Keywords.Decompose.Name, 1) && blocker.AddCounter(Counters.Poison.Name, 1) && blocker.AddCounter(Counters.Poison.Name, 1) && attacker.AddKeyword(Keywords.Venomous.Name, 1), "The blocker should be one Poison counter away from its threshold.");
-        Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }) && game.DeclareBlocker(defenderPlayer, attacker, blocker) && game.FinishBlockerDeclaration() && game.ResolveCombat(), "Poison-threshold combat should complete.");
+        Check(DeclareAttackersAndPassPriority(game, attackerPlayer, new List<CardInstance> { attacker }) && game.DeclareBlocker(defenderPlayer, attacker, blocker) && FinishBlockersAndPassPriority(game) && game.ResolveCombat(), "Poison-threshold combat should complete.");
         Check(blocker.GetCurrentZoneName() == CardZones.Tarpits && defenderPlayer.GetCurrentBiomass() == 1, "A Poison-threshold death should trigger Decompose.");
     }
     private static void DecomposeUpkeepDeathSmoke()

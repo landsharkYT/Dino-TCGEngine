@@ -302,7 +302,7 @@ public sealed class TerritorialDisputeTests
         Assert.True(scenario.Game.PassPriority(scenario.Opponent));
         Assert.True(scenario.Game.PassPriority(scenario.Caster));
         Assert.False(scenario.Game.HasPendingEffects());
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
     }
     private static void AssertRejected(Scenario scenario, CardInstance instant, CardInstance first, CardInstance second)
     {

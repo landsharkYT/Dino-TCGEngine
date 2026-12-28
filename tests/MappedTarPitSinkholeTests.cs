@@ -247,13 +247,13 @@ public sealed class MappedTarPitSinkholeTests
         Assert.Same(scenario.Opponent, scenario.Game.GetPriorityPlayer());
     }
     [Fact]
-    public void TarPitSinkholeClosesResponseWindowAfterResolution()
+    public void TarPitSinkholeClosesResponseWindowAfterTwoMorePasses()
     {
         SinkholeScenario scenario = ReadyScenario();
 
         PlayAndResolve(scenario);
 
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.Null(scenario.Game.GetPriorityPlayer());
     }
     [Fact]
@@ -263,6 +263,7 @@ public sealed class MappedTarPitSinkholeTests
 
         PlayAndResolve(scenario);
 
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.False(scenario.Game.PassPriority(scenario.Active));
         Assert.Equal(1, scenario.Active.Tarpits.GetCards().Count(card => card == scenario.Sinkhole));
         Assert.False(scenario.Game.HasPendingEffects());
@@ -459,7 +460,8 @@ public sealed class MappedTarPitSinkholeTests
 
         bool[] passes = await Task.WhenAll(Task.Run(() => scenario.Game.PassPriority(scenario.Active)), Task.Run(() => scenario.Game.PassPriority(scenario.Active)));
 
-        Assert.True(passes.Count(result => result) <= 1);
+        Assert.All(passes, result => Assert.True(result));
+        Assert.Same(scenario.Opponent, scenario.Game.GetPriorityPlayer());
         Assert.Equal(CardZones.Tarpits, scenario.Target.GetCurrentZoneName());
         Assert.Equal(CardZones.Tarpits, scenario.Sinkhole.GetCurrentZoneName());
         Assert.False(scenario.Game.HasPendingEffects());

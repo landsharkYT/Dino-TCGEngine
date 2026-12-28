@@ -10,7 +10,7 @@ public sealed class MonsoonTests
         GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out _);
         CardInstance attacker = PlaceDinosaur(game, active, BiomeType.Plains, flying: true, endotherm: endotherm);
         PlayMonsoon(game, active);
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
 
         Assert.Equal(endotherm, game.DeclareAttackers(active, new List<CardInstance> { attacker }));
         Assert.Equal(endotherm, attacker.IsTapped());
@@ -22,7 +22,7 @@ public sealed class MonsoonTests
         GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out _);
         CardInstance attacker = PlaceDinosaur(game, active, BiomeType.Plains);
         PlayMonsoon(game, active);
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
 
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
         Assert.Contains(attacker, game.CombatState.Attackers);
@@ -36,8 +36,9 @@ public sealed class MonsoonTests
         CardInstance attacker = PlaceDinosaur(game, active, BiomeType.Wetlands, aquatic: true);
         CardInstance blocker = PlaceDinosaur(game, defender, BiomeType.Plains, aquatic: true, endotherm: endotherm);
         PlayMonsoon(game, active);
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
 
         Assert.NotEqual(attacker.GetCurrentBiome(), blocker.GetCurrentBiome());
         Assert.True(game.Board.IsBeached(blocker));
@@ -46,6 +47,7 @@ public sealed class MonsoonTests
         Assert.Contains(blocker, game.CombatState.Blockers[attacker]);
 
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
         Assert.Equal(4, attacker.GetCurrentHealth());
         Assert.Equal(4, blocker.GetCurrentHealth());
@@ -58,10 +60,11 @@ public sealed class MonsoonTests
         CardInstance attacker = PlaceDinosaur(game, active, BiomeType.Plains, aquatic: true, amphibious: true, endotherm: true);
         CardInstance blocker = PlaceDinosaur(game, defender, BiomeType.Wetlands, aquatic: true);
         PlayMonsoon(game, active);
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
 
         Assert.False(game.Board.IsBeached(attacker));
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareBlocker(defender, attacker, blocker));
         Assert.NotEqual(attacker.GetCurrentBiome(), blocker.GetCurrentBiome());
     }
@@ -74,8 +77,9 @@ public sealed class MonsoonTests
         CardInstance attacker = PlaceDinosaur(game, active, BiomeType.Wetlands);
         CardInstance blocker = PlaceDinosaur(game, defender, BiomeType.Plains, aquatic: true, amphibious: blockerHasAmphibious);
         PlayMonsoon(game, active);
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
 
         Assert.Equal(blockerHasAmphibious, game.DeclareBlocker(defender, attacker, blocker));
         Assert.Equal(blockerHasAmphibious, game.CombatState.Blockers[attacker].Contains(blocker));
@@ -87,8 +91,9 @@ public sealed class MonsoonTests
         CardInstance attacker = PlaceDinosaur(game, active, BiomeType.Wetlands, aquatic: true);
         CardInstance blocker = PlaceDinosaur(game, defender, BiomeType.Plains, amphibious: true);
         PlayMonsoon(game, active);
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
 
         Assert.False(game.DeclareBlocker(defender, attacker, blocker));
         Assert.False(blocker.IsTapped());
@@ -101,14 +106,16 @@ public sealed class MonsoonTests
         CardInstance attacker = PlaceDinosaur(game, active, BiomeType.Wetlands, aquatic: true);
         CardInstance blocker = PlaceDinosaur(game, defender, BiomeType.Plains, aquatic: true);
         PlayMonsoon(game, active);
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareBlocker(defender, attacker, blocker));
         Assert.True(game.FinishBlockerDeclaration());
         Assert.Equal(BiomeType.Plains, game.CombatState.CombatBiomes[blocker]);
 
         Assert.True(game.Board.MigrateCardByEffect(blocker, BiomeType.Wetlands));
         Assert.Equal(BiomeType.Wetlands, blocker.GetCurrentBiome());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
 
         Assert.Equal(5, attacker.GetCurrentHealth());
@@ -145,8 +152,9 @@ public sealed class MonsoonTests
         Assert.Equal(CardZones.Tarpits, monsoon.GetCurrentZoneName());
         Assert.True(game.CombatResolver.CanAttack(flying, game.GetTurnCount));
         Assert.False(game.CombatResolver.CanBlock(aquaticBlocker, aquaticAttacker, active, game.GetTurnCount));
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { flying, aquaticAttacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.False(game.DeclareBlocker(defender, aquaticAttacker, aquaticBlocker));
     }
     [Fact]

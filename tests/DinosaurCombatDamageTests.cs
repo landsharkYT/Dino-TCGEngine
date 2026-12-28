@@ -71,8 +71,10 @@ public sealed class DinosaurCombatDamageTests
         }
 
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareBlocker(defender, attacker, tarbosaurus, grappleTarget));
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
 
         Assert.Contains(tarbosaurus, defender.Tarpits.GetCards());
@@ -234,9 +236,11 @@ public sealed class DinosaurCombatDamageTests
                 Assert.True(game.AdvancePhase());
                 Assert.True(game.AdvancePhase());
                 Assert.True(game.AdvancePhase());
-                Assert.True(game.AdvancePhase());
+                Assert.True(GameTestSetup.AdvanceToCombat(game));
                 Assert.True(game.DeclareAttackers(game.GetActivePlayer()!, new List<CardInstance>()));
+                GameTestSetup.CloseEmptyResponseWindow(game);
                 Assert.True(game.FinishBlockerDeclaration());
+                GameTestSetup.CloseEmptyResponseWindow(game);
                 Assert.True(game.ResolveCombat());
             }
             Assert.True(game.AdvancePhase());
@@ -275,6 +279,7 @@ public sealed class DinosaurCombatDamageTests
             Assert.True(aquilops.AddKeyword(Keywords.Stampede.Name, 1));
         }
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { aquilops }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         CardInstance blocker = AddDinosaur(game, defender, Array.Empty<string>(), attack: 0, defense: 0, biome: BiomeType.Plains);
         if (combat != "unblocked")
         {
@@ -286,6 +291,7 @@ public sealed class DinosaurCombatDamageTests
             Assert.True(game.Board.SendCardToTarpits(blocker));
         }
 
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
         Assert.Equal(40 - playerDamage, defender.GetHealth());
         Assert.Equal(12 - blockerDamage, blocker.GetCurrentHealth());
@@ -307,8 +313,10 @@ public sealed class DinosaurCombatDamageTests
     private static void DeclareBlockedAttack(GameInstance game, PlayerState active, PlayerState defender, CardInstance attacker, CardInstance blocker)
     {
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareBlocker(defender, attacker, blocker));
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
     }
     private static CardInstance AddDinosaur(GameInstance game, PlayerState controller, string[] abilityKeys, KeywordType[]? keywords = null, int health = 12, int attack = 3, int defense = 2, int size = 2, TribeType tribe = TribeType.Tyrannosaurs, BiomeType biome = BiomeType.Tundra)
     {

@@ -366,6 +366,7 @@ public sealed class TemporaryModifierTests
         PlayAndResolve(scenario);
         Assert.Equal(2, scenario.Target.GetCurrentSize());
 
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         AdvanceToCleanup(scenario.Game);
         Assert.True(scenario.Game.AdvancePhase());
         Assert.Equal(4, scenario.Target.GetCurrentSize());
@@ -377,6 +378,7 @@ public sealed class TemporaryModifierTests
         PlayAndResolve(scenario);
         Assert.Equal(4, scenario.Target.GetCurrentSize());
 
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         AdvanceToCleanup(scenario.Game);
         Assert.True(scenario.Game.AdvancePhase());
         Assert.Equal(2, scenario.Target.GetCurrentSize());
@@ -408,6 +410,7 @@ public sealed class TemporaryModifierTests
         PlayAndResolve(scenario);
         Assert.Equal(5, scenario.Target.GetCurrentSize());
 
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         AdvanceToCleanup(scenario.Game);
         Assert.True(scenario.Game.AdvancePhase());
         Assert.Equal(3, scenario.Target.GetCurrentSize());
@@ -487,7 +490,8 @@ public sealed class TemporaryModifierTests
 
         bool[] passes = await Task.WhenAll(Task.Run(() => scenario.Game.PassPriority(scenario.Active)), Task.Run(() => scenario.Game.PassPriority(scenario.Active)));
 
-        Assert.True(passes.Count(result => result) <= 1);
+        Assert.All(passes, result => Assert.True(result));
+        Assert.Same(scenario.Opponent, scenario.Game.GetPriorityPlayer());
         Assert.Equal(4, scenario.Target.GetCurrentSize());
         Assert.Equal(CardZones.Tarpits, scenario.Instant.GetCurrentZoneName());
     }
@@ -543,10 +547,12 @@ public sealed class TemporaryModifierTests
     }
     private static void AdvanceToCleanup(GameInstance game)
     {
-        Assert.True(game.AdvancePhase());
+        Assert.True(GameTestSetup.AdvanceToCombat(game));
         PlayerState active = game.GetActivePlayer()!;
         Assert.True(game.DeclareAttackers(active, new List<CardInstance>()));
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.FinishBlockerDeclaration());
+        GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());

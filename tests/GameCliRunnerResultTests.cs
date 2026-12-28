@@ -78,6 +78,7 @@ public sealed class GameCliRunnerResultTests
     {
         CliGame fixture = GameEngineCliHarness.CreateGame(GameInstance.GamePhases.Combat);
         Assert.True(fixture.Game.DeclareAttackers(fixture.Active, new List<CardInstance>()));
+        GameTestSetup.CloseEmptyResponseWindow(fixture.Game);
         GameCliRunner runner = CreateRunner((observation, prompt) => CommandSourceResult.Quit());
 
         Assert.Equal(new MatchRunResult(MatchRunOutcome.Interrupted, "Player quit during blocker declaration."), await runner.RunAsync(fixture.Game, fixture.First, fixture.Second));

@@ -52,7 +52,7 @@ public sealed class MappedStarvationTests
         Assert.Equal(CardZones.Tarpits, starvation.GetCurrentZoneName());
 
         Assert.False(game.HasPendingEffects());
-        Assert.False(game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(game);
     }
     [Fact]
     public void StarvationKeyCreatesStarvationEffect()
@@ -309,6 +309,7 @@ public sealed class MappedStarvationTests
 
         PlayAndResolve(scenario);
 
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.False(scenario.Game.PassPriority(scenario.Active));
         Assert.Equal(1, scenario.Active.Tarpits.GetCards().Count(card => card == scenario.Starvation));
         Assert.False(scenario.Game.HasPendingEffects());
@@ -365,13 +366,13 @@ public sealed class MappedStarvationTests
         Assert.Contains(scenario.Target, scenario.Active.Tarpits.GetCards());
     }
     [Fact]
-    public void StarvationClosesResponseWindowAfterResolution()
+    public void StarvationClosesResponseWindowAfterTwoMorePasses()
     {
         StarvationScenario scenario = ReadyScenario();
 
         PlayAndResolve(scenario);
 
-        Assert.False(scenario.Game.IsResponseWindowOpen());
+        GameTestSetup.CloseEmptyResponseWindow(scenario.Game);
         Assert.Null(scenario.Game.GetPriorityPlayer());
     }
     [Fact]
@@ -426,7 +427,8 @@ public sealed class MappedStarvationTests
 
         bool[] passes = await Task.WhenAll(Task.Run(() => scenario.Game.PassPriority(scenario.Active)), Task.Run(() => scenario.Game.PassPriority(scenario.Active)));
 
-        Assert.True(passes.Count(result => result) <= 1);
+        Assert.All(passes, result => Assert.True(result));
+        Assert.Same(scenario.Opponent, scenario.Game.GetPriorityPlayer());
         Assert.Equal(CardZones.Tarpits, scenario.Target.GetCurrentZoneName());
         Assert.Equal(CardZones.Tarpits, scenario.Starvation.GetCurrentZoneName());
         Assert.False(scenario.Game.HasPendingEffects());
