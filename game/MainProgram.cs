@@ -54,20 +54,86 @@ public class MainProgram
                 {
                     mappingsPath = args[6];
                 }
-                await using ProcessAgentActionSource firstAgent = new ProcessAgentActionSource(args[4]);
-                await using ProcessAgentActionSource secondAgent = new ProcessAgentActionSource(args[5]);
-                HeadlessMatchHost host = new HeadlessMatchHost(firstAgent, secondAgent);
-                MatchRunResult result = await host.RunFromFilesAsync(args[1], args[2], args[3], mappingsPath, cancellationTokenSource.Token);
-                Console.WriteLine(JsonSerializer.Serialize(result, AgentProtocolJson.CreateOptions()));
-                if (cancellationTokenSource.IsCancellationRequested)
+                string firstAgentPath = args[4];
+                string secondAgentPath = args[5];
+                HeadlessMatchHost? host = null;
+                CancellationToken token = cancellationTokenSource.Token;
+
+                while (true)
                 {
-                    return 130;
+                    MatchRunResult result;
+                    try
+                    {
+                        await using ProcessAgentActionSource firstAgent = new ProcessAgentActionSource(firstAgentPath);
+                        await using ProcessAgentActionSource secondAgent = new ProcessAgentActionSource(secondAgentPath);
+
+                        if (host == null)
+                        {
+                            host = new HeadlessMatchHost(firstAgent, secondAgent);
+                            result = await host.RunFromFilesAsync(args[1], args[2], args[3], mappingsPath, token);
+                        }
+                        else
+                        {
+                            result = await host.ResumeAgentsAsync(firstAgent, secondAgent, token);
+                        }
+                    }
+                    catch (Exception exception)
+                    {
+                        result = new MatchRunResult(MatchRunOutcome.Failed, $"Agent process failed: {exception.Message}");
+                    }
+
+                    if (token.IsCancellationRequested)
+                    {
+                        return 130;
+                    }
+                    if (result.Outcome == MatchRunOutcome.PlayerOneWon || result.Outcome == MatchRunOutcome.PlayerTwoWon || result.Outcome == MatchRunOutcome.Draw)
+                    {
+                        Console.WriteLine(JsonSerializer.Serialize(result, AgentProtocolJson.CreateOptions()));
+                        return 0;
+                    }
+                    if (host == null || !host.CanResumeAgents())
+                    {
+                        Console.WriteLine(JsonSerializer.Serialize(result, AgentProtocolJson.CreateOptions()));
+                        return 1;
+                    }
+
+                    Console.Error.WriteLine($"Match paused: {result.Outcome}. {result.Detail}");
+                    Console.Error.WriteLine("Fix the agent scripts, then press Enter to restart them.");
+                    Console.Error.WriteLine($"Player 1 executable [{firstAgentPath}]:");
+
+                    string? firstInput;
+                    string? secondInput;
+                    try
+                    {
+                        firstInput = await ReadAgentExecutableAsync(token);
+                        if (firstInput == null || firstInput.Equals("quit", StringComparison.OrdinalIgnoreCase))
+                        {
+                            Console.WriteLine(JsonSerializer.Serialize(result, AgentProtocolJson.CreateOptions()));
+                            return 1;
+                        }
+
+                        Console.Error.WriteLine($"Player 2 executable [{secondAgentPath}]:");
+                        secondInput = await ReadAgentExecutableAsync(token);
+                        if (secondInput == null || secondInput.Equals("quit", StringComparison.OrdinalIgnoreCase))
+                        {
+                            Console.WriteLine(JsonSerializer.Serialize(result, AgentProtocolJson.CreateOptions()));
+                            return 1;
+                        }
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        return 130;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(firstInput))
+                    {
+                        firstAgentPath = firstInput.Trim();
+                    }
+                    if (!string.IsNullOrWhiteSpace(secondInput))
+                    {
+                        secondAgentPath = secondInput.Trim();
+                    }
                 }
-                if (result.Outcome == MatchRunOutcome.PlayerOneWon || result.Outcome == MatchRunOutcome.PlayerTwoWon || result.Outcome == MatchRunOutcome.Draw)
-                {
-                    return 0;
-                }
-                return 1;
             }
 
             ConsolePlayerCommandSource consoleSource = new ConsolePlayerCommandSource();
@@ -100,5 +166,10 @@ public class MainProgram
         {
             Console.CancelKeyPress -= cancelHandler;
         }
+    }
+    private static Task<string?> ReadAgentExecutableAsync(CancellationToken cancellationToken)
+    {
+        Task<string?> read = Task.Run(() => Console.In.ReadLine(), cancellationToken);
+        return read.WaitAsync(cancellationToken);
     }
 }

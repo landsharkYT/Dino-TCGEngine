@@ -11,6 +11,7 @@ public sealed class AgentQueueServer
     private readonly string _resultsPath;
     private readonly string? _mappingsPath;
     private readonly MatchQueue _queue = new MatchQueue();
+    private readonly PausedMatchRegistry _pausedMatches = new();
     private readonly object _resultsLock = new object();
     private readonly JsonSerializerOptions _jsonOptions = AgentProtocolJson.CreateOptions();
 
@@ -60,6 +61,10 @@ public sealed class AgentQueueServer
                 {
                     Console.Error.WriteLine($"Agent registration failed: {exception.Message}");
                 }
+                catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                {
+                    Console.Error.WriteLine("Agent request timed out.");
+                }
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -79,16 +84,58 @@ public sealed class AgentQueueServer
     {
         using NetworkStream stream = new NetworkStream(client, ownsSocket: false);
         using StreamReader reader = new StreamReader(stream, Encoding.UTF8, leaveOpen: true);
-        string? line = await reader.ReadLineAsync(cancellationToken);
-        QueuedAgent? agent;
+        using CancellationTokenSource requestTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        requestTimeout.CancelAfter(TimeSpan.FromSeconds(10));
+
+        string? line = await reader.ReadLineAsync(requestTimeout.Token);
+        JsonDocument message;
         try
         {
-            agent = JsonSerializer.Deserialize<QueuedAgent>(line ?? string.Empty, _jsonOptions);
+            message = JsonDocument.Parse(line ?? string.Empty);
         }
         catch (JsonException)
         {
-            await WriteReplyAsync(stream, new { status = "error", message = "Invalid registration JSON." });
+            await WriteReplyAsync(stream, new { status = "error", message = "Invalid request JSON." });
             return null;
+        }
+
+        QueuedAgent? agent;
+        using (message)
+        {
+            JsonElement root = message.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                await WriteReplyAsync(stream, new { status = "error", message = "Expected a JSON object." });
+                return null;
+            }
+
+            if (root.TryGetProperty("type", out JsonElement typeElement))
+            {
+                string? requestType = typeElement.ValueKind == JsonValueKind.String ? typeElement.GetString() : null;
+                switch (requestType)
+                {
+                    case "paused":
+                        await WriteReplyAsync(stream, new { status = "paused", matchIds = _pausedMatches.GetPausedMatchIds() });
+                        break;
+                    case "resume":
+                        await ReceiveResumeRequestAsync(stream, root);
+                        break;
+                    default:
+                        await WriteReplyAsync(stream, new { status = "error", message = "Unknown request type." });
+                        break;
+                }
+                return null;
+            }
+
+            try
+            {
+                agent = root.Deserialize<QueuedAgent>(_jsonOptions);
+            }
+            catch (JsonException)
+            {
+                await WriteReplyAsync(stream, new { status = "error", message = "Invalid registration JSON." });
+                return null;
+            }
         }
         if (agent == null || string.IsNullOrWhiteSpace(agent.AgentId) || string.IsNullOrWhiteSpace(agent.DeckPath) || string.IsNullOrWhiteSpace(agent.ExecutablePath))
         {
@@ -113,6 +160,35 @@ public sealed class AgentQueueServer
         await WriteReplyAsync(stream, new { status = "paired", matchId = match.MatchId });
         return match;
     }
+    private async Task ReceiveResumeRequestAsync(NetworkStream stream, JsonElement message)
+    {
+        QueuedMatchResumeRequest? request;
+        try
+        {
+            request = message.Deserialize<QueuedMatchResumeRequest>(_jsonOptions);
+        }
+        catch (JsonException)
+        {
+            await WriteReplyAsync(stream, new { status = "error", message = "Invalid resume request." });
+            return;
+        }
+
+        if (request == null || request.MatchId == Guid.Empty ||
+            string.IsNullOrWhiteSpace(request.PlayerOneExecutablePath) || string.IsNullOrWhiteSpace(request.PlayerTwoExecutablePath) ||
+            !File.Exists(request.PlayerOneExecutablePath) || !File.Exists(request.PlayerTwoExecutablePath))
+        {
+            await WriteReplyAsync(stream, new { status = "error", message = "Provide a paused match ID and two existing executables." });
+            return;
+        }
+
+        if (!_pausedMatches.TryResume(request))
+        {
+            await WriteReplyAsync(stream, new { status = "error", message = "That match is not paused." });
+            return;
+        }
+
+        await WriteReplyAsync(stream, new { status = "resuming", matchId = request.MatchId });
+    }
     private async Task WriteReplyAsync<T>(NetworkStream stream, T reply)
     {
         string line = JsonSerializer.Serialize(reply, _jsonOptions) + "\n";
@@ -128,21 +204,59 @@ public sealed class AgentQueueServer
     private async Task RunMatchAsync(QueuedMatch match, CancellationToken cancellationToken)
     {
         MatchRunResult result;
+        HeadlessMatchHost? host = null;
+        string firstPath = match.PlayerOne.ExecutablePath;
+        string secondPath = match.PlayerTwo.ExecutablePath;
+
         try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            await using ProcessAgentActionSource first = new ProcessAgentActionSource(match.PlayerOne.ExecutablePath);
-            await using ProcessAgentActionSource second = new ProcessAgentActionSource(match.PlayerTwo.ExecutablePath);
-            HeadlessMatchHost host = new HeadlessMatchHost(first, second);
-            result = await host.RunFromFilesAsync(_catalogPath, match.PlayerOne.DeckPath, match.PlayerTwo.DeckPath, _mappingsPath, cancellationToken);
+            while (true)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                try
+                {
+                    await using ProcessAgentActionSource first = new ProcessAgentActionSource(firstPath);
+                    await using ProcessAgentActionSource second = new ProcessAgentActionSource(secondPath);
+
+                    if (host == null)
+                    {
+                        host = new HeadlessMatchHost(first, second);
+                        result = await host.RunFromFilesAsync(_catalogPath, match.PlayerOne.DeckPath, match.PlayerTwo.DeckPath, _mappingsPath, cancellationToken);
+                    }
+                    else
+                    {
+                        result = await host.ResumeAgentsAsync(first, second, cancellationToken);
+                    }
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception exception)
+                {
+                    result = new MatchRunResult(MatchRunOutcome.Failed, $"Agent process failed: {exception.Message}");
+                }
+
+                if (result.Outcome == MatchRunOutcome.PlayerOneWon || result.Outcome == MatchRunOutcome.PlayerTwoWon || result.Outcome == MatchRunOutcome.Draw)
+                {
+                    break;
+                }
+                if (host == null || !host.CanResumeAgents())
+                {
+                    break;
+                }
+
+                Task<QueuedMatchResumeRequest> resumeTask = _pausedMatches.WaitForResumeAsync(match.MatchId, cancellationToken);
+                Console.Error.WriteLine($"Match {match.MatchId} paused: {result.Outcome}. {result.Detail}");
+
+                QueuedMatchResumeRequest replacement = await resumeTask;
+                firstPath = replacement.PlayerOneExecutablePath;
+                secondPath = replacement.PlayerTwoExecutablePath;
+            }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             result = new MatchRunResult(MatchRunOutcome.Interrupted, "Match was cancelled.");
-        }
-        catch (Exception exception)
-        {
-            result = new MatchRunResult(MatchRunOutcome.Failed, exception.Message);
         }
         finally
         {

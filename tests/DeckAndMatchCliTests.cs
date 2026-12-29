@@ -1,4 +1,7 @@
 using System.Diagnostics;
+using System.Net.Sockets;
+using System.Runtime.Versioning;
+using System.Text;
 using System.Text.Json;
 using Xunit;
 
@@ -608,6 +611,63 @@ public sealed class DeckAndMatchCliTests
         Assert.True(secondRequests >= 1);
     }
     [Fact]
+    public async Task HeadlessHostResumesWithReplacementAgentsAndRetainsPriorityPass()
+    {
+        using CliFiles files = new CliFiles();
+        AgentObservation? stoppedAt = null;
+        Action<string> rejectFeedback = message => Assert.Fail($"Unexpected feedback: {message}");
+        DelegateAgentActionSource original = new DelegateAgentActionSource(observation =>
+        {
+            if (observation.Decision == AgentDecisionKind.ResponsePriority && observation.Viewer == observation.ActivePlayer)
+            {
+                stoppedAt = observation;
+                return AgentActionSourceResult.Disconnected("Test disconnect.");
+            }
+            AgentActionKind action = observation.Decision switch
+            {
+                AgentDecisionKind.OpeningHand => AgentActionKind.KeepOpeningHand,
+                AgentDecisionKind.TurnAction => AgentActionKind.AdvancePhase,
+                AgentDecisionKind.ResponsePriority => AgentActionKind.PassPriority,
+                _ => throw new InvalidOperationException($"Unexpected decision: {observation.Decision}.")
+            };
+            return AgentActionSourceResult.FromAction(new AgentAction { Type = action });
+        }, rejectFeedback);
+        HeadlessMatchHost host = new HeadlessMatchHost(original, original);
+        Assert.False(host.CanResumeAgents());
+
+        MatchRunResult disconnected = await host.RunFromFilesAsync(files.Catalog, files.FirstDeck, files.SecondDeck);
+
+        Assert.Equal(MatchRunOutcome.Disconnected, disconnected.Outcome);
+        Assert.True(host.CanResumeAgents());
+        AgentObservation prior = Assert.IsType<AgentObservation>(stoppedAt);
+        Assert.True(prior.CombatStartPending);
+        List<AgentDecisionKind> resumedDecisions = new List<AgentDecisionKind>();
+        DelegateAgentActionSource ReplacementSource(AgentPlayerId viewer)
+        {
+            return new DelegateAgentActionSource(observation =>
+            {
+                Assert.Equal(viewer, observation.Viewer);
+                Assert.Equal(prior.Viewer, observation.Viewer);
+                Assert.Equal(prior.TurnNumber, observation.TurnNumber);
+                Assert.Equal(prior.You.HandCards.Select(card => card.InstanceId), observation.You.HandCards.Select(card => card.InstanceId));
+                resumedDecisions.Add(observation.Decision);
+                if (resumedDecisions.Count == 1)
+                {
+                    Assert.True(observation.CombatStartPending);
+                    return AgentActionSourceResult.FromAction(new AgentAction { Type = AgentActionKind.PassPriority });
+                }
+                Assert.Equal(GameInstance.GamePhases.Combat, observation.Phase);
+                Assert.False(observation.ResponseWindowOpen);
+                return AgentActionSourceResult.EndOfInput();
+            }, rejectFeedback);
+        }
+
+        MatchRunResult resumed = await host.ResumeAgentsAsync(ReplacementSource(AgentPlayerId.PlayerOne), ReplacementSource(AgentPlayerId.PlayerTwo));
+
+        Assert.Equal(MatchRunOutcome.Interrupted, resumed.Outcome);
+        Assert.Equal(new[] { AgentDecisionKind.ResponsePriority, AgentDecisionKind.AttackerDeclaration }, resumedDecisions);
+    }
+    [Fact]
     public async Task HeadlessHostCompletesTypedMatchFromDeckFiles()
     {
         using CliFiles files = new CliFiles();
@@ -647,6 +707,7 @@ public sealed class DeckAndMatchCliTests
         Assert.Empty(consoleOutput);
         Assert.NotNull(result);
         Assert.True(result.Outcome is MatchRunOutcome.PlayerOneWon or MatchRunOutcome.PlayerTwoWon or MatchRunOutcome.Draw, result.Detail);
+        Assert.False(host.CanResumeAgents());
         Assert.Equal(AgentDecisionKind.OpeningHand, firstDecisions[0]);
         Assert.Equal(AgentDecisionKind.OpeningHand, secondDecisions[0]);
         Assert.Contains(AgentDecisionKind.TurnAction, firstDecisions);
@@ -757,6 +818,73 @@ public sealed class DeckAndMatchCliTests
         Assert.Empty(first.Requests);
         Assert.Empty(second.Requests);
     }
+    [AgentQueueFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task QueueResumesDisconnectedMatchAndRecordsOneFinalResult()
+    {
+        using CliFiles files = new CliFiles();
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("dino-queue-");
+        try
+        {
+            string socketPath = Path.Combine(directory.FullName, "queue.sock");
+            string resultsPath = Path.Combine(directory.FullName, "results.jsonl");
+            string disconnectingAgent = Path.Combine(directory.FullName, "disconnect.sh");
+            string sampleAgent = Path.Combine(FindEngineDirectory().FullName, "SamplePlayAgent.sh");
+            File.WriteAllText(disconnectingAgent, "#!/bin/sh\nread -r request\nexit 0\n");
+            File.SetUnixFileMode(disconnectingAgent, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+
+            using CancellationTokenSource cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            CancellationToken token = cancellation.Token;
+            AgentQueueServer server = new AgentQueueServer(socketPath, files.Catalog, resultsPath, mappingsPath: null);
+            Task serverRun = server.RunAsync(token);
+            Guid matchId;
+            try
+            {
+                JsonElement first = await SendQueueRequestAsync(socketPath, new { agentId = "first", deckPath = files.FirstDeck, executablePath = sampleAgent }, token);
+                Assert.Equal("queued", first.GetProperty("status").GetString());
+                JsonElement second = await SendQueueRequestAsync(socketPath, new { agentId = "second", deckPath = files.SecondDeck, executablePath = disconnectingAgent }, token);
+                Assert.Equal("paired", second.GetProperty("status").GetString());
+                matchId = second.GetProperty("matchId").GetGuid();
+
+                while (true)
+                {
+                    JsonElement paused = await SendQueueRequestAsync(socketPath, new { type = "paused" }, token);
+                    Assert.Equal("paused", paused.GetProperty("status").GetString());
+                    if (paused.GetProperty("matchIds").EnumerateArray().Any(id => id.GetGuid() == matchId))
+                    {
+                        break;
+                    }
+                    await Task.Delay(25, token);
+                }
+                Assert.False(File.Exists(resultsPath));
+
+                JsonElement resumed = await SendQueueRequestAsync(socketPath, new { type = "resume", matchId, playerOneExecutablePath = sampleAgent, playerTwoExecutablePath = sampleAgent }, token);
+                Assert.Equal("resuming", resumed.GetProperty("status").GetString());
+                Assert.Equal(matchId, resumed.GetProperty("matchId").GetGuid());
+
+                while (!File.Exists(resultsPath))
+                {
+                    await Task.Delay(25, token);
+                }
+            }
+            finally
+            {
+                cancellation.Cancel();
+                await serverRun.WaitAsync(TimeSpan.FromSeconds(5));
+            }
+
+            string row = Assert.Single(File.ReadAllLines(resultsPath));
+            QueuedMatchResult result = Assert.IsType<QueuedMatchResult>(JsonSerializer.Deserialize<QueuedMatchResult>(row, AgentProtocolJson.CreateOptions()));
+            Assert.Equal(matchId, result.MatchId);
+            Assert.Equal("first", result.PlayerOneAgentId);
+            Assert.Equal("second", result.PlayerTwoAgentId);
+            Assert.True(result.Outcome is MatchRunOutcome.PlayerOneWon or MatchRunOutcome.PlayerTwoWon or MatchRunOutcome.Draw, result.Detail);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
     [Fact]
     public void MainProgramDispatchesDeckAndMatchCommands()
     {
@@ -805,7 +933,19 @@ public sealed class DeckAndMatchCliTests
         });
         return (code, output);
     }
-    private static (int Code, string Output) RunMain(IReadOnlyList<string> arguments, string input = "")
+    private static async Task<JsonElement> SendQueueRequestAsync(string socketPath, object request, CancellationToken cancellationToken)
+    {
+        using Socket socket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+        await socket.ConnectAsync(new UnixDomainSocketEndPoint(socketPath), cancellationToken);
+        using NetworkStream stream = new NetworkStream(socket);
+        using StreamReader reader = new StreamReader(stream, Encoding.UTF8, leaveOpen: true);
+        string line = JsonSerializer.Serialize(request) + "\n";
+        await stream.WriteAsync(Encoding.UTF8.GetBytes(line), cancellationToken);
+        string? reply = await reader.ReadLineAsync(cancellationToken);
+        Assert.NotNull(reply);
+        return JsonSerializer.Deserialize<JsonElement>(reply);
+    }
+    private static DirectoryInfo FindEngineDirectory()
     {
         DirectoryInfo? directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory != null &&
@@ -814,6 +954,11 @@ public sealed class DeckAndMatchCliTests
             directory = directory.Parent;
         }
         Assert.NotNull(directory);
+        return directory;
+    }
+    private static (int Code, string Output) RunMain(IReadOnlyList<string> arguments, string input = "")
+    {
+        DirectoryInfo directory = FindEngineDirectory();
         string project = Path.Combine(directory.FullName, "DinoTCG Engine.csproj");
         ProcessStartInfo start = new ProcessStartInfo("dotnet")
         {
@@ -970,6 +1115,17 @@ public sealed class DeckAndMatchCliTests
             {
                 Assert.Fail($"Unexpected automatic-match feedback: {message}");
             }
+        }
+    }
+}
+
+internal sealed class AgentQueueFactAttribute : FactAttribute
+{
+    public AgentQueueFactAttribute()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Skip = "The agent queue requires a Unix socket and Unix executables.";
         }
     }
 }

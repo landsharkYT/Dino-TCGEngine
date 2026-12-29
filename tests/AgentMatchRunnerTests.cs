@@ -47,6 +47,55 @@ public sealed class AgentMatchRunnerTests
         }
     }
     [Fact]
+    public async Task RestartSkipsKeptHandAndResumesPendingBottomCard()
+    {
+        CliGame fixture = GameEngineCliHarness.CreateMulliganGame();
+        GameInstance game = fixture.Game;
+        Action<string> rejectFeedback = message => Assert.Fail($"Unexpected feedback: {message}");
+        DelegateAgentActionSource keep = new DelegateAgentActionSource(observation =>
+        {
+            Assert.Equal(AgentDecisionKind.OpeningHand, observation.Decision);
+            return AgentActionSourceResult.FromAction(new AgentAction { Type = AgentActionKind.KeepOpeningHand });
+        }, rejectFeedback);
+        DelegateAgentActionSource redraw = new DelegateAgentActionSource(observation =>
+        {
+            if (observation.Decision == AgentDecisionKind.OpeningHand)
+            {
+                return AgentActionSourceResult.FromAction(new AgentAction { Type = AgentActionKind.RedrawOpeningHand });
+            }
+            Assert.Equal(AgentDecisionKind.OpeningBottomCard, observation.Decision);
+            return AgentActionSourceResult.Disconnected("Test disconnect.");
+        }, rejectFeedback);
+
+        MatchRunResult disconnected = await new AgentMatchRunner(keep, redraw).RunAsync(game, fixture.First, fixture.Second);
+        Assert.Equal(MatchRunOutcome.Disconnected, disconnected.Outcome);
+        Assert.Equal(GameInstance.GameStatus.mulligan, game.GetCurrentGameStatus);
+
+        CardInstance bottomCard = fixture.Second.Hand.GetCards()[0];
+        DelegateAgentActionSource kept = new DelegateAgentActionSource(observation =>
+        {
+            Assert.Equal(AgentDecisionKind.TurnAction, observation.Decision);
+            return AgentActionSourceResult.EndOfInput();
+        }, rejectFeedback);
+        DelegateAgentActionSource chooseBottom = new DelegateAgentActionSource(observation =>
+        {
+            if (observation.Decision == AgentDecisionKind.TurnAction)
+            {
+                return AgentActionSourceResult.EndOfInput();
+            }
+            Assert.Equal(AgentDecisionKind.OpeningBottomCard, observation.Decision);
+            return AgentActionSourceResult.FromAction(new AgentAction { Type = AgentActionKind.PutOpeningCardOnBottom, CardInstanceId = bottomCard.GetInstanceID() });
+        }, rejectFeedback);
+
+        MatchRunResult resumed = await new AgentMatchRunner(kept, chooseBottom).RunAsync(game, fixture.First, fixture.Second);
+
+        Assert.Equal(MatchRunOutcome.Interrupted, resumed.Outcome);
+        Assert.Equal(GameInstance.GameStatus.active, game.GetCurrentGameStatus);
+        Assert.Same(bottomCard, fixture.Second.Deck.GetCards()[0]);
+        Assert.Equal(7, fixture.First.Hand.Size());
+        Assert.Equal(6, fixture.Second.Hand.Size());
+    }
+    [Fact]
     public async Task EmptyMainResponseWindowRoutesToBothAgents()
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();

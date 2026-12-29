@@ -211,6 +211,24 @@ public class GameInstance
             return StartGameInternal();
         }
     }
+    public bool IsOpeningDecisionPending(PlayerState player)
+    {
+        lock (_stateLock)
+        {
+            return _status == GameStatus.mulligan &&
+                   player != null &&
+                   _openingPlayersPending.Contains(player);
+        }
+    }
+    public bool IsOpeningBottomCardPending(PlayerState player)
+    {
+        lock (_stateLock)
+        {
+            return _status == GameStatus.mulligan &&
+                   player != null &&
+                   _playersAwaitingBottomCard.Contains(player);
+        }
+    }
     public bool KeepOpeningHand(PlayerState player)
     {
         lock (_stateLock)

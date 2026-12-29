@@ -20,14 +20,17 @@ public sealed class AgentMatchRunner
         ArgumentNullException.ThrowIfNull(playerTwo);
         try
         {
-            if (game.GetCurrentGameStatus == GameInstance.GameStatus.mulligan)
+            if (game.IsOpeningDecisionPending(playerOne))
             {
                 MatchRunResult? stop = await RunOpeningAsync(game, playerOne, _playerOneSource, cancellationToken);
                 if (stop != null)
                 {
                     return stop;
                 }
-                stop = await RunOpeningAsync(game, playerTwo, _playerTwoSource, cancellationToken);
+            }
+            if (game.IsOpeningDecisionPending(playerTwo))
+            {
+                MatchRunResult? stop = await RunOpeningAsync(game, playerTwo, _playerTwoSource, cancellationToken);
                 if (stop != null)
                 {
                     return stop;
@@ -88,7 +91,7 @@ public sealed class AgentMatchRunner
     }
     private async Task<MatchRunResult?> RunOpeningAsync(GameInstance game, PlayerState player, IAgentActionSource source, CancellationToken cancellationToken)
     {
-        bool needsBottomCard = false;
+        bool needsBottomCard = game.IsOpeningBottomCardPending(player);
         int rejectedActions = 0;
         while (true)
         {

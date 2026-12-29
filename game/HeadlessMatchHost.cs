@@ -5,6 +5,7 @@ public sealed class HeadlessMatchHost
 {
     private readonly GameCliRunner? _cliRunner;
     private readonly AgentMatchRunner? _agentRunner;
+    private PreparedMatch? _preparedMatch;
 
     public HeadlessMatchHost(IPlayerCommandSource playerOneCommandSource, IPlayerCommandSource playerTwoCommandSource)
     {
@@ -42,6 +43,7 @@ public sealed class HeadlessMatchHost
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
+            _preparedMatch = null;
             MatchSetupResult setup = MatchSetup.Create(catalog, playerOneDeckList, playerTwoDeckList);
             if (setup.Match == null)
             {
@@ -53,6 +55,7 @@ public sealed class HeadlessMatchHost
                 return new MatchRunResult(MatchRunOutcome.Failed, string.Join(Environment.NewLine, setup.Errors));
             }
             PreparedMatch match = setup.Match;
+            _preparedMatch = match;
             if (_agentRunner != null)
             {
                 return await _agentRunner.RunAsync(match.Game, match.PlayerOne, match.PlayerTwo, cancellationToken);
@@ -70,6 +73,49 @@ public sealed class HeadlessMatchHost
         catch (Exception exception)
         {
             return new MatchRunResult(MatchRunOutcome.Failed, $"Headless match failed: {exception.Message}");
+        }
+    }
+    public bool CanResumeAgents()
+    {
+        if (_agentRunner == null || _preparedMatch == null)
+        {
+            return false;
+        }
+
+        GameInstance.GameStatus status = _preparedMatch.Game.GetCurrentGameStatus;
+        return status == GameInstance.GameStatus.mulligan || status == GameInstance.GameStatus.active;
+    }
+    public async Task<MatchRunResult> ResumeAgentsAsync(IAgentActionSource playerOneSource, IAgentActionSource playerTwoSource, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(playerOneSource);
+        ArgumentNullException.ThrowIfNull(playerTwoSource);
+
+        PreparedMatch? match = _preparedMatch;
+        if (match == null || _agentRunner == null)
+        {
+            return new MatchRunResult(MatchRunOutcome.Failed, "This host has no agent match to resume.");
+        }
+
+        GameInstance.GameStatus status = match.Game.GetCurrentGameStatus;
+        if (status != GameInstance.GameStatus.mulligan && status != GameInstance.GameStatus.active)
+        {
+            return new MatchRunResult(MatchRunOutcome.Failed, $"The match cannot resume from status {status}.");
+        }
+
+        try
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            AgentMatchRunner runner = new AgentMatchRunner(playerOneSource, playerTwoSource);
+            return await runner.RunAsync(match.Game, match.PlayerOne, match.PlayerTwo, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return new MatchRunResult(MatchRunOutcome.Interrupted, "Match was cancelled.");
+        }
+        catch (Exception exception)
+        {
+            return new MatchRunResult(MatchRunOutcome.Failed, $"Resumed match failed: {exception.Message}");
         }
     }
 }
