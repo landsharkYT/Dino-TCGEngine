@@ -15,6 +15,10 @@ internal sealed class GameStatePrinter
             output.AppendLine("Main is ending. Combat begins when this response window closes.");
         }
         AppendPendingEffectStack(output, game);
+        foreach (PublicCardReveal reveal in game.GetPublicCardReveals())
+        {
+            output.AppendLine($"Revealed on turn {reveal.Turn}: Player {reveal.PlayerNumber} showed ID {reveal.InstanceID} | {reveal.CardName}");
+        }
         output.AppendLine("Your Biomass row:");
         foreach (CardInstance card in viewingPlayer.Biomass.GetCards())
         {
@@ -168,6 +172,13 @@ internal sealed class GameStatePrinter
                 {
                     output.AppendLine($"    Hunter target: ID {hunterTarget.GetInstanceID()} | {hunterTarget.GetCardName()}");
                 }
+                foreach (ProposedBlock proposal in game.CombatState.ProposedBlocks)
+                {
+                    if (proposal.Attacker == attacker)
+                    {
+                        output.AppendLine($"    Proposed blocker: ID {proposal.Blocker.GetInstanceID()} | {proposal.Blocker.GetCardName()}");
+                    }
+                }
                 if (!game.CombatState.Blockers.TryGetValue(attacker, out List<CardInstance>? blockers) || blockers.Count == 0)
                 {
                     output.AppendLine("    Blockers: none assigned");
@@ -234,9 +245,13 @@ internal sealed class GameStatePrinter
         {
             statuses.Add($"Cannot use activated abilities through turn {cannotActUntilTurn}");
         }
-        if (!canAct || !card.CanAttackOnTurn(currentTurn))
+        if (card.IsSummoningSickOnTurn(currentTurn))
         {
-            int cannotAttackUntilTurn = Math.Max(cannotActUntilTurn, card.GetCannotAttackUntilTurn());
+            statuses.Add("Summoning sickness: can block, cannot attack or pay tap costs this turn");
+        }
+        int cannotAttackUntilTurn = Math.Max(cannotActUntilTurn, card.GetCannotAttackUntilTurn());
+        if (currentTurn <= cannotAttackUntilTurn)
+        {
             statuses.Add($"Cannot attack through turn {cannotAttackUntilTurn}");
         }
         if (!card.CanBlockOnTurn(currentTurn))

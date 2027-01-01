@@ -33,7 +33,7 @@ public sealed class AdaptationAttachmentEffect : PendingEffect, ITargetedPending
         {
             return false;
         }
-        return game.Board.GetController(Target) == Controller;
+        return true;
     }
     private bool SendAdaptationToTarpits()
     {

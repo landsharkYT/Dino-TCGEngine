@@ -5,14 +5,14 @@ internal static partial class SmokeTests
         var board = new BoardState();
         var player = new PlayerState(new Deck());
         var card = AquaticAmbushCard(29000);
-        Check(board.AddCardToBoard(player, card, BiomeType.Wetlands) && card.Migrate(BiomeType.Plains) && card.HasAquaticAmbush() && card.ResetForTurn() && card.Migrate(BiomeType.Wetlands) && card.ResetForTurn() && card.Migrate(BiomeType.Plains) && card.HasAquaticAmbush(), "Returning to Wetlands and leaving again should create a fresh Aquatic Ambush.");
+        Check(board.AddCardToBoard(player, card, BiomeType.Wetlands, 1) && card.Migrate(BiomeType.Plains) && card.HasAquaticAmbush() && card.ResetForTurn() && card.Migrate(BiomeType.Wetlands) && card.ResetForTurn() && card.Migrate(BiomeType.Plains) && card.HasAquaticAmbush(), "Returning to Wetlands and leaving again should create a fresh Aquatic Ambush.");
     }
     private static void AquaticAmbushDoesNotStackSmoke()
     {
         var board = new BoardState();
         var player = new PlayerState(new Deck());
         var card = AquaticAmbushCard(29001);
-        Check(board.AddCardToBoard(player, card, BiomeType.Wetlands) && card.Migrate(BiomeType.Plains) && card.ResetForTurn() && card.Migrate(BiomeType.Wetlands) && card.ResetForTurn() && card.Migrate(BiomeType.Plains) && card.HasAquaticAmbush() && card.ConsumeAquaticAmbush() && !card.HasAquaticAmbush(), "Multiple Wetlands exits should still produce only one consumable Ambush benefit.");
+        Check(board.AddCardToBoard(player, card, BiomeType.Wetlands, 1) && card.Migrate(BiomeType.Plains) && card.ResetForTurn() && card.Migrate(BiomeType.Wetlands) && card.ResetForTurn() && card.Migrate(BiomeType.Plains) && card.HasAquaticAmbush() && card.ConsumeAquaticAmbush() && !card.HasAquaticAmbush(), "Multiple Wetlands exits should still produce only one consumable Ambush benefit.");
     }
     private static void AquaticAmbushKeywordRemovalSmoke()
     {
@@ -21,7 +21,7 @@ internal static partial class SmokeTests
         var defenderPlayer = new PlayerState(new Deck());
         var attacker = AquaticAmbushCard(29002);
         var blocker = Instance(29003);
-        Check(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Wetlands) && attacker.Migrate(BiomeType.Plains) && attacker.RemoveKeyword(Keywords.AquaticAmbush.Name, 1) && board.AddCardToBoard(defenderPlayer, blocker, BiomeType.Plains) && attacker.HasAquaticAmbush(), "Removing Aquatic Ambush after activation should not erase its pending benefit.");
+        Check(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Wetlands, 1) && attacker.Migrate(BiomeType.Plains) && attacker.RemoveKeyword(Keywords.AquaticAmbush.Name, 1) && board.AddCardToBoard(defenderPlayer, blocker, BiomeType.Plains, 1) && attacker.HasAquaticAmbush(), "Removing Aquatic Ambush after activation should not erase its pending benefit.");
         var resolver = new CombatResolver(board);
         var combat = CreateAquaticAmbushCombatState(attacker, blocker);
         var pending = resolver.ResolveFirstCombatHit(defenderPlayer, combat);
@@ -36,7 +36,7 @@ internal static partial class SmokeTests
         var ambushDinosaur = AquaticAmbushCard(29004);
         var firstAttacker = Instance(29005);
         var secondBlocker = Instance(29006);
-        Check(board.AddCardToBoard(attackerPlayer, ambushDinosaur, BiomeType.Wetlands) && ambushDinosaur.Migrate(BiomeType.Plains) && board.AddCardToBoard(defenderPlayer, firstAttacker, BiomeType.Plains) && board.AddCardToBoard(defenderPlayer, secondBlocker, BiomeType.Plains), "The Ambush dinosaur should enter the opposing combat biome with a pending benefit.");
+        Check(board.AddCardToBoard(attackerPlayer, ambushDinosaur, BiomeType.Wetlands, 1) && ambushDinosaur.Migrate(BiomeType.Plains) && board.AddCardToBoard(defenderPlayer, firstAttacker, BiomeType.Plains, 1) && board.AddCardToBoard(defenderPlayer, secondBlocker, BiomeType.Plains, 1), "The Ambush dinosaur should enter the opposing combat biome with a pending benefit.");
 
         var blockingCombat = CreateAquaticAmbushCombatState(firstAttacker, ambushDinosaur);
         var resolver = new CombatResolver(board);
@@ -56,7 +56,7 @@ internal static partial class SmokeTests
         var defenderPlayer = new PlayerState(new Deck());
         var attacker = AquaticAmbushCard(29007, doubleStrike: true);
         var blocker = Instance(29008);
-        Check(attacker.AddKeyword(Keywords.Stampede.Name, 1) && board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Wetlands) && attacker.Migrate(BiomeType.Plains) && board.AddCardToBoard(defenderPlayer, blocker, BiomeType.Plains), "The Ambush Double Strike Stampede attacker should enter play legally.");
+        Check(attacker.AddKeyword(Keywords.Stampede.Name, 1) && board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Wetlands, 1) && attacker.Migrate(BiomeType.Plains) && board.AddCardToBoard(defenderPlayer, blocker, BiomeType.Plains, 1), "The Ambush Double Strike Stampede attacker should enter play legally.");
         var resolver = new CombatResolver(board);
         var combat = CreateAquaticAmbushCombatState(attacker, blocker);
         var firstHit = resolver.ResolveFirstCombatHit(defenderPlayer, combat);
@@ -72,7 +72,7 @@ internal static partial class SmokeTests
         var defenderPlayer = new PlayerState(new Deck());
         var attacker = AquaticAmbushCard(29009);
         var blocker = Instance(29010);
-        Check(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Wetlands) && attacker.Migrate(BiomeType.Plains) && board.AddCardToBoard(defenderPlayer, blocker, BiomeType.Plains), "The Ambush attacker should enter combat with a pending benefit.");
+        Check(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Wetlands, 1) && attacker.Migrate(BiomeType.Plains) && board.AddCardToBoard(defenderPlayer, blocker, BiomeType.Plains, 1), "The Ambush attacker should enter combat with a pending benefit.");
         var combat = CreateAquaticAmbushCombatState(attacker, blocker);
         Check(attacker.ResetForTurn() && attacker.Migrate(BiomeType.Scorched_Earth), "Changing the attacker's biome should succeed before damage is resolved.");
         var resolver = new CombatResolver(board);
@@ -84,7 +84,7 @@ internal static partial class SmokeTests
         var board = new BoardState();
         var player = new PlayerState(new Deck());
         var runner = AquaticAmbushCard(29011, runner: true);
-        Check(board.AddCardToBoard(player, runner, BiomeType.Wetlands) && runner.UntapCard() && runner.Migrate(BiomeType.Plains) && runner.ResetForTurn() && board.MigrateWithRunner(player, runner, BiomeType.Scorched_Earth) && runner.IsTapped() && runner.HasAquaticAmbush(), "Runner should still migrate and preserve the Ambush state after normal migration was used.");
+        Check(board.AddCardToBoard(player, runner, BiomeType.Wetlands, 1) && !runner.IsTapped() && runner.Migrate(BiomeType.Plains) && runner.ResetForTurn() && board.MigrateWithRunner(player, runner, BiomeType.Scorched_Earth) && runner.IsTapped() && runner.HasAquaticAmbush(), "Runner should still migrate and preserve the Ambush state after normal migration was used.");
     }
     private static void AquaticAmbushPrintedPunctureDamageSmoke()
     {
@@ -93,7 +93,7 @@ internal static partial class SmokeTests
         var defenderPlayer = new PlayerState(new Deck());
         var attacker = AquaticAmbushCard(29012);
         var blocker = Instance(29013);
-        Check(attacker.AddKeyword(Keywords.Puncture.Name, 1) && board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Wetlands) && attacker.Migrate(BiomeType.Plains) && board.AddCardToBoard(defenderPlayer, blocker, BiomeType.Plains), "The attacker should have both printed Puncture and pending Ambush.");
+        Check(attacker.AddKeyword(Keywords.Puncture.Name, 1) && board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Wetlands, 1) && attacker.Migrate(BiomeType.Plains) && board.AddCardToBoard(defenderPlayer, blocker, BiomeType.Plains, 1), "The attacker should have both printed Puncture and pending Ambush.");
         var resolver = new CombatResolver(board);
         var pending = resolver.ResolveFirstCombatHit(defenderPlayer, CreateAquaticAmbushCombatState(attacker, blocker));
         resolver.ApplyPendingCombatDamage(pending, CreateAquaticAmbushCombatState(attacker, blocker));

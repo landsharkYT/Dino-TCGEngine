@@ -11,8 +11,8 @@ public sealed class FamineTests
         CardInstance firstDinosaur = CreateDinosaur(2_311_001, size: 4);
         CardInstance secondDinosaur = CreateDinosaur(2_311_002, size: 3);
 
-        Assert.True(board.AddCardToBoard(firstPlayer, firstDinosaur, BiomeType.Tundra));
-        Assert.True(board.AddCardToBoard(secondPlayer, secondDinosaur, BiomeType.Scorched_Earth));
+        Assert.True(board.AddCardToBoard(firstPlayer, firstDinosaur, BiomeType.Tundra, 1));
+        Assert.True(board.AddCardToBoard(secondPlayer, secondDinosaur, BiomeType.Scorched_Earth, 1));
         Assert.True(board.AddPhenomenonToBoard(firstPlayer, CreateFamine(2_311_003)));
 
         Assert.Equal(3, firstDinosaur.GetCurrentSize());
@@ -27,7 +27,7 @@ public sealed class FamineTests
 
         CardInstance enteringDinosaur = CreateDinosaur(2_312_002, size: 4);
 
-        Assert.True(board.AddCardToBoard(controller, enteringDinosaur, BiomeType.Plains));
+        Assert.True(board.AddCardToBoard(controller, enteringDinosaur, BiomeType.Plains, 1));
 
         Assert.Equal(3, enteringDinosaur.GetCurrentSize());
     }
@@ -37,7 +37,7 @@ public sealed class FamineTests
         BoardState board = new BoardState();
         PlayerState controller = new PlayerState(new Deck());
         CardInstance dinosaur = CreateDinosaur(2_313_001, size: 4);
-        Assert.True(board.AddCardToBoard(controller, dinosaur, BiomeType.Wetlands));
+        Assert.True(board.AddCardToBoard(controller, dinosaur, BiomeType.Wetlands, 1));
         Assert.True(board.AddPhenomenonToBoard(controller, CreateFamine(2_313_002)));
         Assert.Equal(3, dinosaur.GetCurrentSize());
 
@@ -45,7 +45,7 @@ public sealed class FamineTests
 
         Assert.Equal(4, dinosaur.GetCurrentSize());
         Assert.True(controller.Tarpits.Remove(dinosaur));
-        Assert.True(board.AddCardToBoard(controller, dinosaur, BiomeType.Wetlands));
+        Assert.True(board.AddCardToBoard(controller, dinosaur, BiomeType.Wetlands, 1));
 
         Assert.Equal(3, dinosaur.GetCurrentSize());
     }
@@ -56,7 +56,7 @@ public sealed class FamineTests
         PlayerState controller = new PlayerState(new Deck());
         CardInstance dinosaur = CreateDinosaur(2_314_001, size: 4);
         CardInstance famine = CreateFamine(2_314_002);
-        Assert.True(board.AddCardToBoard(controller, dinosaur, BiomeType.Tundra));
+        Assert.True(board.AddCardToBoard(controller, dinosaur, BiomeType.Tundra, 1));
         Assert.True(board.AddPhenomenonToBoard(controller, famine));
         Assert.Equal(3, dinosaur.GetCurrentSize());
 
@@ -74,7 +74,7 @@ public sealed class FamineTests
         CardInstance dinosaur = CreateDinosaur(2_315_001, size: 4);
         CardInstance famine = CreateFamine(2_315_002);
         CardInstance replacement = CreatePhenomenon(2_315_003);
-        Assert.True(board.AddCardToBoard(controller, dinosaur, BiomeType.Wetlands));
+        Assert.True(board.AddCardToBoard(controller, dinosaur, BiomeType.Wetlands, 1));
         Assert.True(board.AddPhenomenonToBoard(controller, famine));
         Assert.Equal(3, dinosaur.GetCurrentSize());
 
@@ -93,7 +93,7 @@ public sealed class FamineTests
         CardInstance dinosaur = CreateDinosaur(2_316_001, size: 4);
         CardInstance famine = CreateFamine(2_316_002);
         CardInstance oxygenRichEra = CreateOxygenRichEra(2_316_003);
-        Assert.True(board.AddCardToBoard(controller, dinosaur, BiomeType.Plains));
+        Assert.True(board.AddCardToBoard(controller, dinosaur, BiomeType.Plains, 1));
         Assert.True(board.AddPhenomenonToBoard(controller, famine));
         Assert.Equal(3, dinosaur.GetCurrentSize());
 

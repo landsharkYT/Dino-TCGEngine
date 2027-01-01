@@ -151,7 +151,7 @@ public sealed class DimetrodonReassignmentTests
             AbilityKeys = new[] { "dimetrodon-effect" }
         };
         CardInstance dimetrodon = new CardInstance(data, id);
-        Assert.True(game.Board.AddCardToBoard(controller, dimetrodon, biome));
+        Assert.True(game.Board.AddCardToBoard(controller, dimetrodon, biome, game.GetTurnCount));
         return dimetrodon;
     }
 }

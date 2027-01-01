@@ -32,6 +32,11 @@ internal static class AgentActionDispatcher
                 {
                     return false;
                 }
+                bool chooseAfterEntry = EntryTargetDeclarationEffect.AppliesTo(card);
+                if (chooseAfterEntry && action.TargetInstanceId.HasValue)
+                {
+                    return false;
+                }
                 return game.PlayCard(actor, card, action.Biome.Value, target);
             }
             case AgentActionKind.PlayDinosaurFromBiomass:
@@ -41,12 +46,22 @@ internal static class AgentActionDispatcher
                 {
                     return false;
                 }
+                bool chooseAfterEntry = EntryTargetDeclarationEffect.AppliesTo(card);
+                if (chooseAfterEntry && action.TargetInstanceId.HasValue)
+                {
+                    return false;
+                }
                 return game.PlayBiomassCard(actor, card, action.Biome.Value, target);
             }
             case AgentActionKind.PlayUnearthedDinosaur:
             {
                 CardInstance? card = FindIn(actor.Tarpits, action.CardInstanceId);
                 if (card == null || card.GetCardType() != CardType.Dino || !action.Biome.HasValue || !TryFindBoardTarget(game, action.TargetInstanceId, out CardInstance? target))
+                {
+                    return false;
+                }
+                bool chooseAfterEntry = EntryTargetDeclarationEffect.AppliesTo(card);
+                if (chooseAfterEntry && action.TargetInstanceId.HasValue)
                 {
                     return false;
                 }
@@ -80,13 +95,17 @@ internal static class AgentActionDispatcher
             case AgentActionKind.DeclareBlocker:
                 return DeclareBlocker(game, actor, action);
             case AgentActionKind.FinishBlockerDeclaration:
-                return game.GetNonActivePlayer() == actor && game.FinishBlockerDeclaration();
+                return game.GetNonActivePlayer() == actor && game.CommitProposedBlocks(actor);
+            case AgentActionKind.ClearProposedBlocks:
+                return game.GetNonActivePlayer() == actor && game.ClearProposedBlocks(actor);
             case AgentActionKind.OpenResponseWindow:
                 return game.RequestMainPhaseResponseWindow(actor);
             case AgentActionKind.PassPriority:
                 return game.GetPriorityPlayer() == actor && game.PassPriority(actor);
             case AgentActionKind.SubmitPendingCardChoice:
                 return SubmitPendingChoice(game, actor, action);
+            case AgentActionKind.SubmitPendingBiomeChoice:
+                return SubmitPendingBiomeChoice(game, actor, action);
             case AgentActionKind.PlayInstant:
                 return PlayInstant(game, actor, action);
             case AgentActionKind.UseActivatedAbility:
@@ -184,7 +203,7 @@ internal static class AgentActionDispatcher
             }
             tenontosaurusSources.Add(source);
         }
-        return game.DeclareBlocker(actor, attacker, blocker, grapplerTarget, tenontosaurusSources, action.PayForTrilobite);
+        return game.ProposeBlock(actor, attacker, blocker, grapplerTarget, tenontosaurusSources, action.PayForTrilobite);
     }
     private static bool UseActivatedAbility(GameInstance game, PlayerState actor, AgentAction action)
     {
@@ -257,6 +276,26 @@ internal static class AgentActionDispatcher
         }
         CardInstance? selectedCard = choice.SelectableCards.FirstOrDefault(card => card.GetInstanceID() == action.SelectedCardInstanceId.Value);
         return selectedCard != null && game.SubmitPendingCardChoice(actor, selectedCard);
+    }
+    private static bool SubmitPendingBiomeChoice(GameInstance game, PlayerState actor, AgentAction action)
+    {
+        PendingBiomeChoice? choice = game.GetPendingBiomeChoice(actor);
+        if (choice == null)
+        {
+            return false;
+        }
+
+        if (!action.Biome.HasValue)
+        {
+            return choice.AllowsNoSelection && game.SubmitPendingBiomeChoice(actor, null);
+        }
+
+        if (!choice.SelectableBiomes.Contains(action.Biome.Value))
+        {
+            return false;
+        }
+
+        return game.SubmitPendingBiomeChoice(actor, action.Biome.Value);
     }
     private static bool PlayInstant(GameInstance game, PlayerState actor, AgentAction action)
     {

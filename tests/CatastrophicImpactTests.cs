@@ -31,6 +31,27 @@ public sealed class CatastrophicImpactTests
         Assert.True(scenario.Game.HasPendingEffects());
     }
     [Fact]
+    public void PendingPreviewShowsCatastrophicImpactTargetToBothPlayers()
+    {
+        Scenario scenario = ReadyScenario(targetOwnedByOpponent: true);
+
+        Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, scenario.Target));
+
+        PendingEffectView view = Assert.Single(scenario.Game.GetPendingEffectViews());
+        Assert.Equal(scenario.Target.GetInstanceID(), view.TargetInstanceId);
+        Assert.Equal(scenario.Target.GetCardName(), view.TargetName);
+
+        foreach (PlayerState player in new[] { scenario.Active, scenario.Opponent })
+        {
+            AgentObservation observation = scenario.Game.GetAgentObservationFor(player, AgentDecisionKind.ResponsePriority);
+            AgentPendingEffectObservation effect = Assert.Single(observation.PendingEffects);
+
+            Assert.Equal(scenario.Target.GetInstanceID(), effect.TargetInstanceId);
+            Assert.Equal(scenario.Target.GetCardName(), effect.TargetName);
+        }
+    }
+    [Fact]
     public void NonDinosaurTargetIsRejectedBeforePayment()
     {
         Scenario scenario = ReadyScenario();
@@ -295,7 +316,7 @@ public sealed class CatastrophicImpactTests
         targetController.Deck = DeckWithCards(deckCards);
 
         CardInstance target = CreateDinosaur(212000);
-        Assert.True(game.Board.AddCardToBoard(targetController, target, BiomeType.Tundra));
+        Assert.True(game.Board.AddCardToBoard(targetController, target, BiomeType.Tundra, game.GetTurnCount));
 
         CardInstance instant = CreateInstant(213000);
         Assert.True(instant.SendToHand());

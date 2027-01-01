@@ -21,7 +21,7 @@ public sealed class ToxicSporesTests
         CardInstance target = CreateDinosaur(scenario, 1000);
         CardInstance selectedCard = CreateDinosaur(scenario, 1001);
         CardInstance migrationDinosaur = CreateDinosaur(scenario, 1002);
-        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, migrationDinosaur, BiomeType.Tundra));
+        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, migrationDinosaur, BiomeType.Tundra, scenario.Game.GetTurnCount));
         Assert.True(selectedCard.SendToHand());
         Assert.True(scenario.Active.Hand.Push(selectedCard));
         IReadOnlyList<DinosaurMigrationChoice> migrationChoices =
@@ -300,7 +300,7 @@ public sealed class ToxicSporesTests
     private static CardInstance CreateAndPlaceDinosaur(Scenario scenario, int offset, PlayerState controller, params KeywordType[] keywords)
     {
         CardInstance dinosaur = CreateDinosaur(scenario, offset, keywords);
-        Assert.True(scenario.Game.Board.AddCardToBoard(controller, dinosaur, BiomeType.Tundra));
+        Assert.True(scenario.Game.Board.AddCardToBoard(controller, dinosaur, BiomeType.Tundra, scenario.Game.GetTurnCount));
         return dinosaur;
     }
     private static CardInstance CreateDinosaur(Scenario scenario, int offset, params KeywordType[] keywords)

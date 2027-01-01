@@ -8,11 +8,11 @@ public sealed class CastoroidesMigrationTests
     [InlineData("effect")]
     public void EnemyCastoroidesBlocksMigrationAndFriendlyCastoroidesAllowsIt(string migration)
     {
-        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out PlayerState opponent);
+        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out PlayerState opponent, startingTurn: 2);
         AddCastoroides(game, active);
         CardInstance enemy = AddCastoroides(game, opponent);
         CardInstance migrant = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Plains, keywords: new[] { Keywords.Runner });
-        Assert.True(migrant.UntapCard());
+        Assert.False(migrant.IsTapped());
         Assert.True(active.AddBiomass(1));
 
         Assert.False(Migrate(game, active, migrant, migration));
@@ -32,9 +32,9 @@ public sealed class CastoroidesMigrationTests
     [Fact]
     public void RunnerCannotEnterABiomeAnEnemyCastoroidesOccupiesBeforeResolution()
     {
-        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out PlayerState opponent);
+        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out PlayerState opponent, startingTurn: 2);
         CardInstance migrant = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Plains, keywords: new[] { Keywords.Runner });
-        Assert.True(migrant.UntapCard());
+        Assert.False(migrant.IsTapped());
         Assert.True(game.UseRunner(active, migrant, BiomeType.Wetlands));
 
         AddCastoroides(game, opponent);
@@ -76,7 +76,7 @@ public sealed class CastoroidesMigrationTests
             AbilityKeys = new[] { "castoroides-effect" }
         };
         CardInstance castoroides = new CardInstance(data, id);
-        Assert.True(game.Board.AddCardToBoard(player, castoroides, BiomeType.Wetlands));
+        Assert.True(game.Board.AddCardToBoard(player, castoroides, BiomeType.Wetlands, game.GetTurnCount));
         return castoroides;
     }
 }

@@ -11,10 +11,30 @@ public static class CardDefinitionParser
         return definition.CardType.Trim().ToLowerInvariant() switch
         {
             "dinosaur" => ParseDinosaur(definition,cardID,abilityID, tribeID),
-            "instant" => new EffectCardData(definition.Name,cardID,definition.BiomassCost,abilityID, CardType.Instant),
-            "adaptation" => new EffectCardData(definition.Name, cardID, definition.BiomassCost, abilityID, CardType.Adaptation),
-            "phenomenon" => new EffectCardData(definition.Name, cardID, definition.BiomassCost, abilityID, CardType.Phenomenon),
+            "instant" => ParseEffect(definition, cardID, abilityID, CardType.Instant),
+            "adaptation" => ParseEffect(definition, cardID, abilityID, CardType.Adaptation),
+            "phenomenon" => ParseEffect(definition, cardID, abilityID, CardType.Phenomenon),
             _ => throw new ArgumentException($"Unknown database card type: {definition.CardType}")
+        };
+    }
+    private static EffectCardData ParseEffect(DatabaseCardDefinition definition, Guid cardID, int abilityID, CardType cardType)
+    {
+        List<string> traits = new List<string>();
+
+        foreach (DatabaseFeatureDefinition feature in definition.Features)
+        {
+            string trait = NormalizeFeatureName(feature.Slug);
+            if (!Traits.IsValidTrait(trait))
+            {
+                throw new ArgumentException($"Unknown feature on {definition.Name}: {trait}");
+            }
+
+            traits.Add(trait);
+        }
+
+        return new EffectCardData(definition.Name, cardID, definition.BiomassCost, abilityID, cardType)
+        {
+            Traits = traits.AsReadOnly()
         };
     }
     private static DinoCardData ParseDinosaur(DatabaseCardDefinition definition, Guid cardID, int abilityID, int tribeID)

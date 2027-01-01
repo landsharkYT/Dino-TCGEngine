@@ -359,12 +359,54 @@ public class PhenomenonResolver
     {
         foreach (string abilityKey in phenomenon.GetCurrentAbilityKeys())
         {
-            if (!string.Equals(abilityKey, BuiltInPhenomenonEffectRegistry.LavaEruptionAbilityKey, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(abilityKey, BuiltInPhenomenonEffectRegistry.IceAgeAbilityKey, StringComparison.OrdinalIgnoreCase) &&
+                !DestroyAttachedSwarmAdaptations())
             {
-                continue;
+                return false;
             }
-            LavaEruptionPhenomenonEffect effect = new LavaEruptionPhenomenonEffect();
-            return effect.Resolve(_board);
+
+            if (string.Equals(abilityKey, BuiltInPhenomenonEffectRegistry.LavaEruptionAbilityKey, StringComparison.OrdinalIgnoreCase))
+            {
+                LavaEruptionPhenomenonEffect effect = new LavaEruptionPhenomenonEffect();
+                if (!effect.Resolve(_board))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+    private bool DestroyAttachedSwarmAdaptations()
+    {
+        List<(CardInstance Host, CardInstance Adaptation)> swarmAttachments = new();
+
+        foreach (CardInstance host in _board.GetCardsInPlay())
+        {
+            foreach (CardInstance adaptation in host.GetAttachedCards())
+            {
+                if (adaptation.GetCardType() == CardType.Adaptation && adaptation.HasTrait(Traits.Swarm))
+                {
+                    swarmAttachments.Add((host, adaptation));
+                }
+            }
+        }
+
+        // Check every affected host before removing the first attachment.
+        foreach (CardInstance host in swarmAttachments.Select(entry => entry.Host).Distinct())
+        {
+            if (!_board.CanDestroyAttachedAdaptations(host))
+            {
+                return false;
+            }
+        }
+
+        foreach ((CardInstance host, CardInstance adaptation) in swarmAttachments)
+        {
+            if (!_board.SacrificeAttachedAdaptation(host, adaptation))
+            {
+                return false;
+            }
         }
 
         return true;

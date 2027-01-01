@@ -32,8 +32,69 @@ public static class BuiltInInstantEffectRegistry
         factory.Register("territorial-dispute-effect", CreateTerritorialDisputeEffect);
         factory.Register("toxic-spores-effect", CreateToxicSporesEffect);
         factory.Register("evasive-maneuver-effect", CreateEvasiveManeuverEffect);
+        factory.Register("bank-collapse-effect", CreateBankCollapseEffect);
         factory.Register("apex-roar-effect", CreateApexRoarEffect);
+        factory.Register("buried-stratum-effect", CreateBuriedStratumEffect);
+        factory.Register("lost-trail-effect", CreateLostTrailEffect);
+        factory.Register("back-to-the-water-effect", CreateBackToTheWaterEffect);
+        factory.Register("seeping-wound-effect", CreateSeepingWoundEffect);
+        factory.Register("fossil-scour-effect", CreateFossilScourEffect);
+        factory.Register("survey-the-terrain-effect", CreateSurveyTheTerrainEffect);
+        factory.Register("hold-the-line-effect", CreateHoldTheLineEffect);
+        factory.Register("bojophlebia-prokopi-effect", CreateBojophlebiaProkopiEffect);
+        factory.Register("meganeura-effect", CreateMeganeuraEffect);
         return factory;
+    }
+    private static InstantEffect? CreateHoldTheLineEffect(CardInstance card, PlayerState controller, CardInstance? target)
+    {
+        return CreateTargetedEffect(card, controller, target, (instantCard, effectController, chosenTarget) => new HoldTheLineInstantEffect(instantCard, effectController, chosenTarget));
+    }
+    private static InstantEffect? CreateSurveyTheTerrainEffect(CardInstance card, PlayerState controller, CardInstance? target)
+    {
+        if (target != null)
+        {
+            return null;
+        }
+
+        return new SurveyTheTerrainInstantEffect(card, controller);
+    }
+    private static InstantEffect? CreateFossilScourEffect(CardInstance card, PlayerState controller, CardInstance? target)
+    {
+        if (target != null)
+        {
+            return null;
+        }
+
+        return new FossilScourInstantEffect(card, controller);
+    }
+    private static InstantEffect? CreateBuriedStratumEffect(CardInstance card, PlayerState controller, CardInstance? target)
+    {
+        if (target != null)
+        {
+            return null;
+        }
+
+        return new BuriedStratumInstantEffect(card, controller);
+    }
+    private static InstantEffect? CreateLostTrailEffect(CardInstance card, PlayerState controller, CardInstance? target)
+    {
+        return CreateTargetedEffect(card, controller, target, (instantCard, effectController, chosenTarget) => new LostTrailInstantEffect(instantCard, effectController, chosenTarget));
+    }
+    private static InstantEffect? CreateBackToTheWaterEffect(CardInstance card, PlayerState controller, CardInstance? target)
+    {
+        return CreateTargetedEffect(card, controller, target, (instantCard, effectController, chosenTarget) => new BackToTheWaterInstantEffect(instantCard, effectController, chosenTarget));
+    }
+    private static InstantEffect? CreateSeepingWoundEffect(CardInstance card, PlayerState controller, CardInstance? target)
+    {
+        return CreateTargetedEffect(card, controller, target, (instantCard, effectController, chosenTarget) => new SeepingWoundInstantEffect(instantCard, effectController, chosenTarget));
+    }
+    private static InstantEffect? CreateBojophlebiaProkopiEffect(CardInstance card, PlayerState controller, CardInstance? target)
+    {
+        return CreateTargetedEffect(card, controller, target, (instantCard, effectController, chosenTarget) => new BojophlebiaProkopiInstantEffect(instantCard, effectController, chosenTarget));
+    }
+    private static InstantEffect? CreateMeganeuraEffect(CardInstance card, PlayerState controller, CardInstance? target)
+    {
+        return CreateTargetedEffect(card, controller, target, (instantCard, effectController, chosenTarget) => new MeganeuraInstantEffect(instantCard, effectController, chosenTarget));
     }
     private static InstantEffect? CreateTargetedEffect(CardInstance card, PlayerState controller, CardInstance? target, Func<CardInstance, PlayerState, CardInstance, InstantEffect> createEffect)
     {
@@ -216,6 +277,15 @@ public static class BuiltInInstantEffectRegistry
             return null;
         }
         return new EvasiveManeuverInstantEffect(card, controller, target, selectedBiome.Value);
+    }
+    private static InstantEffect? CreateBankCollapseEffect(CardInstance card, PlayerState controller, CardInstance? target, CardInstance? selectedCard, BiomeType? selectedBiome)
+    {
+        if (target == null || selectedCard != null || selectedBiome == null)
+        {
+            return null;
+        }
+
+        return new BankCollapseInstantEffect(card, controller, target, selectedBiome.Value);
     }
     private static InstantEffect? CreateApexRoarEffect(CardInstance card, PlayerState controller, CardInstance? target)
     {

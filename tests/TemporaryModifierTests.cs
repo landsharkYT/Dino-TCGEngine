@@ -213,8 +213,8 @@ public sealed class TemporaryModifierTests
         CardInstance tarpitsCard = CreateDinosaur(95016);
         CardInstance exileCard = CreateDinosaur(95017);
 
-        Assert.True(board.AddCardToBoard(player, tarpitsCard, BiomeType.Tundra));
-        Assert.True(board.AddCardToBoard(player, exileCard, BiomeType.Tundra));
+        Assert.True(board.AddCardToBoard(player, tarpitsCard, BiomeType.Tundra, 1));
+        Assert.True(board.AddCardToBoard(player, exileCard, BiomeType.Tundra, 1));
         Assert.True(tarpitsCard.AddTemporaryStatModifier(TemporaryStat.Size, 2, 0, TemporaryStatModifierDuration.EndOfTurn, 5));
         Assert.True(exileCard.AddTemporaryStatModifier(TemporaryStat.Size, 2, 0, TemporaryStatModifierDuration.EndOfTurn, 5));
 
@@ -232,11 +232,11 @@ public sealed class TemporaryModifierTests
         PlayerState player = new PlayerState(new Deck());
         CardInstance card = CreateDinosaur(95018);
 
-        Assert.True(board.AddCardToBoard(player, card, BiomeType.Tundra));
+        Assert.True(board.AddCardToBoard(player, card, BiomeType.Tundra, 1));
         Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 2, 0, TemporaryStatModifierDuration.EndOfTurn, 5));
         Assert.Equal(4, card.GetCurrentSize());
         Assert.True(board.SendCardToTarpits(card));
-        Assert.True(board.AddCardToBoard(player, card, BiomeType.Tundra));
+        Assert.True(board.AddCardToBoard(player, card, BiomeType.Tundra, 1));
 
         Assert.Equal(2, card.GetCurrentSize());
     }
@@ -249,8 +249,8 @@ public sealed class TemporaryModifierTests
         CardInstance firstCard = CreateDinosaur(95019);
         CardInstance secondCard = CreateDinosaur(95020);
 
-        Assert.True(board.AddCardToBoard(first, firstCard, BiomeType.Tundra));
-        Assert.True(board.AddCardToBoard(second, secondCard, BiomeType.Tundra));
+        Assert.True(board.AddCardToBoard(first, firstCard, BiomeType.Tundra, 1));
+        Assert.True(board.AddCardToBoard(second, secondCard, BiomeType.Tundra, 1));
         Assert.True(firstCard.AddTemporaryStatModifier(TemporaryStat.Size, 1, 0, TemporaryStatModifierDuration.EndOfTurn, 1));
         Assert.True(secondCard.AddTemporaryStatModifier(TemporaryStat.Size, 1, 0, TemporaryStatModifierDuration.EndOfTurn, 1));
 
@@ -265,7 +265,7 @@ public sealed class TemporaryModifierTests
         PlayerState player = new PlayerState(new Deck());
         CardInstance card = CreateDinosaur(95021);
 
-        Assert.True(board.AddCardToBoard(player, card, BiomeType.Tundra));
+        Assert.True(board.AddCardToBoard(player, card, BiomeType.Tundra, 1));
         Assert.True(card.ModifyCurrentSize(1));
         Assert.True(card.AddTemporaryStatModifier(TemporaryStat.Size, 2, 0, TemporaryStatModifierDuration.EndOfTurn, 1));
         Assert.Equal(5, card.GetCurrentSize());
@@ -301,7 +301,7 @@ public sealed class TemporaryModifierTests
     {
         GameCleanupFixture fixture = CreateCleanupFixture();
         Assert.True(fixture.Card.AddTemporaryStatModifier(TemporaryStat.Size, 2, fixture.Game.GetTurnCount, TemporaryStatModifierDuration.EndOfTurn, fixture.Game.GetTurnCount));
-        AddCardsToHand(fixture.Active, 3, 95100);
+        AddCardsToHand(fixture.Active, 2, 95100);
 
         AdvanceToCleanup(fixture.Game);
         Assert.False(fixture.Game.AdvancePhase());
@@ -522,7 +522,7 @@ public sealed class TemporaryModifierTests
         AdvanceToMain(game);
         PlayerState targetController = targetOpponent ? opponent : active;
         CardInstance target = CreateDinosaur(96001, size: targetSize, targetKeywords: targetKeywords);
-        Assert.True(game.Board.AddCardToBoard(targetController, target, BiomeType.Tundra));
+        Assert.True(game.Board.AddCardToBoard(targetController, target, BiomeType.Tundra, game.GetTurnCount));
 
         CardInstance instant = CreateTemporaryInstant(96002, abilityKey);
         Assert.True(instant.SendToHand() && active.Hand.Push(instant));
@@ -542,7 +542,7 @@ public sealed class TemporaryModifierTests
         GameInstance game = CreateStartedGame(out PlayerState active, out _);
         AdvanceToMain(game);
         CardInstance card = CreateDinosaur(96010);
-        Assert.True(game.Board.AddCardToBoard(active, card, BiomeType.Tundra));
+        Assert.True(game.Board.AddCardToBoard(active, card, BiomeType.Tundra, game.GetTurnCount));
         return new GameCleanupFixture(game, active, card);
     }
     private static void AdvanceToCleanup(GameInstance game)

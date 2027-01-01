@@ -1,0 +1,114 @@
+{
+  "formatVersion": 1,
+  "name": "Wetlands Tide",
+  "cards": [
+    {
+      "cardGuid": "0855d6db-499e-4f3d-89bd-861e967e0129",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "08a20b95-cabf-4c39-bf40-0717593d3536",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "0bc6c637-6eb6-4b20-81dd-08e47f5b2266",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "1a031525-32d2-4580-9121-6696736a72cf",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "1c1b0522-431b-425b-82c9-4c857b8f99b3",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "33b3aaa1-7cbc-4208-8c4b-ad995ce24c51",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "37fa9d8b-5d04-44ac-b5b6-12a060b9b71e",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "42a7d7a9-f999-4581-a8e5-1a3f4606220f",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "4a9d9175-ccab-40b8-a4f7-fa3f2bcf1249",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "5214e257-ee5f-4a28-aab0-b98a440d6694",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "52689409-28b7-4d10-a3ad-eb8d244f5db8",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "531f1f66-1431-4fd6-acac-329354b3b38d",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "63bb528c-97b9-4c96-b12c-537ae05d9d88",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "65a1e7e7-2476-446c-9197-f457280c178e",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "68bdcd4d-504b-4ddd-8fb5-900b7d6add05",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "757154ff-ac90-4989-af36-cb3c308c5262",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "7dfecb6c-4ff8-4c37-a350-9bc1a3877167",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "9f5d6737-ee15-4eee-86b8-d7a895a87d88",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "a9ede439-a67a-4e53-b896-2fd3c55edc29",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "bc0529b4-ef17-4276-baae-5a76a7fd26d8",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "bf2168fa-5950-4717-8980-5c7ba1d2bdf7",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "c49fc05d-4969-4b8d-b156-6734f7503338",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "c897e888-fad9-4862-9a31-f262926d87ee",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "ce9b34c3-3a8e-4102-a14f-9ef10a4fe257",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "e5a03983-5e93-4211-8165-c27d180f1333",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "eac39c4e-9b2d-404b-8dbe-1620ccd834c2",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "f278c852-9cef-4bfd-8808-150245997e3a",
+      "quantity": 4
+    }
+  ]
+}

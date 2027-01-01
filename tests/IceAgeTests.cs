@@ -18,6 +18,38 @@ public sealed class IceAgeTests
         Assert.Equal(2, game.Board.GetEffectiveAttack(normal));
         Assert.Equal(3, game.Board.GetEffectiveAttack(endotherm));
     }
+    [Fact]
+    public void IceAgeReplacementDestroysBothPlayersSwarmAdaptationsOnly()
+    {
+        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out PlayerState opponent);
+        CardInstance previous = CreatePhenomenon();
+        PutInHand(active, previous);
+        Assert.True(active.AddBiomass(1));
+        Assert.True(game.PlayCard(active, previous, BiomeType.None));
+        GameTestSetup.CloseEmptyResponseWindow(game);
+
+        CardInstance activeHost = PlaceDinosaur(game, active, BiomeType.Plains);
+        CardInstance opposingHost = PlaceDinosaur(game, opponent, BiomeType.Wetlands);
+        CardInstance ordinary = AdaptationAbilityTestFixtures.Attach(game, active, activeHost);
+        CardInstance activeSwarm = AttachSwarmAdaptation(game, active, activeHost);
+        CardInstance opposingSwarm = AttachSwarmAdaptation(game, opponent, opposingHost);
+
+        PlayIceAge(game, active);
+
+        Assert.Contains(previous, active.Tarpits.GetCards());
+        Assert.Contains(activeSwarm, active.Tarpits.GetCards());
+        Assert.Contains(opposingSwarm, opponent.Tarpits.GetCards());
+        Assert.DoesNotContain(activeSwarm, opponent.Tarpits.GetCards());
+        Assert.DoesNotContain(opposingSwarm, active.Tarpits.GetCards());
+        Assert.Equal(CardZones.Tarpits, activeSwarm.GetCurrentZoneName());
+        Assert.Equal(CardZones.Tarpits, opposingSwarm.GetCurrentZoneName());
+        Assert.Null(game.Board.GetController(activeSwarm));
+        Assert.Null(game.Board.GetController(opposingSwarm));
+        Assert.Same(ordinary, Assert.Single(activeHost.GetAttachedCards()));
+        Assert.Empty(opposingHost.GetAttachedCards());
+        Assert.Equal(CardZones.Attached, ordinary.GetCurrentZoneName());
+        Assert.Same(active, game.Board.GetController(ordinary));
+    }
     [Theory]
     [InlineData(false, 2)]
     [InlineData(true, 3)]
@@ -223,9 +255,21 @@ public sealed class IceAgeTests
             traits.Add(Traits.Endotherm);
         }
         CardInstance dinosaur = BeachedTestFixtures.Dinosaur(BeachedTestFixtures.NextInstanceId(), traits: traits, keywords: new[] { Keywords.Haste });
-        Assert.True(game.Board.AddCardToBoard(owner, dinosaur, biome));
+        Assert.True(game.Board.AddCardToBoard(owner, dinosaur, biome, game.GetTurnCount));
         Assert.False(dinosaur.IsTapped());
         return dinosaur;
+    }
+    private static CardInstance AttachSwarmAdaptation(GameInstance game, PlayerState owner, CardInstance host)
+    {
+        long id = BeachedTestFixtures.NextInstanceId();
+        EffectCardData data = new EffectCardData("Swarm test Adaptation", TestCardIDs.FromInt((int)id), 1, -1, CardType.Adaptation)
+        {
+            Traits = new[] { Traits.Swarm }
+        };
+        CardInstance adaptation = new CardInstance(data, id);
+        PutInHand(owner, adaptation);
+        Assert.True(game.Board.AttachAdaptation(owner, host, adaptation));
+        return adaptation;
     }
     private static CardInstance PlayIceAge(GameInstance game, PlayerState owner)
     {

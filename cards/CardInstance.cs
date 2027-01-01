@@ -12,8 +12,16 @@ public class CardInstance
     private List<KeywordType> _currentKeywords = new List<KeywordType>();
     private int _currentAbilityID = -1;
     private bool _isTapped = false;
+    private int _enteredPlayOnTurn = -1;
+    private long _playGeneration = 0;
+    private long _lastInPlayGeneration = -1;
+    private BiomeType _lastInPlayBiome = BiomeType.None;
+    private int _lastInPlaySize;
+    private bool _lastInPlayHadKeenEyes;
     private int _unearthedCounter = 0;
+    private int _pseudopulexNextDamage = 1;
     private bool _hasMigratedThisTurn = false;
+    private readonly List<int> _normalMigrationPenaltyExpiresAfterTurns = new();
     private List<CounterType> _currentCounters = new List<CounterType>();
     private CardZoneType _currentZone = new CardZoneType("deck", BiomeType.None);
     private bool _faceUp = true;
@@ -24,6 +32,7 @@ public class CardInstance
     private bool _aquaticAmbushPending = false;
     private bool _scavengeUsedThisTurn = false;
     private bool _isHatchling = false;
+    private bool _isToken = false;
     private bool _nestingUsedThisTurn = false;
     private bool _tenontosaurusUsedThisTurn = false;
     private int _cannotBlockUntilTurn = -1;
@@ -44,12 +53,13 @@ public class CardInstance
     //private long ownerID;
     //private long controllerID;
 
-    public CardInstance(cardData cardData, long instanceID, bool isHatchling = false)
+    public CardInstance(cardData cardData, long instanceID, bool isHatchling = false, bool isToken = false)
     {
         this._cardData = cardData;
         _currentAbilityKeys = new List<string>(cardData.AbilityKeys);
         this._instanceID = instanceID;
         _isHatchling = isHatchling;
+        _isToken = isHatchling || isToken;
         switch (cardData)
         {
             case DinoCardData dinoCardData:
@@ -65,6 +75,7 @@ public class CardInstance
             case EffectCardData effectCardData:
                 _currentBiomassCost = effectCardData.BiomassCost;
                 _currentAbilityID = effectCardData.AbilityID;
+                _currentTraits = new List<string>(effectCardData.Traits);
                 break;
             default:
                 throw new ArgumentException("Unsupported card data type");
@@ -535,6 +546,10 @@ public class CardInstance
     {
         return _isHatchling;
     }
+    public bool IsToken()
+    {
+        return _isToken;
+    }
 //Adder for health
     public bool ModifyCurrentHealth(int amount, bool allowExceedingMax)
     {
@@ -649,13 +664,13 @@ public class CardInstance
         _tenontosaurusUsedThisTurn = false;
         return true;
     }
-    public bool CanUseTenontosaurusAbilityThisTurn()
+    public bool CanUseTenontosaurusAbilityThisTurn(int currentTurn)
     {
-        return !_isTapped && !_tenontosaurusUsedThisTurn;
+        return !_tenontosaurusUsedThisTurn && CanPayTapCostOnTurn(currentTurn);
     }
-    public bool TapForTenontosaurusAbility()
+    public bool TapForTenontosaurusAbility(int currentTurn)
     {
-        if (!CanUseTenontosaurusAbilityThisTurn())
+        if (!CanUseTenontosaurusAbilityThisTurn(currentTurn))
         {
             return false;
         }
@@ -699,10 +714,6 @@ public class CardInstance
     }
     public bool HasTrait(string trait)
     {
-        if (_cardData is not DinoCardData)
-        {
-            return false;
-        }
         if (string.IsNullOrWhiteSpace(trait))
         {
             return false;
@@ -821,6 +832,25 @@ public class CardInstance
         _currentBiomassCost = ((DinoCardData)_cardData).BiomassCost; // Reset Biomass cost to original
         return true;
     }
+    public bool AddNormalMigrationPenaltyUntilTurn(int expiresAfterTurn)
+    {
+        if (GetCardType() != CardType.Dino || !IsInPlay() || expiresAfterTurn < 1)
+        {
+            return false;
+        }
+
+        _normalMigrationPenaltyExpiresAfterTurns.Add(expiresAfterTurn);
+        return true;
+    }
+    public int GetNormalMigrationPenalty(int currentTurn)
+    {
+        if (currentTurn < 1 || !IsInPlay())
+        {
+            return 0;
+        }
+
+        return _normalMigrationPenaltyExpiresAfterTurns.Count(expiresAfterTurn => expiresAfterTurn >= currentTurn);
+    }
 // Map is: Tundra <-> Wetlands <-> Plains <-> Scorched. You have to move in order, you cannot skip.
     public bool Migrate(BiomeType newBiome)
     {
@@ -904,28 +934,27 @@ public class CardInstance
     }
     public bool MigrateByEffect(BiomeType newBiome)
     {
-        if (_cardData is not DinoCardData)
+        return MigrateByEffectInternal(newBiome, false);
+    }
+    internal bool MigrateDirectlyToWetlandsByEffect()
+    {
+        return MigrateByEffectInternal(BiomeType.Wetlands, true);
+    }
+    private bool MigrateByEffectInternal(BiomeType newBiome, bool allowNonAdjacentBiome)
+    {
+        if (_cardData is not DinoCardData || IsMigrationRestrictedByGrapple())
         {
             return false;
         }
-        if (IsMigrationRestrictedByGrapple())
+        if (_currentZone.Zone != CardZones.InPlay || !Biome.IsPlayableBiome(newBiome) || GetCurrentBiome() == newBiome)
         {
             return false;
         }
-        if (_currentZone.Zone != CardZones.InPlay)
+        if (!allowNonAdjacentBiome && !Biome.AreAdjacent(_currentZone.Biome, newBiome))
         {
             return false;
         }
 
-        if (!Biome.IsPlayableBiome(newBiome))
-        {
-            return false;
-        }
-
-        if (!Biome.AreAdjacent(_currentZone.Biome, newBiome))
-        {
-            return false;
-        }
         BiomeType oldBiome = GetCurrentBiome();
         CheckAquaticAmbush(oldBiome, newBiome);
         _currentZone = new CardZoneType(CardZones.InPlay, newBiome);
@@ -1057,6 +1086,25 @@ public class CardInstance
         _faceUp = false;
         return true;
     }
+    internal int GetPseudopulexNextDamage()
+    {
+        return _pseudopulexNextDamage;
+    }
+    internal void AdvancePseudopulexDamage()
+    {
+        if (_pseudopulexNextDamage <= int.MaxValue / 2)
+        {
+            _pseudopulexNextDamage *= 2;
+        }
+        else
+        {
+            _pseudopulexNextDamage = int.MaxValue;
+        }
+    }
+    internal void ResetPseudopulexDamage()
+    {
+        _pseudopulexNextDamage = 1;
+    }
     private void ClearStateWhenLeavingPlay()
     {
         if (_cardData is DinoCardData dinoCardData)
@@ -1067,6 +1115,7 @@ public class CardInstance
         _currentArmorDamage = 0;
         _aquaticAmbushPending = false;
         _isTapped = false;
+        _enteredPlayOnTurn = -1;
         _cannotBlockUntilTurn = -1;
         _cannotActUntilTurn = -1;
         _cannotAttackUntilTurn = -1;
@@ -1076,6 +1125,8 @@ public class CardInstance
         _tenontosaurusUsedThisTurn = false;
         _temporaryStatModifiers.Clear();
         _temporaryKeywordModifiers.Clear();
+        _normalMigrationPenaltyExpiresAfterTurns.Clear();
+        ResetPseudopulexDamage();
         ClearGrappleState();
     }
     public bool SendToExile()
@@ -1084,10 +1135,11 @@ public class CardInstance
         {
             return false;
         }
-        if (_isHatchling)
+        if (_isToken)
         {
             return false;
         }
+        RememberLastInPlayCharacteristics();
         _currentZone = new CardZoneType("exile", BiomeType.None);
         ClearStateWhenLeavingPlay();
         return true;
@@ -1098,10 +1150,11 @@ public class CardInstance
         {
             return false;
         }
-        if (_isHatchling)
+        if (_isToken)
         {
             return false;
         }
+        RememberLastInPlayCharacteristics();
         _currentZone = new CardZoneType("tarpits", BiomeType.None);
         ClearStateWhenLeavingPlay();
         return true;
@@ -1112,7 +1165,7 @@ public class CardInstance
         {
             return false;
         }
-        if (_isHatchling)
+        if (_isToken)
         {
             return false;
         }
@@ -1133,10 +1186,11 @@ public class CardInstance
         {
             return false;
         }
-        if (_isHatchling)
+        if (_isToken)
         {
             return false;
         }
+        RememberLastInPlayCharacteristics();
         _currentZone = new CardZoneType(CardZones.Hand, BiomeType.None);
         ClearStateWhenLeavingPlay();
         if(_cardData is DinoCardData dinoCardData)
@@ -1151,11 +1205,21 @@ public class CardInstance
         {
             return false;
         }
-        if (_isHatchling)
+        if (_isToken)
         {
             return false;
         }
         _currentZone = new CardZoneType(CardZones.Attached, BiomeType.None);
+        return true;
+    }
+    public bool HoldAttachedCardForReturnChoice()
+    {
+        if (_cardData.CardType != CardType.Adaptation || _currentZone.Zone != CardZones.Attached)
+        {
+            return false;
+        }
+
+        _currentZone = new CardZoneType(CardZones.PendingReturn, BiomeType.None);
         return true;
     }
     public bool SendToAttachedFromStack()
@@ -1168,7 +1232,7 @@ public class CardInstance
         {
             return false;
         }
-        if (_isHatchling)
+        if (_isToken)
         {
             return false;
         }
@@ -1185,7 +1249,7 @@ public class CardInstance
         {
             return false;
         }
-        if (_isHatchling)
+        if (_isToken)
         {
             return false;
         }
@@ -1198,7 +1262,7 @@ public class CardInstance
         {
             return false;
         }
-        if (_isHatchling)
+        if (_isToken)
         {
             return false;
         }
@@ -1256,26 +1320,50 @@ public class CardInstance
     {
         return _currentZone.Biome;
     }
-    public bool DinoEnterPlay(BiomeType biome)
+    internal long GetPlayGeneration()
     {
-        if (_cardData is not DinoCardData dinoCardData)
+        return _playGeneration;
+    }
+    internal void RememberLastInPlayCharacteristics()
+    {
+        if (!IsInPlay() || _lastInPlayGeneration == _playGeneration)
         {
-            return false; // Not a dino card, cannot modify Attack
+            return;
         }
-        if(biome == BiomeType.None)
+
+        _lastInPlayGeneration = _playGeneration;
+        _lastInPlayBiome = GetCurrentBiome();
+        _lastInPlaySize = GetCurrentSize();
+        _lastInPlayHadKeenEyes = HasKeyword(Keywords.KeenEyes.Name);
+    }
+    internal bool TryGetLastInPlayCharacteristics(long playGeneration, out BiomeType biome, out int size, out bool hadKeenEyes)
+    {
+        biome = _lastInPlayBiome;
+        size = _lastInPlaySize;
+        hadKeenEyes = _lastInPlayHadKeenEyes;
+
+        return _lastInPlayGeneration == playGeneration;
+    }
+    public bool DinoEnterPlay(BiomeType biome, int currentTurn)
+    {
+        if (currentTurn < 1)
         {
             return false;
         }
-        if (IsGone())
+        if (_cardData is not DinoCardData)
         {
             return false;
         }
-        _currentZone = new CardZoneType("inplay", biome);
+        if (biome == BiomeType.None || IsGone())
+        {
+            return false;
+        }
+
+        _currentZone = new CardZoneType(CardZones.InPlay, biome);
+        _playGeneration++;
         _hasMigratedThisTurn = false;
-        if (!HasKeyword(Keywords.Haste.Name))
-        {
-            TapCard();
-        }
+        _isTapped = false;
+        _enteredPlayOnTurn = currentTurn;
         return true;
     }
     public bool EffectEnterPlay()
@@ -1301,7 +1389,7 @@ public class CardInstance
         {
             return false;
         }
-        _currentArmorDamage = Math.Min(_currentDefense, _currentArmorDamage + amount);
+        _currentArmorDamage += Math.Min(amount, GetCurrentDefense());
         return true;
     }
     public bool RepairArmor(int amount)
@@ -1360,6 +1448,18 @@ public class CardInstance
             return false;
         }
         return _currentCounters.Any(counter => counter.Name.Equals(counterName, StringComparison.OrdinalIgnoreCase));
+    }
+    public bool HasFeederFromNonBombusSource()
+    {
+        if (_cardData is not DinoCardData)
+        {
+            return false;
+        }
+
+        string feeder = Keywords.Feeder.Name;
+        return _currentKeywords.Any(keyword => keyword.Name.Equals(feeder, StringComparison.OrdinalIgnoreCase) && keyword.Level > 0) ||
+               _temporaryKeywordModifiers.Any(modifier => modifier.KeywordName.Equals(feeder, StringComparison.OrdinalIgnoreCase) && modifier.Level > 0) ||
+               GetOngoingKeywordGrantLevel(feeder) > 0;
     }
     public bool CanTriggerFeeder()
     {
@@ -1490,6 +1590,7 @@ public class CardInstance
         {
             return false;
         }
+        RememberLastInPlayCharacteristics();
         _currentZone = new CardZoneType(CardZones.Void, BiomeType.None);
         ClearStateWhenLeavingPlay();
         return true;
@@ -1611,11 +1712,31 @@ public class CardInstance
     }
     public bool CanAttackOnTurn(int currentTurn)
     {
-        if (currentTurn < 0)
+        if (currentTurn < 0 || currentTurn <= _cannotAttackUntilTurn)
         {
             return false;
         }
-        return currentTurn > _cannotAttackUntilTurn;
+        if (IsSummoningSickOnTurn(currentTurn))
+        {
+            return false;
+        }
+        return true;
+    }
+    public bool IsSummoningSickOnTurn(int currentTurn)
+    {
+        return IsInPlay() && _enteredPlayOnTurn == currentTurn && !HasKeyword(Keywords.Haste.Name);
+    }
+    public bool CanPayTapCostOnTurn(int currentTurn)
+    {
+        if (currentTurn < 0 || !IsInPlay() || IsTapped())
+        {
+            return false;
+        }
+        if (IsSummoningSickOnTurn(currentTurn))
+        {
+            return false;
+        }
+        return true;
     }
     public CardType GetCardType()
     {
@@ -1646,6 +1767,10 @@ public class CardInstance
         }
         _hasAttackedSinceLastUntap = true;
         return true;
+    }
+    public bool DidAttackThisTurn()
+    {
+        return _hasAttackedSinceLastUntap;
     }
     public bool DidAttackSinceLastTurn()
     {
@@ -1678,7 +1803,7 @@ public class CardInstance
         {
             return false;
         }
-        if (_isHatchling)
+        if (_isToken)
         {
             return false;
         }

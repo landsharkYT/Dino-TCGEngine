@@ -123,8 +123,12 @@ public class BoardAbilityResolver
         }
         return _board.DestroyCurrentPhenomenon();
     }
-    public bool ResolveNesting(PlayerState player, CardInstanceIDGenerator idGenerator)
+    public bool ResolveNesting(PlayerState player, CardInstanceIDGenerator idGenerator, int currentTurn)
     {
+        if (currentTurn < 1)
+        {
+            return false;
+        }
         if (player == null || idGenerator == null)
         {
             return false;
@@ -153,7 +157,7 @@ public class BoardAbilityResolver
             }
             CardInstance hatchling = Hatchling.Create(parent, idGenerator.GetNextID());
 
-            if (!_board.AddCardToBoard(player, hatchling, parent.GetCurrentBiome()))
+            if (!_board.AddCardToBoard(player, hatchling, parent.GetCurrentBiome(), currentTurn))
             {
                 continue;
             }

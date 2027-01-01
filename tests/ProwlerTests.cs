@@ -18,7 +18,7 @@ internal static partial class SmokeTests
         var game = ProwlerGame(out var player, ProwlerCard(50700));
         AdvanceToMain(game);
         var prowler = player.Hand.Peek();
-        Check(player.AddBiomass(2) && game.PlayCard(player, prowler, BiomeType.Tundra) && prowler.IsInPlay() && prowler.IsTapped(), "A Prowler should play during Main and enter tapped without Haste.");
+        Check(player.AddBiomass(2) && game.PlayCard(player, prowler, BiomeType.Tundra) && prowler.IsInPlay() && !prowler.IsTapped() && !prowler.CanAttackOnTurn(game.GetTurnCount), "A Prowler without Haste should enter untapped during Main and be unable to attack that turn.");
 
         var hasteGame = ProwlerGame(out var hastePlayer, ProwlerCard(50701, true));
         AdvanceToMain(hasteGame);

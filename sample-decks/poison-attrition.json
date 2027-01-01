@@ -1,0 +1,126 @@
+{
+  "formatVersion": 1,
+  "name": "Poison Attrition",
+  "cards": [
+    {
+      "cardGuid": "03cae9a3-4ecd-4d87-8b83-0a0bd4cbed84",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "0992335d-c376-4e78-b8c2-9e5164b72b95",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "13b79517-3525-42dc-a894-572c7327e372",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "13e2f8ca-9ed4-4aeb-a62d-79594a0af7f4",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "24ed7f8c-29b6-433e-bd9c-0d484892ff65",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "37fa9d8b-5d04-44ac-b5b6-12a060b9b71e",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "3c8aa8cc-a94e-482a-8071-cceaadbe916b",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "3e409f65-3a4e-4102-87c2-94ef357e3de9",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "4698aba3-2382-4d27-a3e1-42226b2ac77e",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "48885af5-8e93-4b8b-946b-ef2cc523b1df",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "49a049dc-1207-43d4-8611-ca00bf2726e4",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "50582585-9c75-471c-ba2b-547c50767dbb",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "63bb528c-97b9-4c96-b12c-537ae05d9d88",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "757154ff-ac90-4989-af36-cb3c308c5262",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "75c582eb-c018-4b0d-b0b6-2dfa19ed49f3",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "7dfecb6c-4ff8-4c37-a350-9bc1a3877167",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "84f860f7-0e50-459a-a453-a6d1d145edcb",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "93932898-ccf9-4232-885d-21827bc237da",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "96762145-5d62-4264-b55d-17a473cd492f",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "a5a1d277-e11a-46c8-b744-7ed573bd4ce1",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "a795b186-26e5-4871-9f80-c352ab7fa485",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "a8aa551d-8839-43e0-95bf-792b81270105",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "b0967b1a-ccbe-4d74-b510-43a56d8db8bc",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "b5bf00a3-7d80-4a35-8dea-e4c94d62f484",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "d9fb295c-7f6e-4658-8da8-070b98710e9d",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "e9fd7d20-1b2e-447a-9b65-36065aea639c",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "ea0ca791-1454-48e8-9308-57a764c9a90b",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "ea96578e-b388-4007-acd8-1384f3fdb79c",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "eac39c4e-9b2d-404b-8dbe-1620ccd834c2",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "f7891d5c-1773-416b-bfbc-791310968638",
+      "quantity": 4
+    }
+  ]
+}

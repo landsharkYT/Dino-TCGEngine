@@ -29,8 +29,7 @@ public sealed class CardAbilityIntegrationTests
     [Fact]
     public void CardAbilityRegistryReturnsAllMappedCardIds()
     {
-        var registry = new CardAbilityRegistry(
-            new[] { "repair", "runner" },
+        var registry = new CardAbilityRegistry(new[] { "repair", "runner" },
             new[]
             {
                 Mapping(FirstCardID, "repair"),
@@ -51,8 +50,7 @@ public sealed class CardAbilityIntegrationTests
     [Fact]
     public void MappingOrderIsPreserved()
     {
-        var registry = new CardAbilityRegistry(
-            new[] { "repair", "runner", "scavenge" },
+        var registry = new CardAbilityRegistry(new[] { "repair", "runner", "scavenge" },
             new[]
             {
                 Mapping(SecondCardID, "runner", "repair"),
@@ -283,8 +281,7 @@ public sealed class CardAbilityIntegrationTests
         DatabaseCardDefinition[] definitions = Enumerable.Range(1, 15)
             .Select(number => Definition(TestCardIDs.FromInt(62200 + number), number))
             .ToArray();
-        var registry = new CardAbilityRegistry(
-            new[] { "repair", "runner" },
+        var registry = new CardAbilityRegistry(new[] { "repair", "runner" },
             new[]
             {
                 Mapping(definitions[0].CardID, "repair", "runner")

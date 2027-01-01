@@ -6,14 +6,14 @@ internal static partial class SmokeTests
             ? new List<KeywordType> { Keywords.Regeneration }
             : new List<KeywordType>();
         var card = Instance(id, keywords: keywords);
-        Check(card.DinoEnterPlay(BiomeType.Tundra), "The regeneration candidate should enter play.");
+        Check(card.DinoEnterPlay(BiomeType.Tundra, 1), "The regeneration candidate should enter play.");
         Check(card.ModifyCurrentHealthWithoutDeathResolution(-5, false), "The regeneration candidate should receive lethal damage without resolving death.");
         return card;
     }
     private static void RegenerationSmoke()
     {
         var healthy = Instance(500, keywords: new List<KeywordType> { Keywords.Regeneration });
-        Check(healthy.DinoEnterPlay(BiomeType.Tundra) && !healthy.Regenerate(), "A healthy dinosaur should not regenerate.");
+        Check(healthy.DinoEnterPlay(BiomeType.Tundra, 1) && !healthy.Regenerate(), "A healthy dinosaur should not regenerate.");
 
         var Tarpits = Instance(501, keywords: new List<KeywordType> { Keywords.Regeneration });
         Check(Tarpits.SendToTarpits() && !Tarpits.Regenerate(), "A dinosaur in the tarpits should not regenerate.");

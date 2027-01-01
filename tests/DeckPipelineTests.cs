@@ -54,9 +54,7 @@ internal static partial class SmokeTests
         {
             catalog.Add(DeckDinosaur(id));
         }
-        catalog.Add(DeckDinosaur(
-            15,
-            "Featured Dinosaur",
+        catalog.Add(DeckDinosaur(15, "Featured Dinosaur",
             new List<DatabaseFeatureDefinition>
             {
                 new DatabaseFeatureDefinition { Slug = "carnivore" },
@@ -128,21 +126,31 @@ internal static partial class SmokeTests
             catalog.Add(DeckDinosaur(id));
         }
 
+        var cardCatalog = new CardCatalog(catalog);
         var valid = new DeckList();
         for (int id = 1; id <= 14; id++) valid.AddCard(TestCardIDs.FromInt(id), 4);
         valid.AddCard(TestCardIDs.FromInt(15), 1);
         valid.AddCard(TestCardIDs.FromInt(100), 1);
         valid.AddCard(TestCardIDs.FromInt(101), 1);
         valid.AddCard(TestCardIDs.FromInt(102), 1);
-        Check(DeckValidation.Validate(valid, new CardCatalog(catalog)).IsValid, "One copy of each non-Dinosaur card should be valid in a legal 60-card deck.");
+        Check(DeckValidation.Validate(valid, cardCatalog).IsValid, "One copy of each non-Dinosaur card should be valid in a legal 60-card deck.");
 
         foreach (int cardID in new[] { 100, 101, 102 })
         {
-            var invalid = new DeckList();
-            for (int id = 1; id <= 14; id++) invalid.AddCard(TestCardIDs.FromInt(id), 4);
-            invalid.AddCard(TestCardIDs.FromInt(15), 2);
-            invalid.AddCard(TestCardIDs.FromInt(cardID), 2);
-            Check(!DeckValidation.Validate(invalid, new CardCatalog(catalog)).IsValid, $"Two copies of non-Dinosaur CardID {cardID} should be rejected.");
+            var twoCopies = new DeckList();
+            var threeCopies = new DeckList();
+            for (int id = 1; id <= 14; id++)
+            {
+                twoCopies.AddCard(TestCardIDs.FromInt(id), 4);
+                threeCopies.AddCard(TestCardIDs.FromInt(id), 4);
+            }
+            twoCopies.AddCard(TestCardIDs.FromInt(15), 2);
+            twoCopies.AddCard(TestCardIDs.FromInt(cardID), 2);
+            threeCopies.AddCard(TestCardIDs.FromInt(15), 1);
+            threeCopies.AddCard(TestCardIDs.FromInt(cardID), 3);
+
+            Check(DeckValidation.Validate(twoCopies, cardCatalog).IsValid, $"Two copies of non-Dinosaur CardID {cardID} should be valid.");
+            Check(threeCopies.GetTotalCards() == 60 && !DeckValidation.Validate(threeCopies, cardCatalog).IsValid, $"Three copies of non-Dinosaur CardID {cardID} should be rejected in a 60-card deck.");
         }
     }
     private static void DeckValidationCatalogAndErrorsSmoke()
@@ -267,8 +275,7 @@ internal static partial class SmokeTests
         Check(CardFactory.Create(nonDinosaur, 72000, TestCardIDs.FromInt(50)).GetCardType() == CardType.Instant, "A non-Dinosaur definition should not require species or tribe data.");
 
         var levelCatalog = LegalDeckCatalog();
-        levelCatalog[0] = DeckDinosaur(
-            1,
+        levelCatalog[0] = DeckDinosaur(1,
             features: new List<DatabaseFeatureDefinition>
             {
                 new DatabaseFeatureDefinition { Slug = "crush", Value = 5 }

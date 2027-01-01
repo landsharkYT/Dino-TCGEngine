@@ -1,0 +1,98 @@
+{
+  "formatVersion": 1,
+  "name": "Carnivore Rush",
+  "cards": [
+    {
+      "cardGuid": "0a6e91b7-e15b-464c-bcaa-a0901ceeddc3",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "0febec18-8a03-40fa-9df1-884701296141",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "1156ac53-48d4-4425-8e7f-5c6584a265b2",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "11b2d5bf-515f-4e04-9e91-4d3e4390e41b",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "1dd6ba6b-baea-468e-adcc-654ae4c05236",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "26a00144-dd08-4e25-bf13-31c42228e9da",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "30037a5d-ade3-4d00-b58d-28dd549a43ce",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "3995aa08-c406-461c-9440-12c362e8fbdf",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "4848ad6c-eb08-48e7-bbfe-8e7a7c85ca9e",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "49a049dc-1207-43d4-8611-ca00bf2726e4",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "4b365cfc-2b8b-4577-adca-1ff50275a909",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "4d95fbef-4981-4858-924b-e65883d8618f",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "568bfdc6-9a60-4913-91e1-4231258c0226",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "67c70896-298c-4224-b66a-2927abc76148",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "71b31ac8-8240-4c91-b567-7cccca34b23c",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "8588d4c1-e3a5-4981-bfeb-0ff9079830c5",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "88edf58d-3d48-491c-911f-c63a0efed900",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "c0b6a44c-3e5f-4fcb-87aa-b7aee1984121",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "d9fb295c-7f6e-4658-8da8-070b98710e9d",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "e5af79e3-a45d-428d-9f86-a5331129a102",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "eac39c4e-9b2d-404b-8dbe-1620ccd834c2",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "f04d1127-b8dc-4ea8-9559-fabe4828699f",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "f3160a85-32e7-4731-8aa5-050224589c6b",
+      "quantity": 1
+    }
+  ]
+}

@@ -105,7 +105,7 @@ public class BoardStatCalculator
         {
             return 0;
         }
-        if (card.IsHatchling())
+        if (card.IsToken())
         {
             return 0;
         }
@@ -135,7 +135,7 @@ public class BoardStatCalculator
         {
             return false;
         }
-        if (otherCard.IsHatchling())
+        if (otherCard.IsToken())
         {
             return false;
         }

@@ -409,7 +409,7 @@ public sealed class MarrowExtractionTests
             : active;
 
         CardInstance target = CreateDinosaur(980100, targetKeywords);
-        Assert.True(game.Board.AddCardToBoard(targetController, target, BiomeType.Tundra));
+        Assert.True(game.Board.AddCardToBoard(targetController, target, BiomeType.Tundra, game.GetTurnCount));
 
         CardInstance selected = CreateDinosaur(980102);
         Assert.True(selected.SendToTarpits());

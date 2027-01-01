@@ -39,7 +39,7 @@ internal static class AdaptationAbilityTestFixtures
     public static CardInstance PutDinosaurInPlay(GameInstance game, PlayerState controller, BiomeType biome = BiomeType.Tundra, int maxHealth = 5, int attack = 3, int defense = 2, int size = 2, IEnumerable<string>? traits = null, IEnumerable<KeywordType>? keywords = null)
     {
         CardInstance dinosaur = CreateDinosaur(NextInstanceId(), maxHealth, attack, defense, size, traits, keywords);
-        Assert.True(game.Board.AddCardToBoard(controller, dinosaur, biome));
+        Assert.True(game.Board.AddCardToBoard(controller, dinosaur, biome, game.GetTurnCount));
         return dinosaur;
     }
     public static CardInstance CreateAdaptation(long instanceId, params string[] abilityKeys)

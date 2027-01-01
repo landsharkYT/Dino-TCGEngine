@@ -119,7 +119,7 @@ internal static partial class SmokeTests
     {
         var runner = Instance(20, keywords: new List<KeywordType> { Keywords.Runner });
         var biomassOwner = new PlayerState(new Deck());
-        Check(runner.DinoEnterPlay(BiomeType.Tundra) && runner.UntapCard(), "A Runner should be in play and untapped before using its ability.");
+        Check(runner.DinoEnterPlay(BiomeType.Tundra, 1) && !runner.IsTapped(), "A Runner should be in play and untapped before using its ability.");
         Check(biomassOwner.AddBiomass(3) && runner.MigrateWithRunner(BiomeType.Wetlands), "Runner should migrate to an adjacent biome without a biomass payment.");
         Check(runner.GetCurrentBiome() == BiomeType.Wetlands && runner.IsTapped(), "Runner should move to Wetlands and become tapped.");
         Check(biomassOwner.GetCurrentBiomass() == 3 && runner.HasUsedRunnerThisTurn(), "Runner migration should not spend biomass and should record its once-per-turn use.");
@@ -129,11 +129,11 @@ internal static partial class SmokeTests
         Check(runner.ResetForTurn() && runner.MigrateWithRunner(BiomeType.Plains), "ResetForTurn should make Runner available again for the next turn.");
 
         var distantRunner = Instance(21, keywords: new List<KeywordType> { Keywords.Runner });
-        Check(distantRunner.DinoEnterPlay(BiomeType.Tundra) && distantRunner.UntapCard() && !distantRunner.MigrateWithRunner(BiomeType.Plains), "Runner should reject a non-adjacent destination.");
+        Check(distantRunner.DinoEnterPlay(BiomeType.Tundra, 1) && !distantRunner.IsTapped() && !distantRunner.MigrateWithRunner(BiomeType.Plains), "Runner should reject a non-adjacent destination.");
         Check(distantRunner.GetCurrentBiome() == BiomeType.Tundra && !distantRunner.IsTapped(), "A rejected non-adjacent Runner migration should preserve state.");
 
         var ordinary = Instance(22);
-        Check(ordinary.DinoEnterPlay(BiomeType.Tundra) && ordinary.UntapCard() && ordinary.Migrate(BiomeType.Wetlands) && ordinary.GetCurrentBiome() == BiomeType.Wetlands, "Normal migration should continue to work independently of Runner.");
+        Check(ordinary.DinoEnterPlay(BiomeType.Tundra, 1) && !ordinary.IsTapped() && ordinary.Migrate(BiomeType.Wetlands) && ordinary.GetCurrentBiome() == BiomeType.Wetlands, "Normal migration should continue to work independently of Runner.");
     }
     private static void CounterStateSmoke()
     {

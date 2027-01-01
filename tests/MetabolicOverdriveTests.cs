@@ -227,6 +227,7 @@ public sealed class MetabolicOverdriveTests
         PlayerState second = new PlayerState(CreateDeck(193000));
         GameInstance game = new GameInstance(first, second, new CardInstanceIDGenerator());
         Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
+        GameTestSetup.AdvanceEmptyTurns(game, 2);
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());
@@ -237,11 +238,7 @@ public sealed class MetabolicOverdriveTests
             ? opponent
             : active;
         CardInstance target = CreateDinosaur(191100, targetKeywords);
-        Assert.True(game.Board.AddCardToBoard(targetController, target, BiomeType.Tundra));
-        if (!target.HasKeyword(Keywords.Haste.Name))
-        {
-            Assert.True(target.UntapCard());
-        }
+        Assert.True(game.Board.AddCardToBoard(targetController, target, BiomeType.Tundra, game.GetTurnCount - 1));
 
         CardInstance instant = CreateInstant(191101);
         Assert.True(instant.SendToHand());

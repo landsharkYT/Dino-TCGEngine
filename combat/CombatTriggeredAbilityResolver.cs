@@ -1,5 +1,8 @@
 public class CombatTriggeredAbilityResolver
 {
+    private const string AnurognathusAbilityKey = "anurognathus-effect";
+    private const string ArchaeopteryxAbilityKey = "archaeopteryx-effect";
+    private const string BeelzubufoAbilityKey = "beelzubufo-effect";
     private const string GorgonopsAbilityKey = "gorgonops-effect";
     private const string PulmonoscorpiusAbilityKey = "pulmonoscorpius-effect";
     private readonly BoardState _board;
@@ -101,14 +104,50 @@ public class CombatTriggeredAbilityResolver
         CardInstance source = damageEvent.Source;
         CardInstance target = damageEvent.Target;
         CombatState combatState = damageEvent.Combat;
-        ResolvePulmonoscorpiusTrigger(damageEvent, currentTurn, activePlayer);
         if (target.HasKeyword(Keywords.ThickHide.Name))
         {
             return;
         }
+        ResolveSwarmAttachmentDestruction(source, target);
+        ResolvePulmonoscorpiusTrigger(damageEvent, currentTurn, activePlayer);
         ResolveBleedTrigger(source, target, combatState);
         ResolveVenomousTrigger(source, target);
         ResolvePoisonousTrigger(source, target);
+    }
+    private void ResolveSwarmAttachmentDestruction(CardInstance source, CardInstance target)
+    {
+        IReadOnlyList<string> abilityKeys = source.GetCurrentAbilityKeys();
+        bool destroysSwarm =
+            abilityKeys.Contains(AnurognathusAbilityKey, StringComparer.OrdinalIgnoreCase) ||
+            abilityKeys.Contains(ArchaeopteryxAbilityKey, StringComparer.OrdinalIgnoreCase) ||
+            abilityKeys.Contains(BeelzubufoAbilityKey, StringComparer.OrdinalIgnoreCase);
+
+        if (!destroysSwarm || !_board.IsCardInPlay(target))
+        {
+            return;
+        }
+
+        List<CardInstance> swarmAdaptations = target.GetAttachedCards()
+            .Where(card => card.GetCardType() == CardType.Adaptation && card.HasTrait(Traits.Swarm))
+            .ToList();
+
+        if (swarmAdaptations.Count == 0)
+        {
+            return;
+        }
+
+        if (!_board.CanDestroyAttachedAdaptations(target))
+        {
+            throw new InvalidOperationException("Cannot destroy the target's Swarm Adaptations.");
+        }
+
+        foreach (CardInstance adaptation in swarmAdaptations)
+        {
+            if (!_board.SacrificeAttachedAdaptation(target, adaptation))
+            {
+                throw new InvalidOperationException("Failed to destroy a Swarm Adaptation after combat damage.");
+            }
+        }
     }
     private void ResolvePulmonoscorpiusTrigger(CombatDamageDealtEvent damageEvent, int currentTurn, PlayerState? activePlayer)
     {

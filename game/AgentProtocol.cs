@@ -15,7 +15,8 @@ public enum AgentDecisionKind
     AttackerDeclaration,
     BlockerDeclaration,
     ResponsePriority,
-    PendingCardChoice
+    PendingCardChoice,
+    PendingBiomeChoice
 }
 
 public enum AgentActionKind
@@ -46,7 +47,9 @@ public enum AgentActionKind
     PassPriority = 18,
     PlayInstant,
     SubmitPendingCardChoice,
-    UseActivatedAbility
+    UseActivatedAbility,
+    ClearProposedBlocks = 23,
+    SubmitPendingBiomeChoice = 24
 }
 
 public enum AgentAttackAbilityKind
@@ -97,8 +100,11 @@ public sealed record AgentObservation
     // Public effects are visible to both players, ordered with the next effect first.
     public IReadOnlyList<AgentPendingEffectObservation> PendingEffects { get; init; } = Array.Empty<AgentPendingEffectObservation>();
 
+    public IReadOnlyList<PublicCardReveal> PublicCardReveals { get; init; } = Array.Empty<PublicCardReveal>();
+
     // Populate this only when the viewer is the player who must make the choice.
     public AgentPendingChoiceObservation? PendingCardChoice { get; init; }
+    public AgentPendingBiomeChoiceObservation? PendingBiomeChoice { get; init; }
 }
 
 public sealed record AgentPlayerObservation
@@ -107,6 +113,8 @@ public sealed record AgentPlayerObservation
 
     public int Health { get; init; }
     public int CurrentBiomass { get; init; }
+    public bool PhenomenonBiomassBonusUsedThisTurn { get; init; }
+    public bool PhenomenonBiomassBonusAvailableThisTurn { get; init; }
 
     public int HandCount { get; init; }
     public int DeckCount { get; init; }
@@ -158,6 +166,7 @@ public sealed record AgentCardObservation
     public bool? IsCamoBroken { get; init; }
     public bool? CanUseActivatedAbilitiesThisTurn { get; init; }
     public bool? CanAttackThisTurn { get; init; }
+    public bool? CanPayTapCostThisTurn { get; init; }
     public bool? CanBlockThisTurn { get; init; }
 
     public IReadOnlyList<string> ActiveTraits { get; init; } = Array.Empty<string>();
@@ -198,6 +207,7 @@ public sealed record AgentAttackerObservation
     public long? HunterTargetInstanceId { get; init; }
 
     public IReadOnlyList<long> AssignedBlockerInstanceIds { get; init; } = Array.Empty<long>();
+    public IReadOnlyList<long> ProposedBlockerInstanceIds { get; init; } = Array.Empty<long>();
     public IReadOnlyList<AgentDamageAssignmentObservation> LockedDamageAssignments { get; init; } = Array.Empty<AgentDamageAssignmentObservation>();
 }
 
@@ -224,6 +234,13 @@ public sealed record AgentPendingChoiceObservation
     public bool AllowsNoSelection { get; init; }
 
     public IReadOnlyList<AgentChoiceCardObservation> Cards { get; init; } = Array.Empty<AgentChoiceCardObservation>();
+}
+
+public sealed record AgentPendingBiomeChoiceObservation
+{
+    public string Prompt { get; init; } = string.Empty;
+    public bool AllowsNoSelection { get; init; }
+    public IReadOnlyList<BiomeType> SelectableBiomes { get; init; } = Array.Empty<BiomeType>();
 }
 
 public sealed record AgentChoiceCardObservation(long InstanceId, string Name, string RulesText, bool IsSelectable);

@@ -3,12 +3,13 @@ using Xunit;
 
 internal static class GameEngineCliHarness
 {
-    public static CliGame CreateGame(GameInstance.GamePhases phase = GameInstance.GamePhases.Main)
+    public static CliGame CreateGame(GameInstance.GamePhases phase = GameInstance.GamePhases.Main, int? startingTurn = null)
     {
         PlayerState first = new PlayerState(CreateDeck());
         PlayerState second = new PlayerState(CreateDeck());
         GameInstance game = new GameInstance(first, second, new CardInstanceIDGenerator());
         Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
+        GameTestSetup.AdvanceEmptyTurns(game, startingTurn ?? (phase == GameInstance.GamePhases.Combat ? 2 : 1));
         while (game.GetCurrentPhase != phase)
         {
             if (game.GetCurrentPhase == GameInstance.GamePhases.Main)
@@ -136,7 +137,7 @@ internal static class GameEngineCliHarness
     public static CardInstance InPlay(CliGame fixture, PlayerState controller, BiomeType biome, IEnumerable<string>? traits = null, IEnumerable<KeywordType>? keywords = null, bool ready = true)
     {
         CardInstance card = Dinosaur(traits, keywords);
-        Assert.True(fixture.Game.Board.AddCardToBoard(controller, card, biome));
+        Assert.True(fixture.Game.Board.AddCardToBoard(controller, card, biome, Math.Max(1, fixture.Game.GetTurnCount - 1)));
         if (ready && card.IsTapped())
         {
             Assert.True(card.UntapCard());

@@ -157,6 +157,11 @@ public sealed class DinosaurCombatRules
         {
             return false;
         }
+        long sourceID = source.GetInstanceID();
+        if (sourceID <= 0 || sourceID == target.GetInstanceID())
+        {
+            return false;
+        }
         if (!source.HasKeyword(Keywords.Grappler.Name))
         {
             return false;

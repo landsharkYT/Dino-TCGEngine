@@ -12,7 +12,7 @@ internal static partial class SmokeTests
     }
     private static void PutUntapped(BoardState board, PlayerState owner, CardInstance card, BiomeType biome)
     {
-        Check(board.AddCardToBoard(owner, card, biome) && card.UntapCard(), "Hunter fixture cards should enter play and be untapped before combat.");
+        Check(board.AddCardToBoard(owner, card, biome, 1) && !card.IsTapped(), "Hunter fixture cards should enter play and be untapped before combat.");
     }
     private static void HunterSelectionValidationSmoke()
     {
@@ -40,7 +40,7 @@ internal static partial class SmokeTests
         Check(tapped.TapCard(), "The tapped Hunter target fixture should be tapped.");
 
         var combat = new CombatState();
-        Check(resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { hunter }, attackerPlayer, combat, 1, hunterTargets: new Dictionary<CardInstance, CardInstance> { [hunter] = legal }) && combat.HunterTargets[hunter] == legal, "Hunter should accept a legal opposing blocker in the same biome.");
+        Check(resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { hunter }, attackerPlayer, combat, 2, hunterTargets: new Dictionary<CardInstance, CardInstance> { [hunter] = legal }) && combat.HunterTargets[hunter] == legal, "Hunter should accept a legal opposing blocker in the same biome.");
 
         Check(!resolver.CanBlock(friendly, hunter, attackerPlayer, 1) && !resolver.CanBlock(otherBiome, hunter, attackerPlayer, 1) && !resolver.CanBlock(tapped, hunter, attackerPlayer, 1), "Hunter targets must be opposing, same-biome, and untapped.");
 
@@ -60,7 +60,7 @@ internal static partial class SmokeTests
         var nonHunter = HunterTarget(50712);
         PutUntapped(board, attackerPlayer, nonHunter, BiomeType.Tundra);
         var nonHunterCombat = new CombatState();
-        Check(!resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { nonHunter }, attackerPlayer, nonHunterCombat, 1, hunterTargets: new Dictionary<CardInstance, CardInstance> { [nonHunter] = legal }), "A non-Hunter attacker should not submit a Hunter target.");
+        Check(!resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { nonHunter }, attackerPlayer, nonHunterCombat, 2, hunterTargets: new Dictionary<CardInstance, CardInstance> { [nonHunter] = legal }), "A non-Hunter attacker should not submit a Hunter target.");
     }
     private static void HunterForcedBlockingSmoke()
     {
@@ -76,14 +76,14 @@ internal static partial class SmokeTests
         PutUntapped(board, defenderPlayer, alternate, BiomeType.Tundra);
 
         var failedCombat = new CombatState();
-        Check(resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { hunter }, attackerPlayer, failedCombat, 1, hunterTargets: new Dictionary<CardInstance, CardInstance> { [hunter] = selected }) && resolver.DeclareBlocker(defenderPlayer, defenderPlayer, attackerPlayer, hunter, alternate, failedCombat, 1) && !resolver.FinishBlockerDeclaration(failedCombat, attackerPlayer, 1) && failedCombat.Blockers[hunter].Contains(alternate), "A different blocker should fail completion when the legal Hunter target was omitted.");
+        Check(resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { hunter }, attackerPlayer, failedCombat, 2, hunterTargets: new Dictionary<CardInstance, CardInstance> { [hunter] = selected }) && resolver.DeclareBlocker(defenderPlayer, defenderPlayer, attackerPlayer, hunter, alternate, failedCombat, 2) && !resolver.FinishBlockerDeclaration(failedCombat, attackerPlayer, 2) && failedCombat.Blockers[hunter].Contains(alternate), "A different blocker should fail completion when the legal Hunter target was omitted.");
 
         var successHunter = HunterDinosaur(50723);
         var successTarget = HunterTarget(50724);
         PutUntapped(board, attackerPlayer, successHunter, BiomeType.Tundra);
         PutUntapped(board, defenderPlayer, successTarget, BiomeType.Tundra);
         var successCombat = new CombatState();
-        Check(resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { successHunter }, attackerPlayer, successCombat, 1, hunterTargets: new Dictionary<CardInstance, CardInstance> { [successHunter] = successTarget }) && resolver.DeclareBlocker(defenderPlayer, defenderPlayer, attackerPlayer, successHunter, successTarget, successCombat, 1) && resolver.FinishBlockerDeclaration(successCombat, attackerPlayer, 1) && successCombat.Blockers[successHunter].Contains(successTarget), "Hunter should succeed when its selected target is declared.");
+        Check(resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { successHunter }, attackerPlayer, successCombat, 2, hunterTargets: new Dictionary<CardInstance, CardInstance> { [successHunter] = successTarget }) && resolver.DeclareBlocker(defenderPlayer, defenderPlayer, attackerPlayer, successHunter, successTarget, successCombat, 2) && resolver.FinishBlockerDeclaration(successCombat, attackerPlayer, 2) && successCombat.Blockers[successHunter].Contains(successTarget), "Hunter should succeed when its selected target is declared.");
 
         var unavailableHunter = HunterDinosaur(50725);
         var unavailableTarget = HunterTarget(50726);
@@ -92,7 +92,7 @@ internal static partial class SmokeTests
         PutUntapped(board, defenderPlayer, unavailableTarget, BiomeType.Tundra);
         PutUntapped(board, defenderPlayer, otherBlocker, BiomeType.Tundra);
         var unavailableCombat = new CombatState();
-        Check(resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { unavailableHunter }, attackerPlayer, unavailableCombat, 1, hunterTargets: new Dictionary<CardInstance, CardInstance> { [unavailableHunter] = unavailableTarget }) && board.SendCardToTarpits(unavailableTarget) && resolver.DeclareBlocker(defenderPlayer, defenderPlayer, attackerPlayer, unavailableHunter, otherBlocker, unavailableCombat, 1) && resolver.FinishBlockerDeclaration(unavailableCombat, attackerPlayer, 1), "Hunter should not force a target that left play.");
+        Check(resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { unavailableHunter }, attackerPlayer, unavailableCombat, 2, hunterTargets: new Dictionary<CardInstance, CardInstance> { [unavailableHunter] = unavailableTarget }) && board.SendCardToTarpits(unavailableTarget) && resolver.DeclareBlocker(defenderPlayer, defenderPlayer, attackerPlayer, unavailableHunter, otherBlocker, unavailableCombat, 2) && resolver.FinishBlockerDeclaration(unavailableCombat, attackerPlayer, 2), "Hunter should not force a target that left play.");
     }
     private static void HunterFearsomeSmoke()
     {
@@ -108,19 +108,19 @@ internal static partial class SmokeTests
         PutUntapped(board, defenderPlayer, second, BiomeType.Tundra);
 
         var tooFew = new CombatState();
-        Check(resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { hunter }, attackerPlayer, tooFew, 1, hunterTargets: new Dictionary<CardInstance, CardInstance> { [hunter] = target }) && resolver.DeclareBlocker(defenderPlayer, defenderPlayer, attackerPlayer, hunter, target, tooFew, 1) && !resolver.FinishBlockerDeclaration(tooFew, attackerPlayer, 1), "Fearsome Hunter should still require two blockers.");
+        Check(resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { hunter }, attackerPlayer, tooFew, 2, hunterTargets: new Dictionary<CardInstance, CardInstance> { [hunter] = target }) && resolver.DeclareBlocker(defenderPlayer, defenderPlayer, attackerPlayer, hunter, target, tooFew, 2) && !resolver.FinishBlockerDeclaration(tooFew, attackerPlayer, 2), "Fearsome Hunter should still require two blockers.");
 
         target.UntapCard();
         second.UntapCard();
         hunter.UntapCard();
         var enough = new CombatState();
-        Check(resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { hunter }, attackerPlayer, enough, 2, hunterTargets: new Dictionary<CardInstance, CardInstance> { [hunter] = target }) && resolver.DeclareBlocker(defenderPlayer, defenderPlayer, attackerPlayer, hunter, second, enough, 2) && !resolver.FinishBlockerDeclaration(enough, attackerPlayer, 2), "Fearsome Hunter should fail when two blockers are present but the Hunter target is omitted.");
+        Check(resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { hunter }, attackerPlayer, enough, 3, hunterTargets: new Dictionary<CardInstance, CardInstance> { [hunter] = target }) && resolver.DeclareBlocker(defenderPlayer, defenderPlayer, attackerPlayer, hunter, second, enough, 3) && !resolver.FinishBlockerDeclaration(enough, attackerPlayer, 3), "Fearsome Hunter should fail when two blockers are present but the Hunter target is omitted.");
 
         target.UntapCard();
         second.UntapCard();
         hunter.UntapCard();
         var included = new CombatState();
-        Check(resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { hunter }, attackerPlayer, included, 3, hunterTargets: new Dictionary<CardInstance, CardInstance> { [hunter] = target }) && resolver.DeclareBlocker(defenderPlayer, defenderPlayer, attackerPlayer, hunter, target, included, 3) && resolver.DeclareBlocker(defenderPlayer, defenderPlayer, attackerPlayer, hunter, second, included, 3) && resolver.FinishBlockerDeclaration(included, attackerPlayer, 3), "Fearsome Hunter should succeed with two legal blockers including its target.");
+        Check(resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { hunter }, attackerPlayer, included, 4, hunterTargets: new Dictionary<CardInstance, CardInstance> { [hunter] = target }) && resolver.DeclareBlocker(defenderPlayer, defenderPlayer, attackerPlayer, hunter, target, included, 4) && resolver.DeclareBlocker(defenderPlayer, defenderPlayer, attackerPlayer, hunter, second, included, 4) && resolver.FinishBlockerDeclaration(included, attackerPlayer, 4), "Fearsome Hunter should succeed with two legal blockers including its target.");
     }
     private static void HunterCombatSafetySmoke()
     {
@@ -135,13 +135,13 @@ internal static partial class SmokeTests
         PutUntapped(board, attackerPlayer, hunter, BiomeType.Tundra);
         PutUntapped(board, defenderPlayer, target, BiomeType.Tundra);
         var combat = new CombatState();
-        Check(resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { hunter }, attackerPlayer, combat, 1, hunterTargets: new Dictionary<CardInstance, CardInstance> { [hunter] = target }) && resolver.DeclareBlocker(defenderPlayer, defenderPlayer, attackerPlayer, hunter, target, combat, 1) && resolver.FinishBlockerDeclaration(combat, attackerPlayer, 1) && resolver.ResolveFirstCombatHit(defenderPlayer, combat).Count > 0 && resolver.ResolveSecondCombatHit(defenderPlayer, combat).Count > 0 && combat.Blockers[hunter].Contains(target), "A forced Hunter block should preserve normal Double Strike combat resolution and damage assignment.");
+        Check(resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { hunter }, attackerPlayer, combat, 2, hunterTargets: new Dictionary<CardInstance, CardInstance> { [hunter] = target }) && resolver.DeclareBlocker(defenderPlayer, defenderPlayer, attackerPlayer, hunter, target, combat, 2) && resolver.FinishBlockerDeclaration(combat, attackerPlayer, 2) && resolver.ResolveFirstCombatHit(defenderPlayer, combat).Count > 0 && resolver.ResolveSecondCombatHit(defenderPlayer, combat).Count > 0 && combat.Blockers[hunter].Contains(target), "A forced Hunter block should preserve normal Double Strike combat resolution and damage assignment.");
 
         var invalidHunter = HunterDinosaur(50742);
         var invalidTarget = HunterTarget(50743);
         PutUntapped(board, attackerPlayer, invalidHunter, BiomeType.Tundra);
         PutUntapped(board, defenderPlayer, invalidTarget, BiomeType.Wetlands);
         var invalidCombat = new CombatState();
-        Check(!resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { invalidHunter }, attackerPlayer, invalidCombat, 4, hunterTargets: new Dictionary<CardInstance, CardInstance> { [invalidHunter] = invalidTarget }) && !invalidCombat.Attackers.Contains(invalidHunter) && !invalidHunter.IsTapped(), "Invalid Hunter input should not partially tap or add the attacker.");
+        Check(!resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { invalidHunter }, attackerPlayer, invalidCombat, 5, hunterTargets: new Dictionary<CardInstance, CardInstance> { [invalidHunter] = invalidTarget }) && !invalidCombat.Attackers.Contains(invalidHunter) && !invalidHunter.IsTapped(), "Invalid Hunter input should not partially tap or add the attacker.");
     }
 }

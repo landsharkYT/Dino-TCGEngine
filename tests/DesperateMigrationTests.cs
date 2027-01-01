@@ -30,9 +30,7 @@ public sealed class DesperateMigrationTests
         int biomassBefore = scenario.Active.GetCurrentBiomass();
 
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant,
             migrationChoices: new[]
             {
                 new DinosaurMigrationChoice(dinosaur, BiomeType.Tundra)
@@ -54,8 +52,8 @@ public sealed class DesperateMigrationTests
         Scenario scenario = ReadyScenario();
         CardInstance tundraDinosaur = CreateDinosaur(193020, abilityKeys: new[] { "sinoceratops-effect" });
         CardInstance scorchedDinosaur = CreateDinosaur(193021, abilityKeys: new[] { "sinoceratops-effect" });
-        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, tundraDinosaur, BiomeType.Wetlands));
-        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, scorchedDinosaur, BiomeType.Plains));
+        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, tundraDinosaur, BiomeType.Wetlands, scenario.Game.GetTurnCount));
+        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, scorchedDinosaur, BiomeType.Plains, scenario.Game.GetTurnCount));
 
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
         Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant, migrationChoices: new[]
@@ -209,9 +207,7 @@ public sealed class DesperateMigrationTests
         CardInstance dinosaur = AddDinosaur(scenario, 193100, BiomeType.Wetlands);
 
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant,
             migrationChoices: new[]
             {
                 new DinosaurMigrationChoice(dinosaur, BiomeType.Tundra)
@@ -231,9 +227,7 @@ public sealed class DesperateMigrationTests
         CardInstance remaining = AddDinosaur(scenario, 193111, BiomeType.Plains);
 
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant,
             migrationChoices: new[]
             {
                 new DinosaurMigrationChoice(removed, BiomeType.Tundra),
@@ -255,9 +249,7 @@ public sealed class DesperateMigrationTests
         Assert.True(dinosaur.Migrate(BiomeType.Tundra));
 
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant,
             migrationChoices: new[]
             {
                 new DinosaurMigrationChoice(dinosaur, BiomeType.Wetlands)
@@ -273,13 +265,11 @@ public sealed class DesperateMigrationTests
     {
         Scenario scenario = ReadyScenario();
         CardInstance dinosaur = CreateDinosaur(193130, new[] { Keywords.AquaticAmbush });
-        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, dinosaur, BiomeType.Wetlands));
+        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, dinosaur, BiomeType.Wetlands, scenario.Game.GetTurnCount));
         Assert.False(dinosaur.HasAquaticAmbush());
 
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
-        Assert.True(scenario.Game.PlayMappedInstant(
-            scenario.Active,
-            scenario.Instant,
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant,
             migrationChoices: new[]
             {
                 new DinosaurMigrationChoice(dinosaur, BiomeType.Plains)
@@ -342,7 +332,7 @@ public sealed class DesperateMigrationTests
     private static CardInstance AddDinosaur(Scenario scenario, PlayerState controller, long instanceId, BiomeType biome)
     {
         CardInstance dinosaur = CreateDinosaur(instanceId);
-        Assert.True(scenario.Game.Board.AddCardToBoard(controller, dinosaur, biome));
+        Assert.True(scenario.Game.Board.AddCardToBoard(controller, dinosaur, biome, scenario.Game.GetTurnCount));
         return dinosaur;
     }
     private static Deck CreateDeck(int firstInstanceId)

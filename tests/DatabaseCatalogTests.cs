@@ -90,22 +90,14 @@ public sealed class DatabaseCatalogTests
         string json = Snapshot(
             new[]
             {
-                Card(
-                    FirstID,
-                    "acrocanthosaurus",
-                    "Acrocanthosaurus",
-                    "dinosaur",
-                    dinosaur: new { hp = 12, atk = 7, def = 4, size = 3, species = "Acrocanthosaurus" },
+                Card(FirstID, "acrocanthosaurus", "Acrocanthosaurus", "dinosaur", dinosaur: new { hp = 12, atk = 7, def = 4, size = 3, species = "Acrocanthosaurus" },
                     features: new object[]
                     {
                         new { slug = "apex", value = (int?)null },
                         new { slug = "carnivore", value = (int?)null },
                         new { slug = "hunter", value = (int?)null }
                     })
-            },
-            species: new[] { new { name = "Acrocanthosaurus", speciesFamily = "Allosaurs" } },
-            families: new[] { new { name = "Allosaurs" } },
-            features: FeatureDefinitions());
+            }, species: new[] { new { name = "Acrocanthosaurus", speciesFamily = "Allosaurs" } }, families: new[] { new { name = "Allosaurs" } }, features: FeatureDefinitions());
 
         IReadOnlyList<DatabaseCardDefinition> definitions = new DatabaseCardReader().LoadFromJson(json);
         DatabaseCardDefinition definition = Assert.Single(definitions);
@@ -170,18 +162,13 @@ public sealed class DatabaseCatalogTests
         string valid = Snapshot(
             new[]
             {
-                Card(
-                    FirstID,
-                    "features",
-                    "Features",
-                    "instant",
+                Card(FirstID, "features", "Features", "instant",
                     features: new object[]
                     {
                         new { slug = "bleed", value = 2 },
                         new { slug = "carnivore", value = (int?)null }
                     })
-            },
-            features: FeatureDefinitions());
+            }, features: FeatureDefinitions());
         DatabaseCardDefinition definition = Assert.Single(new DatabaseCardReader().LoadFromJson(valid));
         Assert.Equal("Bleed", definition.Features[0].Name);
         Assert.Equal(2, definition.Features[0].Value);
@@ -232,8 +219,8 @@ public sealed class DatabaseCatalogTests
         Assert.False(DeckValidation.Validate(longDeck, fullCatalog).IsValid);
 
         var instantCopies = new DeckList();
-        Assert.True(instantCopies.AddCard(SecondID, 2));
-        Assert.Contains(DeckValidation.Validate(instantCopies, fullCatalog).Errors, error => error.Contains("at most 1", StringComparison.OrdinalIgnoreCase));
+        Assert.True(instantCopies.AddCard(SecondID, 3));
+        Assert.Contains(DeckValidation.Validate(instantCopies, fullCatalog).Errors, error => error.Contains("at most 2", StringComparison.OrdinalIgnoreCase));
     }
     [Fact(DisplayName = "Reader feature mappings survive CardFactory creation")]
     public void ReaderFeatureMappingsSurviveCardFactoryCreation()
@@ -241,19 +228,13 @@ public sealed class DatabaseCatalogTests
         string json = Snapshot(
             new[]
             {
-                Card(
-                    FirstID,
-                    "feature-dino",
-                    "Feature Dino",
-                    "dinosaur",
-                    dinosaur: new { hp = 6, atk = 4, def = 2, size = 2, species = "Species" },
+                Card(FirstID, "feature-dino", "Feature Dino", "dinosaur", dinosaur: new { hp = 6, atk = 4, def = 2, size = 2, species = "Species" },
                     features: new object[]
                     {
                         new { slug = "carnivore", value = (int?)null },
                         new { slug = "bleed", value = (int?)2 }
                     })
-            },
-            features: FeatureDefinitions());
+            }, features: FeatureDefinitions());
         DatabaseCardDefinition definition = Assert.Single(new DatabaseCardReader().LoadFromJson(json));
         CardInstance card = CardFactory.Create(definition, 1, definition.CardID);
 
@@ -267,15 +248,13 @@ public sealed class DatabaseCatalogTests
     public void ReaderRejectsDuplicateSpeciesAndFamilyMappings()
     {
         var reader = new DatabaseCardReader();
-        Assert.Throws<InvalidDataException>(() => reader.LoadFromJson(Snapshot(
-            new[] { Card(FirstID, "dino", "Dino", "dinosaur", dinosaur: new { hp = 1, atk = 1, def = 1, size = 1, species = "Species" }) },
+        Assert.Throws<InvalidDataException>(() => reader.LoadFromJson(Snapshot(new[] { Card(FirstID, "dino", "Dino", "dinosaur", dinosaur: new { hp = 1, atk = 1, def = 1, size = 1, species = "Species" }) },
             species: new[]
             {
                 new { name = "Species", speciesFamily = "Tyrannosaurs" },
                 new { name = "Species", speciesFamily = "Tyrannosaurs" }
             })));
-        Assert.Throws<InvalidDataException>(() => reader.LoadFromJson(Snapshot(
-            new[] { Card(FirstID, "instant", "Instant", "instant") },
+        Assert.Throws<InvalidDataException>(() => reader.LoadFromJson(Snapshot(new[] { Card(FirstID, "instant", "Instant", "instant") },
             families: new[]
             {
                 new { name = "Tyrannosaurs" },

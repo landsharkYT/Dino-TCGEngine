@@ -62,7 +62,7 @@ public sealed class MasiakasaurusDeathTests
             AbilityKeys = new[] { "masiakasaurus-effect" }
         };
         CardInstance masiakasaurus = new CardInstance(data, id);
-        Assert.True(game.Board.AddCardToBoard(controller, masiakasaurus, BiomeType.Plains));
+        Assert.True(game.Board.AddCardToBoard(controller, masiakasaurus, BiomeType.Plains, game.GetTurnCount));
         return masiakasaurus;
     }
 }

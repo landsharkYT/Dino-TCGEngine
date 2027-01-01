@@ -100,7 +100,7 @@ public sealed class EvasiveManeuverTests
     {
         Scenario scenario = ReadyScenario(191000);
         CardInstance target = CreateDinosaur(scenario, 1000, abilityKeys: new[] { "metriacanthosaurus-effect" });
-        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, target, BiomeType.Tundra));
+        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, target, BiomeType.Tundra, scenario.Game.GetTurnCount));
         Assert.True(target.ApplyArmorDamage(1));
         CardInstance reinforce = CreateReinforceInstant(scenario, 1001);
         Assert.True(scenario.Game.OpenResponseWindow(scenario.Active));
@@ -247,7 +247,7 @@ public sealed class EvasiveManeuverTests
     private static CardInstance CreateAndPlaceDinosaur(Scenario scenario, int offset, PlayerState controller, params KeywordType[] keywords)
     {
         CardInstance dinosaur = CreateDinosaur(scenario, offset, keywords);
-        Assert.True(scenario.Game.Board.AddCardToBoard(controller, dinosaur, BiomeType.Tundra));
+        Assert.True(scenario.Game.Board.AddCardToBoard(controller, dinosaur, BiomeType.Tundra, scenario.Game.GetTurnCount));
         return dinosaur;
     }
     private static CardInstance CreateDinosaur(Scenario scenario, int offset, KeywordType[]? keywords = null, string[]? abilityKeys = null)

@@ -429,7 +429,7 @@ public sealed class MappedTarPitSinkholeTests
 
         Assert.True(sinkhole.SendToHand() && first.Hand.Push(sinkhole));
         Assert.True(first.AddBiomass(2));
-        Assert.True(game.Board.AddCardToBoard(second, target, BiomeType.Tundra));
+        Assert.True(game.Board.AddCardToBoard(second, target, BiomeType.Tundra, 1));
 
         Assert.False(game.PlayMappedInstant(first, sinkhole, target));
         Assert.True(first.Hand.Contains(sinkhole));
@@ -494,10 +494,10 @@ public sealed class MappedTarPitSinkholeTests
 
         PlayerState targetController = targetOpponent ? opponent : active;
         CardInstance target = CreateDinosaur(90001, targetCost, targetKeywords: targetKeywords);
-        Assert.True(game.Board.AddCardToBoard(targetController, target, BiomeType.Tundra));
-        if (!targetTapped)
+        Assert.True(game.Board.AddCardToBoard(targetController, target, BiomeType.Tundra, game.GetTurnCount));
+        if (targetTapped)
         {
-            Assert.True(target.UntapCard());
+            Assert.True(target.TapCard());
         }
 
         CardInstance sinkhole = CreateSinkholeCard(90002);

@@ -130,7 +130,7 @@ internal static partial class SmokeTests
         Check(GameTestSetup.AdvanceToCombat(tappedGame), "The game should enter Combat.");
         EndEmptyCombatTurn(tappedGame);
         AdvanceToMain(tappedGame);
-        Check(tappedPlayer.AddBiomass(2) && tappedGame.PlayBiomassCard(tappedPlayer, normal, BiomeType.Tundra) && normal.IsTapped() && normal.GetCurrentZoneName() == CardZones.InPlay, "A replayed card without Haste should enter tapped.");
+        Check(tappedPlayer.AddBiomass(2) && tappedGame.PlayBiomassCard(tappedPlayer, normal, BiomeType.Tundra) && !normal.IsTapped() && normal.GetCurrentZoneName() == CardZones.InPlay && !normal.CanAttackOnTurn(tappedGame.GetTurnCount), "A replayed card without Haste should enter untapped and be unable to attack that turn.");
 
         var hasteGame = NewStartedGame(out var hastePlayer, out _);
         AdvanceToMain(hasteGame);

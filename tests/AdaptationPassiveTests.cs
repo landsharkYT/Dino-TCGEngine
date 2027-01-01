@@ -3,6 +3,69 @@ using Xunit;
 public sealed class AdaptationPassiveTests
 {
     [Fact]
+    public void UpwardStrikeGrantsReachWhileAttached()
+    {
+        GameInstance game = AdaptationAbilityTestFixtures.MainGame(out PlayerState active, out PlayerState defender);
+        CardInstance attacker = AdaptationAbilityTestFixtures.PutDinosaurInPlay(game, active, BiomeType.Plains, traits: new[] { Traits.Flying });
+        CardInstance blocker = AdaptationAbilityTestFixtures.PutDinosaurInPlay(game, defender, BiomeType.Plains);
+        Assert.False(blocker.IsTapped());
+
+        Assert.False(blocker.HasKeyword(Keywords.Reach.Name));
+        Assert.False(game.CombatResolver.CanBlock(blocker, attacker, active, game.GetTurnCount));
+
+        AdaptationAbilityTestFixtures.Attach(game, defender, blocker, "upward-strike-effect");
+        Assert.True(blocker.HasKeyword(Keywords.Reach.Name));
+        Assert.True(game.CombatResolver.CanBlock(blocker, attacker, active, game.GetTurnCount));
+
+        Assert.True(game.Board.DestroyAttachedAdaptations(blocker));
+        Assert.False(blocker.HasKeyword(Keywords.Reach.Name));
+        Assert.False(game.CombatResolver.CanBlock(blocker, attacker, active, game.GetTurnCount));
+    }
+    [Fact]
+    public void WebbedFeetAllowsBlockingAquaticAttackersInWetlandsWhileAttached()
+    {
+        GameInstance game = AdaptationAbilityTestFixtures.MainGame(out PlayerState active, out PlayerState defender);
+        CardInstance attacker = AdaptationAbilityTestFixtures.PutDinosaurInPlay(game, active, BiomeType.Wetlands, traits: new[] { Traits.Aquatic });
+        CardInstance flyingAttacker = AdaptationAbilityTestFixtures.PutDinosaurInPlay(game, active, BiomeType.Wetlands, traits: new[] { Traits.Aquatic, Traits.Flying });
+        CardInstance blocker = AdaptationAbilityTestFixtures.PutDinosaurInPlay(game, defender, BiomeType.Wetlands);
+        Assert.False(blocker.IsTapped());
+
+        Assert.False(game.CombatResolver.CanBlock(blocker, attacker, active, game.GetTurnCount));
+
+        AdaptationAbilityTestFixtures.Attach(game, defender, blocker, "webbed-feet-effect");
+        Assert.True(game.CombatResolver.CanBlock(blocker, attacker, active, game.GetTurnCount));
+        Assert.False(game.CombatResolver.CanBlock(blocker, flyingAttacker, active, game.GetTurnCount));
+        Assert.True(blocker.TapCard());
+        Assert.False(game.CombatResolver.CanBlock(blocker, attacker, active, game.GetTurnCount));
+        Assert.True(blocker.UntapCard());
+
+        Assert.True(game.Board.DestroyAttachedAdaptations(blocker));
+        Assert.False(game.CombatResolver.CanBlock(blocker, attacker, active, game.GetTurnCount));
+    }
+    [Theory]
+    [InlineData(4, true, true)]
+    [InlineData(5, false, true)]
+    [InlineData(6, false, true)]
+    [InlineData(7, false, false)]
+    public void BracedStanceAddsTwoPerCopyToApexBlockingSize(int attackerSize, bool canBlockWithOne, bool canBlockWithTwo)
+    {
+        GameInstance game = AdaptationAbilityTestFixtures.MainGame(out PlayerState active, out PlayerState defender);
+        CardInstance attacker = AdaptationAbilityTestFixtures.PutDinosaurInPlay(game, active, BiomeType.Plains, size: attackerSize, keywords: new[] { Keywords.Apex });
+        CardInstance blocker = AdaptationAbilityTestFixtures.PutDinosaurInPlay(game, defender, BiomeType.Plains, size: 2);
+        Assert.False(blocker.IsTapped());
+
+        Assert.False(game.CombatResolver.CanBlock(blocker, attacker, active, game.GetTurnCount));
+
+        AdaptationAbilityTestFixtures.Attach(game, defender, blocker, "braced-stance-effect");
+        Assert.Equal(canBlockWithOne, game.CombatResolver.CanBlock(blocker, attacker, active, game.GetTurnCount));
+        AdaptationAbilityTestFixtures.Attach(game, defender, blocker, "braced-stance-effect");
+        Assert.Equal(canBlockWithTwo, game.CombatResolver.CanBlock(blocker, attacker, active, game.GetTurnCount));
+        Assert.Equal(2, blocker.GetCurrentSize());
+
+        Assert.True(game.Board.DestroyAttachedAdaptations(blocker));
+        Assert.False(game.CombatResolver.CanBlock(blocker, attacker, active, game.GetTurnCount));
+    }
+    [Fact]
     public void InsularDwarfismReducesSizeButNeverBelowOne()
     {
         GameInstance game = AdaptationAbilityTestFixtures.MainGame(out PlayerState active, out _);
@@ -222,7 +285,7 @@ public sealed class AdaptationPassiveTests
         Assert.Equal(2, host.GetCurrentSize());
         Assert.Equal(5, host.GetMaxHealth());
         Assert.Equal(5, host.GetCurrentHealth());
-        Assert.True(game.Board.AddCardToBoard(active, host, BiomeType.Wetlands));
+        Assert.True(game.Board.AddCardToBoard(active, host, BiomeType.Wetlands, game.GetTurnCount));
         Assert.Equal(2, host.GetCurrentSize());
         Assert.Equal(5, host.GetMaxHealth());
         Assert.Equal(5, host.GetCurrentHealth());

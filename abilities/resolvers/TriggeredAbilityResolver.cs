@@ -24,25 +24,44 @@ public class TriggeredAbilityResolver
         CardInstance card = entryEvent.Source;
         PlayerState player = entryEvent.Controller;
         CardInstance? target = entryEvent.Target;
+        if (card.GetCardType() == CardType.Phenomenon &&
+            HasAbilityKey(card, BuiltInPhenomenonEffectRegistry.PlagueOfGigatitanAbilityKey))
+        {
+            PlagueOfGigatitanPhenomenonEffect effect = new PlagueOfGigatitanPhenomenonEffect();
+            if (!effect.Resolve(_game, player))
+            {
+                return false;
+            }
+        }
         if(card.HasKeyword(Keywords.Symbiosis.Name) && target != null)
         {
             _game.Board.ResolveSymbiosisEntry(player, card, target);
 
         }
-        if(card.HasKeyword(Keywords.SwallowWhole.Name) && target != null)
+        bool deferPurussaurusTriggers = false;
+        if (EntryTargetDeclarationEffect.AppliesTo(card))
         {
-            _game.Board.ResolveSwallowWhole(card, target);
-        }
-        if(card.HasKeyword(Keywords.Intimidate.Name) && target != null)
-        {
-            _game.Board.ResolveIntimidate(card, target, _game.GetTurnCount);
+            EntryTargetDeclarationEffect declaration = new EntryTargetDeclarationEffect(_game, card, player, entryEvent.Biome);
+            if (declaration.HasPendingChoice)
+            {
+                List<PendingEffect> choices = new() { declaration };
+                if (!_game.AddTriggeredEffects(choices, queueBehindPendingChoice: true))
+                {
+                    return false;
+                }
+
+                deferPurussaurusTriggers = true;
+            }
         }
         if (HasAbilityKey(card, DimetrodonAbilityKey) && target != null)
         {
             _game.Board.AssignDimetrodon(card, target);
         }
         ResolveConditionalEntryHaste(card, entryEvent.Biome);
-        QueuePurussaurusEntryTriggers(card, player, entryEvent.Biome);
+        if (!deferPurussaurusTriggers)
+        {
+            QueuePurussaurusEntryTriggers(card, player, entryEvent.Biome);
+        }
         _game.CheckWinCondition();
         return true;
     }
@@ -85,6 +104,71 @@ public class TriggeredAbilityResolver
         }
         List<PendingEffect> orderedEffects = effects.OrderByDescending(effect => effect.Controller == activePlayer).ToList();
         _game.AddTriggeredEffects(orderedEffects, queueBehindPendingChoice: true);
+    }
+    internal void QueueHaidomyrmexMigrationTriggers(CardInstance migratingDinosaur, BiomeType destinationBiome)
+    {
+        if (migratingDinosaur == null || !_game.Board.IsCardInPlay(migratingDinosaur))
+        {
+            return;
+        }
+
+        List<PendingEffect> effects = new();
+        foreach (CardInstance host in _game.Board.GetCardsInBiome(destinationBiome))
+        {
+            if (host == migratingDinosaur || !host.IsInPlay())
+            {
+                continue;
+            }
+
+            foreach (CardInstance adaptation in host.GetAttachedCards())
+            {
+                if (adaptation.GetCardType() != CardType.Adaptation || adaptation.GetCurrentZoneName() != CardZones.Attached ||
+                    !HasAbilityKey(adaptation, "haidomyrmex-effect"))
+                {
+                    continue;
+                }
+
+                PlayerState? adaptationOwner = _game.Board.GetController(adaptation);
+                if (adaptationOwner == null)
+                {
+                    continue;
+                }
+
+                effects.Add(new HaidomyrmexMigrationEffect(adaptation, migratingDinosaur, adaptationOwner));
+            }
+        }
+
+        if (effects.Count > 0)
+        {
+            PlayerState? activePlayer = _game.GetActivePlayer();
+            List<PendingEffect> orderedEffects = effects.OrderByDescending(effect => effect.Controller == activePlayer).ToList();
+            _game.AddTriggeredEffects(orderedEffects, queueBehindPendingChoice: true);
+        }
+    }
+    internal List<PendingEffect> CreateMazothairosActionEffects(CardInstance host)
+    {
+        List<PendingEffect> effects = new();
+        if (host == null || !_game.Board.IsCardInPlay(host))
+        {
+            return effects;
+        }
+
+        foreach (CardInstance adaptation in host.GetAttachedCards())
+        {
+            if (adaptation.GetCardType() != CardType.Adaptation || adaptation.GetCurrentZoneName() != CardZones.Attached ||
+                !HasAbilityKey(adaptation, "mazothairos-effect"))
+            {
+                continue;
+            }
+
+            PlayerState? owner = _game.Board.GetController(adaptation);
+            if (owner != null)
+            {
+                effects.Add(new MazothairosBiomassEffect(adaptation, owner));
+            }
+        }
+
+        return effects;
     }
     internal bool QueueBorealopeltaUpkeepEffects(PlayerState player)
     {

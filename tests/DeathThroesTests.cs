@@ -19,7 +19,7 @@ internal static partial class SmokeTests
         var defenderPlayer = new PlayerState(new Deck());
         var attacker = Instance(27001);
         var blocker = DeathThroesCard(27002);
-        Check(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Tundra) && board.AddCardToBoard(defenderPlayer, blocker, BiomeType.Tundra) && attacker.ModifyCurrentAttack(7), "The attacker should be able to kill the Death Throes blocker.");
+        Check(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Tundra, 1) && board.AddCardToBoard(defenderPlayer, blocker, BiomeType.Tundra, 1) && attacker.ModifyCurrentAttack(7), "The attacker should be able to kill the Death Throes blocker.");
         var combat = new CombatState();
         combat.BeginCombat();
         combat.Attackers.Add(attacker);
@@ -46,7 +46,7 @@ internal static partial class SmokeTests
         var attacker = DeathThroesCard(27003);
         var firstBlocker = Instance(27004);
         var secondBlocker = Instance(27005);
-        Check(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Tundra) && board.AddCardToBoard(defenderPlayer, firstBlocker, BiomeType.Tundra) && board.AddCardToBoard(defenderPlayer, secondBlocker, BiomeType.Tundra) && attacker.UntapCard() && firstBlocker.UntapCard() && secondBlocker.UntapCard() && attacker.ModifyCurrentHealthWithoutDeathResolution(-3, false) && firstBlocker.ModifyCurrentAttack(7), "The Death Throes attacker and two legal blockers should be prepared for combat.");
+        Check(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Tundra, 1) && board.AddCardToBoard(defenderPlayer, firstBlocker, BiomeType.Tundra, 1) && board.AddCardToBoard(defenderPlayer, secondBlocker, BiomeType.Tundra, 1) && !attacker.IsTapped() && !firstBlocker.IsTapped() && !secondBlocker.IsTapped() && attacker.ModifyCurrentHealthWithoutDeathResolution(-3, false) && firstBlocker.ModifyCurrentAttack(7), "The Death Throes attacker and two legal blockers should be prepared for combat.");
         var combat = new CombatState();
         combat.BeginCombat();
         combat.Attackers.Add(attacker);
@@ -66,7 +66,7 @@ internal static partial class SmokeTests
         var bleed = DeathThroesCard(27008);
         var poison = DeathThroesCard(27009);
         var target = Instance(27010);
-        Check(board.AddCardToBoard(player, manual, BiomeType.Tundra) && board.AddCardToBoard(player, spiked, BiomeType.Tundra) && board.AddCardToBoard(player, bleed, BiomeType.Tundra) && board.AddCardToBoard(player, poison, BiomeType.Tundra) && board.AddCardToBoard(opponent, target, BiomeType.Tundra), "The Death Throes exclusion cards should enter play.");
+        Check(board.AddCardToBoard(player, manual, BiomeType.Tundra, 1) && board.AddCardToBoard(player, spiked, BiomeType.Tundra, 1) && board.AddCardToBoard(player, bleed, BiomeType.Tundra, 1) && board.AddCardToBoard(player, poison, BiomeType.Tundra, 1) && board.AddCardToBoard(opponent, target, BiomeType.Tundra, 1), "The Death Throes exclusion cards should enter play.");
         Check(manual.ModifyCurrentHealthWithoutDeathResolution(-5, false) && board.ResolveLethalCard(manual) && spiked.ModifyCurrentHealthWithoutDeathResolution(-5, false) && spiked.AddKeyword(Keywords.Spiked.Name, 1) && bleed.ModifyCurrentHealthWithoutDeathResolution(-4, false) && bleed.AddCounter(Counters.Bleed.Name, 1) && poison.AddCounter(Counters.Poison.Name, 3), "The non-combat Death Throes cases should be made lethal.");
         Check(spiked.SendToTarpits() && bleed.SendToTarpits() && poison.GetCurrentZoneName() == CardZones.Tarpits && target.GetCurrentHealth() == 5, "Manual, Spiked, Bleed, and Poison deaths should not trigger Death Throes without combat damage.");
     }
@@ -77,7 +77,7 @@ internal static partial class SmokeTests
         var opponent = new PlayerState(new Deck());
         var attacker = DeathThroesCard(27011);
         var blocker = DeathThroesCard(27012);
-        Check(board.AddCardToBoard(player, attacker, BiomeType.Tundra) && board.AddCardToBoard(opponent, blocker, BiomeType.Tundra) && attacker.ModifyCurrentHealthWithoutDeathResolution(-3, false) && blocker.ModifyCurrentHealthWithoutDeathResolution(-2, false) && attacker.ModifyCurrentAttack(2), "Both Death Throes combatants should be prepared for mutual lethal combat.");
+        Check(board.AddCardToBoard(player, attacker, BiomeType.Tundra, 1) && board.AddCardToBoard(opponent, blocker, BiomeType.Tundra, 1) && attacker.ModifyCurrentHealthWithoutDeathResolution(-3, false) && blocker.ModifyCurrentHealthWithoutDeathResolution(-2, false) && attacker.ModifyCurrentAttack(2), "Both Death Throes combatants should be prepared for mutual lethal combat.");
         var combat = new CombatState();
         combat.BeginCombat();
         combat.Attackers.Add(attacker);
@@ -101,7 +101,7 @@ internal static partial class SmokeTests
         var player = new PlayerState(new Deck());
         var dead = DeathThroesCard(27013);
         var friendlySource = Instance(27014);
-        Check(board.AddCardToBoard(player, dead, BiomeType.Tundra) && board.AddCardToBoard(player, friendlySource, BiomeType.Tundra) && dead.ModifyCurrentHealthWithoutDeathResolution(-5, false) && board.ResolveLethalCard(dead, friendlySource), "A Death Throes dinosaur should still leave play when given a friendly source.");
+        Check(board.AddCardToBoard(player, dead, BiomeType.Tundra, 1) && board.AddCardToBoard(player, friendlySource, BiomeType.Tundra, 1) && dead.ModifyCurrentHealthWithoutDeathResolution(-5, false) && board.ResolveLethalCard(dead, friendlySource), "A Death Throes dinosaur should still leave play when given a friendly source.");
         Check(dead.GetCurrentZoneName() == CardZones.Tarpits && friendlySource.GetCurrentHealth() == 5, "Death Throes should not damage a friendly source.");
     }
     private static void DeathThroesDoesNotResolveTwiceSmoke()
@@ -111,7 +111,7 @@ internal static partial class SmokeTests
         var opponent = new PlayerState(new Deck());
         var dead = DeathThroesCard(27015);
         var source = Instance(27016);
-        Check(board.AddCardToBoard(player, dead, BiomeType.Tundra) && board.AddCardToBoard(opponent, source, BiomeType.Tundra) && dead.ModifyCurrentHealthWithoutDeathResolution(-5, false) && board.ResolveLethalCard(dead, source) && !board.ResolveLethalCard(dead, source), "A Death Throes death should not resolve again after the card leaves play.");
+        Check(board.AddCardToBoard(player, dead, BiomeType.Tundra, 1) && board.AddCardToBoard(opponent, source, BiomeType.Tundra, 1) && dead.ModifyCurrentHealthWithoutDeathResolution(-5, false) && board.ResolveLethalCard(dead, source) && !board.ResolveLethalCard(dead, source), "A Death Throes death should not resolve again after the card leaves play.");
         Check(source.GetCurrentHealth() == 2, "The opposing source should receive exactly one printed-ATK Death Throes packet.");
     }
     private static void DeathThroesUnavailableSourceSmoke()
@@ -121,7 +121,7 @@ internal static partial class SmokeTests
         var opponent = new PlayerState(new Deck());
         var dead = DeathThroesCard(27017);
         var source = Instance(27018);
-        Check(board.AddCardToBoard(player, dead, BiomeType.Tundra) && board.AddCardToBoard(opponent, source, BiomeType.Tundra) && board.SendCardToTarpits(source) && dead.ModifyCurrentHealthWithoutDeathResolution(-5, false) && board.ResolveLethalCard(dead, source), "A Death Throes death should resolve even when its combat source has already left play.");
+        Check(board.AddCardToBoard(player, dead, BiomeType.Tundra, 1) && board.AddCardToBoard(opponent, source, BiomeType.Tundra, 1) && board.SendCardToTarpits(source) && dead.ModifyCurrentHealthWithoutDeathResolution(-5, false) && board.ResolveLethalCard(dead, source), "A Death Throes death should resolve even when its combat source has already left play.");
         Check(dead.GetCurrentZoneName() == CardZones.Tarpits && source.GetCurrentHealth() == 5, "An unavailable combat source should not receive Death Throes damage.");
     }
     private static void DeathThroesDoubleStrikeSmoke()
@@ -138,7 +138,7 @@ internal static partial class SmokeTests
         var source = Instance(27019);
         var zeroData = new DinoCardData("Zeroosaurus", TestCardIDs.FromInt(1), 2, 5, 0, 2, 2, 7, "species-12", (int)TribeType.Tyrannosaurs, new List<string>(), new List<KeywordType> { Keywords.DeathThroes });
         var dead = new CardInstance(zeroData, 27020);
-        Check(board.AddCardToBoard(player, dead, BiomeType.Tundra) && board.AddCardToBoard(player, source, BiomeType.Tundra) && dead.ModifyCurrentHealthWithoutDeathResolution(-5, false) && board.ResolveLethalCard(dead, source), "A zero-ATK Death Throes dinosaur should still resolve its death event.");
+        Check(board.AddCardToBoard(player, dead, BiomeType.Tundra, 1) && board.AddCardToBoard(player, source, BiomeType.Tundra, 1) && dead.ModifyCurrentHealthWithoutDeathResolution(-5, false) && board.ResolveLethalCard(dead, source), "A zero-ATK Death Throes dinosaur should still resolve its death event.");
         Check(dead.GetCurrentZoneName() == CardZones.Tarpits && source.GetCurrentHealth() == 5, "Zero printed ATK should deal zero Death Throes damage.");
     }
     private static void DeathThroesThickHideSmoke()
@@ -187,7 +187,7 @@ internal static partial class SmokeTests
         var ambushDefenderPlayer = new PlayerState(new Deck());
         var ambushAttacker = AquaticAmbushCard(27021);
         var ambushBlocker = DeathThroesCard(27022);
-        Check(ambushBoard.AddCardToBoard(ambushAttackerPlayer, ambushAttacker, BiomeType.Wetlands) && ambushAttacker.Migrate(BiomeType.Plains) && ambushBoard.AddCardToBoard(ambushDefenderPlayer, ambushBlocker, BiomeType.Plains) && ambushAttacker.ModifyCurrentAttack(2), "Aquatic Ambush should provide Puncture for the Death Throes combat.");
+        Check(ambushBoard.AddCardToBoard(ambushAttackerPlayer, ambushAttacker, BiomeType.Wetlands, 1) && ambushAttacker.Migrate(BiomeType.Plains) && ambushBoard.AddCardToBoard(ambushDefenderPlayer, ambushBlocker, BiomeType.Plains, 1) && ambushAttacker.ModifyCurrentAttack(2), "Aquatic Ambush should provide Puncture for the Death Throes combat.");
         var ambushCombat = CreateAquaticAmbushCombatState(ambushAttacker, ambushBlocker);
         var ambushResolver = new CombatResolver(ambushBoard);
         var ambushHit = ambushResolver.ResolveFirstCombatHit(ambushDefenderPlayer, ambushCombat);
@@ -210,7 +210,7 @@ internal static partial class SmokeTests
         var attacker = DeathThroesCard(27023);
         var firstBlocker = Instance(27024);
         var chosenBlocker = Instance(27025);
-        Check(attacker.AddKeyword(Keywords.Fearsome.Name, 1) && board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Tundra) && board.AddCardToBoard(defenderPlayer, firstBlocker, BiomeType.Tundra) && board.AddCardToBoard(defenderPlayer, chosenBlocker, BiomeType.Tundra) && attacker.ModifyCurrentAttack(11) && attacker.ModifyCurrentHealthWithoutDeathResolution(-3, false), "The Fearsome Death Throes attacker and both blockers should enter a legal combat state.");
+        Check(attacker.AddKeyword(Keywords.Fearsome.Name, 1) && board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Tundra, 1) && board.AddCardToBoard(defenderPlayer, firstBlocker, BiomeType.Tundra, 1) && board.AddCardToBoard(defenderPlayer, chosenBlocker, BiomeType.Tundra, 1) && attacker.ModifyCurrentAttack(11) && attacker.ModifyCurrentHealthWithoutDeathResolution(-3, false), "The Fearsome Death Throes attacker and both blockers should enter a legal combat state.");
 
         var combat = new CombatState();
         combat.BeginCombat();

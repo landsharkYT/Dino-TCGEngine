@@ -366,8 +366,8 @@ public sealed class ConsumeTheWeakTests
 
         CardInstance target = CreateDinosaur(960100);
         CardInstance sacrifice = CreateDinosaur(960101);
-        Assert.True(game.Board.AddCardToBoard(targetController, target, BiomeType.Tundra));
-        Assert.True(game.Board.AddCardToBoard(sacrificeController, sacrifice, BiomeType.Tundra));
+        Assert.True(game.Board.AddCardToBoard(targetController, target, BiomeType.Tundra, game.GetTurnCount));
+        Assert.True(game.Board.AddCardToBoard(sacrificeController, sacrifice, BiomeType.Tundra, game.GetTurnCount));
 
         EffectCardData instantData = new EffectCardData("Consume the Weak", TestCardIDs.FromInt(960102), 2, -1, CardType.Instant)
         {

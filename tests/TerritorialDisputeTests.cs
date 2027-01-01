@@ -96,7 +96,7 @@ public sealed class TerritorialDisputeTests
         Scenario scenario = ReadyScenario(107000);
         CardInstance first = CreateAndPlaceDinosaur(scenario, 1000);
         CardInstance camo = CreateDinosaur(scenario, 1001, keywords: new[] { Keywords.Camo });
-        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Opponent, camo, BiomeType.Tundra));
+        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Opponent, camo, BiomeType.Tundra, scenario.Game.GetTurnCount));
         CardInstance instant = CreateInstant(scenario, 1002);
 
         Assert.True(camo.IsCamoActive());
@@ -345,7 +345,7 @@ public sealed class TerritorialDisputeTests
     private static CardInstance CreateAndPlaceDinosaur(Scenario scenario, int offset, PlayerState? controller = null, BiomeType biome = BiomeType.Tundra, int health = 5, int attack = 3, int defense = 2, KeywordType[]? keywords = null)
     {
         CardInstance dinosaur = CreateDinosaur(scenario, offset, health, attack, defense, keywords);
-        Assert.True(scenario.Game.Board.AddCardToBoard(controller ?? scenario.Caster, dinosaur, biome));
+        Assert.True(scenario.Game.Board.AddCardToBoard(controller ?? scenario.Caster, dinosaur, biome, scenario.Game.GetTurnCount));
         return dinosaur;
     }
     private static CardInstance CreateDinosaur(Scenario scenario, int offset, int health = 5, int attack = 3, int defense = 2, KeywordType[]? keywords = null)

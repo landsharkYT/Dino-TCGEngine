@@ -45,6 +45,46 @@ public sealed class AgentActionDispatcherTests
         Assert.True(game.ControlsCard(fixture.Active, dinosaur));
         Assert.Equal(BiomeType.Plains, dinosaur.GetCurrentBiome());
     }
+    [Theory]
+    [InlineData(AgentActionKind.PlayDinosaurFromHand)]
+    [InlineData(AgentActionKind.PlayDinosaurFromBiomass)]
+    [InlineData(AgentActionKind.PlayUnearthedDinosaur)]
+    public void DinosaurPlayActionsRequireSwallowWholeTargetToBeChosenAfterEntry(AgentActionKind actionKind)
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame();
+        GameInstance game = fixture.Game;
+        CardInstance dinosaur = GameEngineCliHarness.Dinosaur(keywords: new[] { Keywords.SwallowWhole, Keywords.DoubleBiomass, Keywords.Unearthed });
+        CardInstance target = GameEngineCliHarness.InPlay(fixture, fixture.Opponent, BiomeType.Plains);
+        switch (actionKind)
+        {
+            case AgentActionKind.PlayDinosaurFromHand:
+                GameEngineCliHarness.InHand(fixture.Active, dinosaur);
+                break;
+            case AgentActionKind.PlayDinosaurFromBiomass:
+                Assert.True(fixture.Active.Deck.Push(dinosaur));
+                Assert.True(fixture.Active.AddCardToBiomassFromDeck(dinosaur));
+                Assert.True(dinosaur.SetFaceUp());
+                break;
+            case AgentActionKind.PlayUnearthedDinosaur:
+                Assert.True(dinosaur.SendToTarpits());
+                Assert.True(fixture.Active.Tarpits.Push(dinosaur));
+                break;
+        }
+        Assert.True(fixture.Active.AddBiomass(2));
+        AgentAction play = new AgentAction { Type = actionKind, CardInstanceId = dinosaur.GetInstanceID(), Biome = BiomeType.Plains };
+        Assert.False(game.SubmitAgentAction(fixture.Active, play with { TargetInstanceId = target.GetInstanceID() }));
+        Assert.False(dinosaur.IsInPlay());
+        Assert.Equal(2, fixture.Active.GetCurrentBiomass());
+
+        Assert.True(game.SubmitAgentAction(fixture.Active, play));
+        Assert.True(dinosaur.IsInPlay());
+        PendingCardChoice choice = Assert.IsType<PendingCardChoice>(game.GetPendingCardChoice(fixture.Active));
+        Assert.Same(target, Assert.Single(choice.SelectableCards));
+        Assert.True(game.SubmitAgentAction(fixture.Active, new AgentAction { Type = AgentActionKind.SubmitPendingCardChoice, SelectedCardInstanceId = target.GetInstanceID() }));
+        Assert.True(target.IsInPlay());
+        BeachedTestFixtures.ResolveTopEffect(game);
+        Assert.True(target.IsInTarpits());
+    }
     [Fact]
     public void PhaseAndCombatActionsRequireTheCorrectPlayer()
     {
@@ -134,7 +174,15 @@ public sealed class AgentActionDispatcherTests
         Assert.False(game.SubmitAgentAction(fixture.Opponent, block));
         Assert.True(game.SubmitAgentAction(fixture.Opponent, pass));
         Assert.True(game.SubmitAgentAction(fixture.Opponent, block));
+        Assert.False(blocker.IsTapped());
+        Assert.Empty(game.CombatState.Blockers[attacker]);
+        Assert.Same(blocker, Assert.Single(game.CombatState.ProposedBlocks).Blocker);
+        Assert.True(game.SubmitAgentAction(fixture.Opponent, new AgentAction { Type = AgentActionKind.FinishBlockerDeclaration }));
         Assert.Same(blocker, Assert.Single(game.CombatState.Blockers[attacker]));
+        AgentObservation observation = game.GetAgentObservationFor(fixture.Active, AgentDecisionKind.ResponsePriority);
+        AgentAttackerObservation attackerView = Assert.Single(observation.Combat!.Attackers);
+        Assert.Equal(blocker.GetInstanceID(), Assert.Single(attackerView.AssignedBlockerInstanceIds));
+        Assert.Empty(attackerView.ProposedBlockerInstanceIds);
     }
     [Fact]
     public void DefenderCanPlayProwlerAfterBlockersBeforeDamage()
@@ -158,7 +206,8 @@ public sealed class AgentActionDispatcherTests
         Assert.True(game.PassPriority(fixture.Active));
         Assert.True(game.PlayCard(fixture.Opponent, prowler, BiomeType.Plains));
         Assert.True(prowler.IsInPlay());
-        Assert.True(prowler.IsTapped());
+        Assert.False(prowler.IsTapped());
+        Assert.False(prowler.CanAttackOnTurn(game.GetTurnCount));
         Assert.Same(fixture.Active, game.GetPriorityPlayer());
 
         GameTestSetup.CloseEmptyResponseWindow(game);
@@ -435,7 +484,7 @@ public sealed class AgentActionDispatcherTests
     [Fact]
     public void TypedRunnerRequiresAbilityDestinationAndResponsePriority()
     {
-        CliGame fixture = GameEngineCliHarness.CreateGame();
+        CliGame fixture = GameEngineCliHarness.CreateGame(startingTurn: 2);
         GameInstance game = fixture.Game;
         CardInstance runner = GameEngineCliHarness.InPlay(fixture, fixture.Opponent, BiomeType.Tundra, keywords: new[] { Keywords.Prowler, Keywords.Runner });
         AgentAction action = new AgentAction

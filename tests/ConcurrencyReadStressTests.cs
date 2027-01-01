@@ -11,10 +11,7 @@ public sealed class ConcurrencyReadStressTests
         DeckList deckList = CreateDeckList();
         var failures = new ConcurrentBag<string>();
 
-        Parallel.For(
-            0,
-            250,
-            new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
+        Parallel.For(0, 250, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
             index =>
             {
                 try
@@ -65,10 +62,7 @@ public sealed class ConcurrencyReadStressTests
             var IDs = new ConcurrentBag<string>();
             var reader = new DatabaseCardReader();
 
-            Parallel.For(
-                0,
-                100,
-                new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
+            Parallel.For(0, 100, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
                 index =>
                 {
                     try

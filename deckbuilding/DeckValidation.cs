@@ -2,7 +2,7 @@ public static class DeckValidation
 {
     public const int RequiredDeckSize = 60;
     public const int MaximumDinosaurCopies = 4;
-    public const int MaximumEffectCardCopies = 1;
+    public const int MaximumEffectCardCopies = 2;
 
     public static DeckValidationResult Validate(DeckList deckList, CardCatalog catalog)
     {

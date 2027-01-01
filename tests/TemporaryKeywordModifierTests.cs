@@ -88,7 +88,7 @@ public sealed class TemporaryKeywordModifierTests
     [Fact]
     public void TemporaryKeywordEndOfCombatGrantExpiresWhenCombatEnds()
     {
-        KeywordCleanupFixture fixture = CreateKeywordCleanupFixture(104008);
+        KeywordCleanupFixture fixture = CreateKeywordCleanupFixture(104008, startingTurn: 2);
         int turn = fixture.Game.GetTurnCount;
 
         Assert.True(fixture.Card.AddTemporaryKeywordModifier(new KeywordType(Keywords.Frenzied.Name, 1), turn, TemporaryStatModifierDuration.EndOfCombatPhase, null));
@@ -96,7 +96,7 @@ public sealed class TemporaryKeywordModifierTests
         Assert.True(GameTestSetup.AdvanceToCombat(fixture.Game));
         Assert.True(fixture.Card.HasKeyword(Keywords.Frenzied.Name));
 
-        Assert.True(fixture.Game.DeclareAttackers(fixture.Active, new List<CardInstance>()));
+        Assert.True(fixture.Game.DeclareAttackers(fixture.Active, new List<CardInstance> { fixture.Card }));
         GameTestSetup.CloseEmptyResponseWindow(fixture.Game);
         Assert.True(fixture.Game.FinishBlockerDeclaration());
         GameTestSetup.CloseEmptyResponseWindow(fixture.Game);
@@ -115,7 +115,7 @@ public sealed class TemporaryKeywordModifierTests
 
         foreach (CardInstance card in new[] { tarpits, exile, hand })
         {
-            Assert.True(card.DinoEnterPlay(BiomeType.Tundra));
+            Assert.True(card.DinoEnterPlay(BiomeType.Tundra, 1));
             Assert.True(card.AddTemporaryKeywordModifier(new KeywordType(Keywords.Haste.Name, 1), 0, TemporaryStatModifierDuration.EndOfTurn, 5));
         }
 
@@ -132,10 +132,10 @@ public sealed class TemporaryKeywordModifierTests
     {
         CardInstance card = CreateDinosaur(104012);
 
-        Assert.True(card.DinoEnterPlay(BiomeType.Tundra));
+        Assert.True(card.DinoEnterPlay(BiomeType.Tundra, 1));
         Assert.True(card.AddTemporaryKeywordModifier(new KeywordType(Keywords.Haste.Name, 1), 0, TemporaryStatModifierDuration.EndOfTurn, 5));
         Assert.True(card.SendToTarpits());
-        Assert.True(card.DinoEnterPlay(BiomeType.Tundra));
+        Assert.True(card.DinoEnterPlay(BiomeType.Tundra, 1));
 
         Assert.False(card.HasKeyword(Keywords.Haste.Name));
     }
@@ -178,8 +178,8 @@ public sealed class TemporaryKeywordModifierTests
         CardInstance firstCard = CreateDinosaur(104016);
         CardInstance secondCard = CreateDinosaur(104017);
 
-        Assert.True(board.AddCardToBoard(first, firstCard, BiomeType.Tundra));
-        Assert.True(board.AddCardToBoard(second, secondCard, BiomeType.Tundra));
+        Assert.True(board.AddCardToBoard(first, firstCard, BiomeType.Tundra, 1));
+        Assert.True(board.AddCardToBoard(second, secondCard, BiomeType.Tundra, 1));
         Assert.True(firstCard.AddTemporaryKeywordModifier(new KeywordType(Keywords.Haste.Name, 1), 0, TemporaryStatModifierDuration.EndOfTurn, 1));
         Assert.True(secondCard.AddTemporaryKeywordModifier(new KeywordType(Keywords.Frenzied.Name, 1), 0, TemporaryStatModifierDuration.EndOfTurn, 1));
 
@@ -194,7 +194,7 @@ public sealed class TemporaryKeywordModifierTests
         PlayerState player = new PlayerState(new Deck());
         CardInstance card = CreateDinosaur(104018, new[] { Keywords.Haste });
 
-        Assert.True(board.AddCardToBoard(player, card, BiomeType.Tundra));
+        Assert.True(board.AddCardToBoard(player, card, BiomeType.Tundra, 1));
         Assert.True(card.ModifyCurrentAttack(1));
         Assert.True(card.AddTemporaryKeywordModifier(new KeywordType(Keywords.Frenzied.Name, 1), 0, TemporaryStatModifierDuration.EndOfTurn, 1));
         int attackBefore = card.GetCurrentAttack();
@@ -234,7 +234,7 @@ public sealed class TemporaryKeywordModifierTests
         int turn = fixture.Game.GetTurnCount;
 
         Assert.True(fixture.Card.AddTemporaryKeywordModifier(new KeywordType(Keywords.Haste.Name, 1), turn, TemporaryStatModifierDuration.EndOfTurn, turn));
-        AddCardsToHand(fixture.Active, 3, 104100);
+        AddCardsToHand(fixture.Active, 2, 104100);
 
         AdvanceToCleanup(fixture.Game);
         Assert.False(fixture.Game.AdvancePhase());
@@ -261,20 +261,21 @@ public sealed class TemporaryKeywordModifierTests
     {
         return new CardInstance(new EffectCardData("Temporary Keyword Instant", TestCardIDs.FromInt((int)instanceID), 1, -1, CardType.Instant), instanceID);
     }
-    private static KeywordCleanupFixture CreateKeywordCleanupFixture(long cardID)
+    private static KeywordCleanupFixture CreateKeywordCleanupFixture(long cardID, int startingTurn = 1)
     {
         PlayerState first = new PlayerState(CreateDeck(105000));
         PlayerState second = new PlayerState(CreateDeck(106000));
         GameInstance game = new GameInstance(first, second, new CardInstanceIDGenerator());
 
         Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
+        GameTestSetup.AdvanceEmptyTurns(game, startingTurn);
         PlayerState active = game.GetActivePlayer()!;
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());
 
         CardInstance card = CreateDinosaur(cardID);
-        Assert.True(game.Board.AddCardToBoard(active, card, BiomeType.Tundra));
+        Assert.True(game.Board.AddCardToBoard(active, card, BiomeType.Tundra, 1));
         return new KeywordCleanupFixture(game, active, card);
     }
     private static void AdvanceToCleanup(GameInstance game)

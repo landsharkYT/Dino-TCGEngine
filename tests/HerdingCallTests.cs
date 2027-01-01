@@ -312,7 +312,7 @@ public sealed class HerdingCallTests
         AdvanceToMain(game);
         PlayerState targetController = targetOpponent ? opponent : active;
         CardInstance target = CreateDinosaur(99020, targetSpeciesKey, targetSize, targetHerbivore, targetKeywords);
-        Assert.True(game.Board.AddCardToBoard(targetController, target, BiomeType.Tundra));
+        Assert.True(game.Board.AddCardToBoard(targetController, target, BiomeType.Tundra, game.GetTurnCount));
 
         CardInstance instant = CreateHerdingCallCard(99021);
         Assert.True(instant.SendToHand() && active.Hand.Push(instant));
@@ -330,7 +330,7 @@ public sealed class HerdingCallTests
     private static CardInstance AddCompanion(HerdingScenario scenario, long instanceID, PlayerState controller, BiomeType biome, string? speciesKey = "herding-species")
     {
         CardInstance companion = CreateDinosaur(instanceID, speciesKey, 2, herbivore: false);
-        Assert.True(scenario.Game.Board.AddCardToBoard(controller, companion, biome));
+        Assert.True(scenario.Game.Board.AddCardToBoard(controller, companion, biome, scenario.Game.GetTurnCount));
         return companion;
     }
     private static GameInstance CreateStartedGame(out PlayerState active, out PlayerState opponent)
@@ -379,8 +379,7 @@ public sealed class HerdingCallTests
             new EffectCardData("Herding Call", TestCardIDs.FromInt((int)instanceID), 2, -1, CardType.Instant)
             {
                 AbilityKeys = new List<string> { "herding-call-effect" }
-            },
-            instanceID);
+            }, instanceID);
     }
     private static CardInstance CreatePlainInstant(long instanceID)
     {

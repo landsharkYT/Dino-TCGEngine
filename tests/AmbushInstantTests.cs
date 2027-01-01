@@ -161,8 +161,8 @@ public sealed class AmbushInstantTests
         CardInstance support = CreateDinosaur(160007);
         CardInstance instant = CreateInstant(160008);
 
-        Assert.True(game.Board.AddCardToBoard(attackerController, target, BiomeType.Plains));
-        Assert.True(game.Board.AddCardToBoard(caster, support, BiomeType.Plains));
+        Assert.True(game.Board.AddCardToBoard(attackerController, target, BiomeType.Plains, game.GetTurnCount));
+        Assert.True(game.Board.AddCardToBoard(caster, support, BiomeType.Plains, game.GetTurnCount));
         Assert.True(instant.SendToHand() && caster.Hand.Push(instant));
         Assert.True(caster.AddBiomass(3));
         game.CombatState.Attackers.Add(target);
@@ -319,11 +319,11 @@ public sealed class AmbushInstantTests
         PlayerState supportController = supportControlledByCaster ? caster : active;
 
         CardInstance target = CreateDinosaur(160010, targetKeywords);
-        Assert.True(game.Board.AddCardToBoard(targetController, target, targetBiome));
-        Assert.True(target.UntapCard());
+        Assert.True(game.Board.AddCardToBoard(targetController, target, targetBiome, game.GetTurnCount - 1));
+        Assert.False(target.IsTapped());
 
         CardInstance support = CreateDinosaur(160011);
-        Assert.True(game.Board.AddCardToBoard(supportController, support, supportBiome ?? targetBiome));
+        Assert.True(game.Board.AddCardToBoard(supportController, support, supportBiome ?? targetBiome, game.GetTurnCount));
 
         CardInstance instant = CreateInstant(160012);
         Assert.True(instant.SendToHand() && caster.Hand.Push(instant));
@@ -341,6 +341,7 @@ public sealed class AmbushInstantTests
     {
         GameInstance game = new GameInstance(first, second, new CardInstanceIDGenerator());
         Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
+        GameTestSetup.AdvanceEmptyTurns(game, 2);
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());

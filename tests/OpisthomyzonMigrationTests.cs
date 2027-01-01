@@ -99,7 +99,7 @@ public sealed class OpisthomyzonMigrationTests
         CardInstance host = MappedDinosaur("Symbiosis host", 3, new List<KeywordType>());
         CardInstance opisthomyzon = MappedDinosaur("Opisthomyzon", 2, new List<KeywordType> { Keywords.Symbiosis }, "opisthomyzon-effect");
         Assert.True(opisthomyzon.AddTrait(Traits.Aquatic));
-        Assert.True(game.Board.AddCardToBoard(active, host, BiomeType.Plains));
+        Assert.True(game.Board.AddCardToBoard(active, host, BiomeType.Plains, game.GetTurnCount));
         Assert.True(opisthomyzon.SendToHand());
         Assert.True(active.Hand.Push(opisthomyzon));
         Assert.True(game.PlayCard(active, opisthomyzon, BiomeType.Plains, host));

@@ -131,7 +131,7 @@ public sealed class GorgonopsCombatTests
     private static CardInstance AddCombatant(GameInstance game, PlayerState player, string? abilityKey, int health, int attack)
     {
         CardInstance dinosaur = CreateDinosaur(4, health, attack, abilityKey);
-        Assert.True(game.Board.AddCardToBoard(player, dinosaur, BiomeType.Plains));
+        Assert.True(game.Board.AddCardToBoard(player, dinosaur, BiomeType.Plains, game.GetTurnCount));
         return dinosaur;
     }
     private static CardInstance AddTarpitsDinosaur(PlayerState player, int cost)

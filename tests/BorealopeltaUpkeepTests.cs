@@ -7,7 +7,7 @@ public sealed class BorealopeltaUpkeepTests
     {
         GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState opponent);
         CardInstance borealopelta = AddBorealopelta(game, active);
-        Assert.True(borealopelta.UntapCard());
+        Assert.False(borealopelta.IsTapped());
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { borealopelta }));
         GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.False(borealopelta.IsCamoActive());
@@ -34,7 +34,7 @@ public sealed class BorealopeltaUpkeepTests
         CardInstance otherBorealopelta = AddBorealopelta(game, active);
         CardInstance attacker = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Plains, attack: 1, keywords: new[] { Keywords.Haste });
         Assert.True(otherBorealopelta.BreakCamo());
-        Assert.True(borealopelta.UntapCard());
+        Assert.False(borealopelta.IsTapped());
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
         GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareBlocker(defender, attacker, borealopelta));
@@ -110,6 +110,7 @@ public sealed class BorealopeltaUpkeepTests
         Assert.True(game.ResolveCombat());
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());
+        GameTestSetup.DiscardDownToNine(game);
         Assert.True(game.AdvancePhase());
     }
     private static CardInstance AddBorealopelta(GameInstance game, PlayerState player)
@@ -120,7 +121,7 @@ public sealed class BorealopeltaUpkeepTests
             AbilityKeys = new[] { "borealopelta-effect" }
         };
         CardInstance borealopelta = new CardInstance(data, id);
-        Assert.True(game.Board.AddCardToBoard(player, borealopelta, BiomeType.Plains));
+        Assert.True(game.Board.AddCardToBoard(player, borealopelta, BiomeType.Plains, Math.Max(1, game.GetTurnCount - 1)));
         return borealopelta;
     }
 }

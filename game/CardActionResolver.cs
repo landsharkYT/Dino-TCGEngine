@@ -13,12 +13,23 @@ public class CardActionResolver
     }
     public void ResolveCardEntryEffects(PlayerState player, CardInstance card, CardInstance? target)
     {
-        if(player == null || card == null)
+        if (player == null || card == null)
         {
             return;
         }
-        CardEnteredPlayEvent entryEvent = new CardEnteredPlayEvent{Source = card, Controller = player, Biome = card.GetCurrentBiome(), Target = target}; // object initializer shorthand.
-        _game.TriggeredAbilities.ResolveCardEnteredPlay(entryEvent);
+
+        CardEnteredPlayEvent entryEvent = new CardEnteredPlayEvent
+        {
+            Source = card,
+            Controller = player,
+            Biome = card.GetCurrentBiome(),
+            Target = target
+        };
+
+        if (!_game.TriggeredAbilities.ResolveCardEnteredPlay(entryEvent))
+        {
+            throw new InvalidOperationException($"Entry effects failed after card {card.GetInstanceID()} entered play.");
+        }
     }
     public bool PlayCard(PlayerState player, CardInstance card, BiomeType biome, CardInstance? target = null)
     {
@@ -63,7 +74,7 @@ public class CardActionResolver
         }
         else
         {
-            enteredPlay = _game.Board.AddCardToBoard(player, card, biome);
+            enteredPlay = _game.Board.AddCardToBoard(player, card, biome, _game.GetTurnCount);
         }
         if (!enteredPlay)
         {
@@ -122,7 +133,7 @@ public class CardActionResolver
         }
         else
         {
-            enteredPlay = _game.Board.AddCardToBoard(player, card, biome);
+            enteredPlay = _game.Board.AddCardToBoard(player, card, biome, _game.GetTurnCount);
         }
         if (!enteredPlay)
         {
@@ -186,7 +197,7 @@ public class CardActionResolver
             player.Tarpits.Push(removedCard);
             return false;
         }
-        if (!_game.Board.AddCardToBoard(player, removedCard, biome))
+        if (!_game.Board.AddCardToBoard(player, removedCard, biome, _game.GetTurnCount))
         {
             player.AddBiomass(cost);
             player.Tarpits.Push(removedCard);
@@ -202,11 +213,19 @@ public class CardActionResolver
     }
     public bool MigrateCard(PlayerState player, CardInstance card, BiomeType destination)
     {
+        return MigrateCardInternal(player, card, destination, zeroBaseCost: false);
+    }
+    internal bool MigrateForMatriarch(PlayerState player, CardInstance card, BiomeType destination)
+    {
+        return MigrateCardInternal(player, card, destination, zeroBaseCost: true);
+    }
+    private bool MigrateCardInternal(PlayerState player, CardInstance card, BiomeType destination, bool zeroBaseCost)
+    {
         if (_game.GetCurrentGameStatus != GameInstance.GameStatus.active)
         {
             return false;
         }
-        if (_game.IsResponseWindowOpen() || _game.HasPendingEffects())
+        if (!zeroBaseCost && (_game.IsResponseWindowOpen() || _game.HasPendingEffects()))
         {
             return false;
         }
@@ -230,25 +249,24 @@ public class CardActionResolver
         {
             return false;
         }
-        bool freeMigration = AdaptationPassiveEffects.HasFreeMigrationOncePerTurn(card);
-        if (!freeMigration)
-        {
-            freeMigration = _game.HasFreePelagornisMigration(card, destination);
-        }
-        if (!freeMigration && !player.SpendBiomass(1))
+        bool freeBaseCost = zeroBaseCost ||
+                            AdaptationPassiveEffects.HasFreeMigrationOncePerTurn(card) ||
+                            _game.HasFreePelagornisMigration(card, destination);
+        int cost = card.GetNormalMigrationPenalty(_game.GetTurnCount) + (freeBaseCost ? 0 : 1);
+        if (cost > 0 && !player.SpendBiomass(cost))
         {
             return false;
         }
         BiomeType previousBiome = card.GetCurrentBiome();
         if (!_game.Board.MigrateCard(card, destination))
         {
-            if (!freeMigration)
+            if (cost > 0)
             {
-                player.AddBiomass(1);
+                player.AddBiomass(cost);
             }
             return false;
         }
-        _game.ResolveSuccessfulDinosaurMigration(card, previousBiome, destination);
+        _game.ResolveSuccessfulDinosaurMigration(card, previousBiome, destination, wasNormalMigration: true);
         _game.CheckWinCondition();
         return true;
     }
@@ -363,22 +381,30 @@ public class CardActionResolver
         bool hasSwallowWhole = card.HasKeyword(Keywords.SwallowWhole.Name);
         bool hasIntimidate = card.HasKeyword(Keywords.Intimidate.Name);
         bool hasDimetrodon = HasAbilityKey(card, DimetrodonAbilityKey);
-        bool requiresOpponentTarget = hasSwallowWhole || hasIntimidate;
-        if (!hasSymbiosis && !requiresOpponentTarget && !hasDimetrodon)
+        bool hasOptionalEnemyTarget = hasSwallowWhole || hasIntimidate;
+        if (hasOptionalEnemyTarget && target != null)
         {
-            return target == null;
+            return false;
         }
-        if (target == null || card.GetCardType() != CardType.Dino || target.GetCardType() != CardType.Dino || !_game.Board.IsCardInPlay(target))
+        if (target == null)
+        {
+            return !hasSymbiosis && !hasDimetrodon;
+        }
+        if (!hasSymbiosis && !hasOptionalEnemyTarget && !hasDimetrodon)
+        {
+            return false;
+        }
+        if (card.GetCardType() != CardType.Dino || target.GetCardType() != CardType.Dino || !_game.Board.IsCardInPlay(target))
         {
             return false;
         }
         if (hasDimetrodon)
         {
-            return !hasSymbiosis && !requiresOpponentTarget && _game.Board.CanChooseDimetrodonTarget(card, target, entryBiome);
+            return !hasSymbiosis && !hasOptionalEnemyTarget && _game.Board.CanChooseDimetrodonTarget(card, target, entryBiome);
         }
         if (hasSymbiosis)
         {
-            return !requiresOpponentTarget && _game.Board.CanChooseSymbiosisHost(player, card, target, entryBiome);
+            return !hasOptionalEnemyTarget && _game.Board.CanChooseSymbiosisHost(player, card, target, entryBiome);
         }
         PlayerState? targetController = _game.Board.GetController(target);
         if (targetController == null || targetController == player || target.GetCurrentBiome() != entryBiome)
@@ -402,6 +428,10 @@ public class CardActionResolver
     private bool CanPlayCardNow(PlayerState player, CardInstance card, BiomeType destination)
     {
         if (player == null || card == null)
+        {
+            return false;
+        }
+        if (!_game.Board.CanPlayCardUnderCurrentPhenomenon(card))
         {
             return false;
         }
@@ -442,6 +472,10 @@ public class CardActionResolver
             return false;
         }
         if (host.GetCurrentHealth() <= 0 || !_game.Board.CanAttachAdaptation(player, host, adaptation))
+        {
+            return false;
+        }
+        if (!_game.Board.CanPlayCardUnderCurrentPhenomenon(adaptation))
         {
             return false;
         }

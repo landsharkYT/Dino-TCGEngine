@@ -26,6 +26,13 @@ public class PlayerState
     {
         return _currBiomass;
     }
+    public bool HasUsedPhenomenonBiomassBonusThisTurn()
+    {
+        lock (_stateLock)
+        {
+            return _phenomenonBiomassBonusUsedThisTurn;
+        }
+    }
     public PlayerState(Deck startingDeck)
     {
         Deck = startingDeck;
@@ -54,6 +61,43 @@ public class PlayerState
             }
         }
         return true;
+    }
+    public bool TryMillTopCardsToTarpits(int count, out IReadOnlyList<CardInstance> milledCards)
+    {
+        milledCards = Array.Empty<CardInstance>();
+        if (count < 0)
+        {
+            return false;
+        }
+
+        lock (_stateLock)
+        {
+            IReadOnlyList<CardInstance> deckCards = Deck.GetCards();
+            int cardsToMill = Math.Min(count, deckCards.Count);
+
+            for (int index = 0; index < cardsToMill; index++)
+            {
+                CardInstance card = deckCards[deckCards.Count - 1 - index];
+                if (card.GetCurrentZoneName() != CardZones.Deck || card.IsHatchling())
+                {
+                    return false;
+                }
+            }
+
+            List<CardInstance> movedCards = new List<CardInstance>();
+            for (int index = 0; index < cardsToMill; index++)
+            {
+                CardInstance card = Deck.Pop();
+                if (!card.SendToTarpits() || !Tarpits.Push(card))
+                {
+                    return false;
+                }
+                movedCards.Add(card);
+            }
+
+            milledCards = movedCards.AsReadOnly();
+            return true;
+        }
     }
     public bool AddCardToBiomassFromDeck(CardInstance card)
     {

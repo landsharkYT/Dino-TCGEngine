@@ -11,7 +11,7 @@ public sealed class DinosaurCombatDeclarationTests
         CardInstance blocker = AddDinosaur(game, defender, BiomeType.Tundra, Array.Empty<string>());
         CardInstance lethalTarget = AddDinosaur(game, defender, BiomeType.Tundra, Array.Empty<string>(), health: 1);
         CardInstance otherBiome = AddDinosaur(game, defender, BiomeType.Plains, Array.Empty<string>());
-        Assert.True(blocker.UntapCard());
+        Assert.False(blocker.IsTapped());
 
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
         Assert.Same(active, game.GetPriorityPlayer());
@@ -37,8 +37,8 @@ public sealed class DinosaurCombatDeclarationTests
         Assert.True(attacker.AddTrait(Traits.Flying));
         CardInstance firstBlocker = AddDinosaur(game, defender, BiomeType.Tundra, new[] { "amargasaurus-effect" }, new[] { Keywords.Reach });
         CardInstance secondBlocker = AddDinosaur(game, defender, BiomeType.Tundra, new[] { "kentrosaurus-effect", "sauropelta-effect" }, new[] { Keywords.Reach, Keywords.Spiked });
-        Assert.True(firstBlocker.UntapCard());
-        Assert.True(secondBlocker.UntapCard());
+        Assert.False(firstBlocker.IsTapped());
+        Assert.False(secondBlocker.IsTapped());
 
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
         GameTestSetup.CloseEmptyResponseWindow(game);
@@ -79,7 +79,7 @@ public sealed class DinosaurCombatDeclarationTests
         CardInstance attacker = AddDinosaur(game, active, BiomeType.Wetlands, new[] { abilityKey }, new[] { Keywords.Haste, Keywords.Amphibious });
         CardInstance blocker = AddDinosaur(game, defender, BiomeType.Wetlands, Array.Empty<string>(), size: blockerSize);
         Assert.True(blocker.AddTrait(blockerTrait));
-        Assert.True(blocker.UntapCard());
+        Assert.False(blocker.IsTapped());
 
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
         GameTestSetup.CloseEmptyResponseWindow(game);
@@ -103,9 +103,9 @@ public sealed class DinosaurCombatDeclarationTests
         CardInstance thirdBlocker = AddDinosaur(game, defender, BiomeType.Wetlands, Array.Empty<string>(), size: qualifyingSize);
         Assert.True(secondBlocker.AddTrait(qualifyingTrait));
         Assert.True(thirdBlocker.AddTrait(qualifyingTrait));
-        Assert.True(firstBlocker.UntapCard());
-        Assert.True(secondBlocker.UntapCard());
-        Assert.True(thirdBlocker.UntapCard());
+        Assert.False(firstBlocker.IsTapped());
+        Assert.False(secondBlocker.IsTapped());
+        Assert.False(thirdBlocker.IsTapped());
 
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
         GameTestSetup.CloseEmptyResponseWindow(game);
@@ -164,6 +164,59 @@ public sealed class DinosaurCombatDeclarationTests
         Assert.Equal(3, attacker.GetCurrentAttack());
     }
     [Fact]
+    public void StethacanthusEffectResolvesWhenItsTargetLeavesPlay()
+    {
+        GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState defender);
+        CardInstance attacker = AddDinosaur(game, active, BiomeType.Plains, Array.Empty<string>(), new[] { Keywords.Haste }, size: 5);
+        CardInstance blocker = AddDinosaur(game, defender, BiomeType.Plains, new[] { "stethacanthus-effect" }, new[] { Keywords.Haste });
+
+        Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
+        Assert.True(game.ProposeBlock(defender, attacker, blocker));
+        Assert.True(game.CommitProposedBlocks(defender));
+        Assert.True(game.HasPendingEffects());
+        Assert.True(game.Board.SendCardToTarpits(attacker));
+
+        BeachedTestFixtures.ResolveTopEffect(game);
+        Assert.False(game.HasPendingEffects());
+        Assert.Equal(3, attacker.GetCurrentAttack());
+        Assert.Equal(5, attacker.GetCurrentHealth());
+        Assert.Contains(attacker, active.Tarpits.GetCards());
+    }
+    [Theory]
+    [InlineData(4, 1, 1, 3)]
+    [InlineData(5, -1, 2, 1)]
+    public void StethacanthusChecksSizeAtDeclarationAndWeakensThroughTurnEnd(int declaredSize, int sizeChange, int expectedEffectCount, int expectedAttack)
+    {
+        GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState defender);
+        CardInstance attacker = AddDinosaur(game, active, BiomeType.Plains, Array.Empty<string>(), new[] { Keywords.Haste }, health: 8, size: declaredSize);
+        CardInstance blocker = AddDinosaur(game, defender, BiomeType.Plains, new[] { "stethacanthus-effect" }, new[] { Keywords.Haste, Keywords.Spiked });
+
+        Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
+        Assert.True(game.ProposeBlock(defender, attacker, blocker));
+        Assert.True(game.CommitProposedBlocks(defender));
+        Assert.Equal(expectedEffectCount, game.GetPendingEffectViews().Count);
+        Assert.Equal(3, attacker.GetCurrentAttack());
+        Assert.True(attacker.ModifyCurrentSize(sizeChange));
+
+        while (game.HasPendingEffects())
+        {
+            BeachedTestFixtures.ResolveTopEffect(game);
+        }
+
+        Assert.Equal(6, attacker.GetCurrentHealth());
+        Assert.Equal(expectedAttack, attacker.GetCurrentAttack());
+        GameTestSetup.CloseEmptyResponseWindow(game);
+        Assert.True(game.ResolveCombat());
+        Assert.True(game.AdvancePhase());
+        Assert.True(game.AdvancePhase());
+        Assert.Equal(GameInstance.GamePhases.Cleanup, game.GetCurrentPhase);
+        Assert.Equal(expectedAttack, attacker.GetCurrentAttack());
+        Assert.True(game.AdvancePhase());
+        Assert.Equal(3, attacker.GetCurrentAttack());
+    }
+    [Fact]
     public void TenontosaurusPaysOnlyForValidChoicesAndCannotBeUsedAgainAfterUntapping()
     {
         GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState defender);
@@ -217,7 +270,7 @@ public sealed class DinosaurCombatDeclarationTests
         CardInstance trilobite = AddDinosaur(game, defender, BiomeType.Wetlands, new[] { "unrelated-effect", "trilobite-effect" });
         Assert.True(attacker.AddTrait(Traits.Aquatic));
         Assert.True(trilobite.AddTrait(Traits.Aquatic));
-        Assert.True(trilobite.UntapCard());
+        Assert.False(trilobite.IsTapped());
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
         GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.False(game.DeclareBlocker(defender, attacker, trilobite, payForTrilobite: true));
@@ -272,6 +325,164 @@ public sealed class DinosaurCombatDeclarationTests
         Assert.Equal(0, defender.GetCurrentBiomass());
         GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.ResolveCombat());
+    }
+    [Fact]
+    public void ProposedBlockChoicesAreValidatedAcrossTheSetWithoutApplyingThem()
+    {
+        GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState defender);
+        CombatCoordinator coordinator = new CombatCoordinator(game);
+        CardInstance firstAttacker = AddDinosaur(game, active, BiomeType.Plains, Array.Empty<string>(), new[] { Keywords.Haste });
+        CardInstance secondAttacker = AddDinosaur(game, active, BiomeType.Plains, Array.Empty<string>(), new[] { Keywords.Haste });
+        CardInstance firstBlocker = AddDinosaur(game, defender, BiomeType.Plains, new[] { "trilobite-effect" }, new[] { Keywords.Haste, Keywords.Herd, Keywords.Grappler }, size: 5);
+        CardInstance secondBlocker = AddDinosaur(game, defender, BiomeType.Plains, new[] { "trilobite-effect" }, new[] { Keywords.Haste, Keywords.Herd });
+        CardInstance source = AddDinosaur(game, defender, BiomeType.Plains, new[] { "tenontosaurus-effect" }, new[] { Keywords.Haste });
+        ProposedBlock first = new ProposedBlock(firstAttacker, firstBlocker, firstAttacker, new[] { source }, true);
+        ProposedBlock second = new ProposedBlock(secondAttacker, secondBlocker, null, Array.Empty<CardInstance>(), true);
+        ProposedBlock[] proposals = new[] { first, second };
+        Assert.True(defender.AddBiomass(1));
+        Assert.True(game.DeclareAttackers(active, new List<CardInstance> { firstAttacker, secondAttacker }));
+        Assert.False(coordinator.CanCommitProposedBlocks(defender, new[] { first }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
+
+        Assert.True(coordinator.CanCommitProposedBlocks(defender, new[] { first }));
+        Assert.False(coordinator.CanCommitProposedBlocks(defender, proposals));
+        Assert.True(defender.AddBiomass(1));
+        Assert.False(coordinator.CanCommitProposedBlocks(defender, new[] { first, second with { TenontosaurusSources = new[] { source } } }));
+        Assert.False(coordinator.CanCommitProposedBlocks(defender, new[] { first with { GrapplerTarget = source }, second }));
+        Assert.True(coordinator.CanCommitProposedBlocks(defender, proposals));
+
+        Assert.Equal(2, defender.GetCurrentBiomass());
+        Assert.False(source.IsTapped());
+        Assert.False(firstBlocker.IsTapped());
+        Assert.False(secondBlocker.IsTapped());
+        Assert.False(firstAttacker.WasGrappledBy(firstBlocker.GetInstanceID()));
+        Assert.All(game.CombatState.Blockers.Values, blockers => Assert.Empty(blockers));
+        Assert.Empty(game.CombatState.PendingBlockDeclarationEffects);
+    }
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CommitRejectsTenontosaurusUsedAsBothBlockerAndSupport(bool tenontosaurusBlocksFirst)
+    {
+        GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState defender);
+        CardInstance firstAttacker = AddDinosaur(game, active, BiomeType.Plains, Array.Empty<string>(), new[] { Keywords.Haste });
+        CardInstance secondAttacker = AddDinosaur(game, active, BiomeType.Plains, Array.Empty<string>(), new[] { Keywords.Haste });
+        CardInstance tenontosaurus = AddDinosaur(game, defender, BiomeType.Plains, new[] { "tenontosaurus-effect" }, new[] { Keywords.Haste });
+        CardInstance herdBlocker = AddDinosaur(game, defender, BiomeType.Plains, Array.Empty<string>(), new[] { Keywords.Haste, Keywords.Herd });
+        Assert.True(game.DeclareAttackers(active, new List<CardInstance> { firstAttacker, secondAttacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
+
+        if (tenontosaurusBlocksFirst)
+        {
+            Assert.True(game.ProposeBlock(defender, firstAttacker, tenontosaurus));
+        }
+        Assert.True(game.ProposeBlock(defender, secondAttacker, herdBlocker, tenontosaurusSources: new[] { tenontosaurus }));
+        if (!tenontosaurusBlocksFirst)
+        {
+            Assert.True(game.ProposeBlock(defender, firstAttacker, tenontosaurus));
+        }
+
+        Assert.False(game.CommitProposedBlocks(defender));
+        Assert.False(tenontosaurus.IsTapped());
+        Assert.True(tenontosaurus.CanUseTenontosaurusAbilityThisTurn(game.GetTurnCount));
+        Assert.False(herdBlocker.IsTapped());
+        Assert.All(game.CombatState.Blockers.Values, blockers => Assert.Empty(blockers));
+        Assert.Empty(game.CombatState.PendingBlockDeclarationEffects);
+        Assert.False(game.IsResponseWindowOpen());
+        Assert.Equal(2, game.CombatState.ProposedBlocks.Count);
+        Assert.True(game.ClearProposedBlocks(defender));
+
+        Assert.True(game.ProposeBlock(defender, secondAttacker, herdBlocker, tenontosaurusSources: new[] { tenontosaurus }));
+        Assert.True(game.CommitProposedBlocks(defender));
+        Assert.True(tenontosaurus.IsTapped());
+    }
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CommitRejectsCorrosiveSpitAgainstAdaptationWithNoController(bool attackerSpits)
+    {
+        GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState defender);
+        KeywordType[] spitKeywords = new[] { Keywords.Haste, Keywords.CorrosiveSpit };
+        KeywordType[] hasteKeywords = new[] { Keywords.Haste };
+        CardInstance firstAttacker = AddDinosaur(game, active, BiomeType.Plains, Array.Empty<string>(), spitKeywords);
+        CardInstance firstBlocker = AddDinosaur(game, defender, BiomeType.Plains, Array.Empty<string>(), hasteKeywords);
+        CardInstance secondAttacker = AddDinosaur(game, active, BiomeType.Plains, Array.Empty<string>(), attackerSpits ? spitKeywords : hasteKeywords);
+        CardInstance secondBlocker = AddDinosaur(game, defender, BiomeType.Plains, Array.Empty<string>(), attackerSpits ? hasteKeywords : spitKeywords);
+        CardInstance validAdaptation = GameEngineCliHarness.InHand(defender, GameEngineCliHarness.Effect(CardType.Adaptation));
+        Assert.True(game.Board.AttachAdaptation(defender, firstBlocker, validAdaptation));
+        PlayerState owner = attackerSpits ? defender : active;
+        CardInstance host = attackerSpits ? secondBlocker : secondAttacker;
+        CardInstance invalidAdaptation = GameEngineCliHarness.InHand(owner, GameEngineCliHarness.Effect(CardType.Adaptation));
+        Assert.True(game.Board.AttachAdaptation(owner, host, invalidAdaptation));
+        game.Board.RemoveController(invalidAdaptation);
+
+        Assert.True(game.DeclareAttackers(active, new List<CardInstance> { firstAttacker, secondAttacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
+        Assert.True(game.ProposeBlock(defender, firstAttacker, firstBlocker));
+        Assert.True(game.ProposeBlock(defender, secondAttacker, secondBlocker));
+
+        Assert.False(game.CommitProposedBlocks(defender));
+        Assert.All(game.CombatState.Blockers.Values, blockers => Assert.Empty(blockers));
+        Assert.Empty(game.CombatState.PendingBlockDeclarationEffects);
+        Assert.Equal(2, game.CombatState.ProposedBlocks.Count);
+        Assert.False(firstBlocker.IsTapped());
+        Assert.False(secondBlocker.IsTapped());
+        Assert.Contains(validAdaptation, firstBlocker.GetAttachedCards());
+        Assert.Contains(invalidAdaptation, host.GetAttachedCards());
+
+        game.Board.SetController(invalidAdaptation, owner);
+        Assert.True(game.CommitProposedBlocks(defender));
+        Assert.Contains(validAdaptation, defender.Tarpits.GetCards());
+        Assert.Contains(invalidAdaptation, owner.Tarpits.GetCards());
+    }
+    [Fact]
+    public void CorrosiveSpitRejectsDuplicateAttachmentBeforeMutatingBlocksOrAttachments()
+    {
+        GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState defender);
+        CardInstance attacker = AddDinosaur(game, active, BiomeType.Plains, Array.Empty<string>(), new[] { Keywords.Haste, Keywords.CorrosiveSpit });
+        CardInstance blocker = AddDinosaur(game, defender, BiomeType.Plains, Array.Empty<string>(), new[] { Keywords.Haste });
+        CardInstance adaptation = GameEngineCliHarness.InHand(defender, GameEngineCliHarness.Effect(CardType.Adaptation));
+        Assert.True(game.Board.AttachAdaptation(defender, blocker, adaptation));
+        Assert.True(blocker.AttachCard(adaptation));
+
+        Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
+        Assert.True(game.ProposeBlock(defender, attacker, blocker));
+
+        Assert.False(game.CommitProposedBlocks(defender));
+        Assert.Empty(game.CombatState.Blockers[attacker]);
+        Assert.False(blocker.IsTapped());
+        Assert.Single(game.CombatState.ProposedBlocks);
+
+        Assert.False(game.Board.DestroyAttachedAdaptations(blocker));
+        Assert.Equal(new[] { adaptation, adaptation }, blocker.GetAttachedCards());
+        Assert.Equal(CardZones.Attached, adaptation.GetCurrentZoneName());
+        Assert.Same(defender, game.Board.GetController(adaptation));
+        Assert.DoesNotContain(adaptation, defender.Tarpits.GetCards());
+    }
+    [Fact]
+    public void CorrosiveSpitCannotPartiallyCommitLaterGrapplerBlock()
+    {
+        GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState defender);
+
+        CardInstance attacker = AddDinosaur(game, active, BiomeType.Plains, Array.Empty<string>(), new[] { Keywords.Haste, Keywords.Fearsome }, size: 5);
+        CardInstance firstBlocker = AddDinosaur(game, defender, BiomeType.Plains, Array.Empty<string>(), new[] { Keywords.CorrosiveSpit });
+        CardInstance secondBlocker = AddDinosaur(game, defender, BiomeType.Plains, Array.Empty<string>(), new[] { Keywords.Grappler }, size: 5);
+        CardInstance adaptation = AdaptationAbilityTestFixtures.Attach(game, active, attacker, "insular-dwarfism-effect");
+        Assert.False(firstBlocker.IsTapped());
+        Assert.False(secondBlocker.IsTapped());
+
+        Assert.Equal(3, attacker.GetCurrentSize());
+        Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
+
+        Assert.True(game.ProposeBlock(defender, attacker, firstBlocker));
+        Assert.True(game.ProposeBlock(defender, attacker, secondBlocker, grapplerTarget: attacker));
+
+        Assert.True(game.CommitProposedBlocks(defender));
+        Assert.Equal(2, game.CombatState.Blockers[attacker].Count);
+        Assert.Contains(adaptation, active.Tarpits.GetCards());
+        Assert.True(attacker.WasGrappledBy(secondBlocker.GetInstanceID()));
     }
     [Fact]
     public async Task BlockCommandCombinesGrapplerTenontosaurusAndTrilobiteChoices()
@@ -340,25 +551,98 @@ public sealed class DinosaurCombatDeclarationTests
         Assert.Equal(1, fixture.Opponent.GetCurrentBiomass());
 
         Assert.True(game.SubmitAgentAction(fixture.Opponent, block));
+        Assert.Empty(game.CombatState.Blockers[attacker]);
+        Assert.False(blocker.IsTapped());
+        Assert.False(source.IsTapped());
+        Assert.False(attacker.WasGrappledBy(blocker.GetInstanceID()));
+        Assert.True(game.SubmitAgentAction(fixture.Opponent, new AgentAction { Type = AgentActionKind.FinishBlockerDeclaration }));
         Assert.Same(blocker, Assert.Single(game.CombatState.Blockers[attacker]));
         Assert.True(blocker.IsTapped());
         Assert.True(source.IsTapped());
         Assert.True(attacker.WasGrappledBy(blocker.GetInstanceID()));
-        Assert.True(game.FinishBlockerDeclaration());
         BeachedTestFixtures.ResolveTopEffect(game);
         BeachedTestFixtures.ResolveTopEffect(game);
         Assert.Equal(4, blocker.GetCurrentDefense());
         Assert.Equal(0, fixture.Opponent.GetCurrentBiomass());
     }
-    private static CardInstance AddDinosaur(GameInstance game, PlayerState controller, BiomeType biome, string[] abilityKeys, KeywordType[]? keywords = null, int health = 5, int size = 2)
+    [Fact]
+    public void CommitRejectsOneAdaptationAttachedToTwoCorrosiveTargets()
+    {
+        GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState defender);
+
+        CardInstance firstAttacker = AddDinosaur(game, active, BiomeType.Plains, Array.Empty<string>(), new[] { Keywords.Haste, Keywords.CorrosiveSpit });
+        CardInstance secondAttacker = AddDinosaur(game, active, BiomeType.Plains, Array.Empty<string>(), new[] { Keywords.Haste, Keywords.CorrosiveSpit });
+        CardInstance firstBlocker = AddDinosaur(game, defender, BiomeType.Plains, Array.Empty<string>());
+        CardInstance secondBlocker = AddDinosaur(game, defender, BiomeType.Plains, Array.Empty<string>());
+        CardInstance adaptation = GameEngineCliHarness.InHand(defender, GameEngineCliHarness.Effect(CardType.Adaptation));
+
+        Assert.True(game.Board.AttachAdaptation(defender, firstBlocker, adaptation));
+        // Deliberately create malformed attachment state through the low-level API.
+        Assert.True(secondBlocker.AttachCard(adaptation));
+        Assert.False(firstBlocker.IsTapped());
+        Assert.False(secondBlocker.IsTapped());
+        Assert.False(game.Board.CanDestroyAttachedAdaptations(firstBlocker));
+        Assert.False(game.Board.CanDestroyAttachedAdaptations(secondBlocker));
+        Assert.False(game.Board.DestroyAttachedAdaptations(firstBlocker));
+
+        Assert.True(game.DeclareAttackers(active, new List<CardInstance> { firstAttacker, secondAttacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
+
+        Assert.True(game.ProposeBlock(defender, firstAttacker, firstBlocker));
+        Assert.True(game.ProposeBlock(defender, secondAttacker, secondBlocker));
+        Assert.False(game.CommitProposedBlocks(defender));
+
+        Assert.Empty(game.CombatState.Blockers[firstAttacker]);
+        Assert.Empty(game.CombatState.Blockers[secondAttacker]);
+        Assert.False(firstBlocker.IsTapped());
+        Assert.False(secondBlocker.IsTapped());
+        Assert.Equal(2, game.CombatState.ProposedBlocks.Count);
+        Assert.Contains(adaptation, firstBlocker.GetAttachedCards());
+        Assert.Contains(adaptation, secondBlocker.GetAttachedCards());
+        Assert.Equal(CardZones.Attached, adaptation.GetCurrentZoneName());
+        Assert.Same(defender, game.Board.GetController(adaptation));
+        Assert.DoesNotContain(adaptation, defender.Tarpits.GetCards());
+    }
+    [Theory]
+    [InlineData(2, 0, 1)]
+    [InlineData(2, -2, 0)]
+    [InlineData(0, 2, 1)]
+    public void EuoplocephalusBlockAppliesArmorDamageUpToCurrentDefense(int printedDefense, int temporaryDefense, int expectedArmorDamage)
+    {
+        GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState defender);
+        CardInstance attacker = AddDinosaur(game, active, BiomeType.Plains, Array.Empty<string>(), new[] { Keywords.Haste }, defense: printedDefense);
+        CardInstance blocker = AddDinosaur(game, defender, BiomeType.Plains, new[] { "euoplocephalus-effect" });
+        if (temporaryDefense != 0)
+        {
+            Assert.True(attacker.AddTemporaryStatModifier(TemporaryStat.Defense, temporaryDefense, game.GetTurnCount, TemporaryStatModifierDuration.EndOfCombatPhase, null));
+        }
+        int initialDefense = attacker.GetCurrentDefense();
+        Assert.Equal(printedDefense + temporaryDefense, initialDefense);
+
+        Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
+        Assert.True(game.ProposeBlock(defender, attacker, blocker));
+        Assert.True(game.CommitProposedBlocks(defender));
+        Assert.True(game.HasPendingEffects());
+        Assert.Equal(0, attacker.GetCurrentArmorDamage());
+
+        BeachedTestFixtures.ResolveTopEffect(game);
+
+        Assert.Equal(expectedArmorDamage, attacker.GetCurrentArmorDamage());
+        Assert.Equal(initialDefense - expectedArmorDamage, attacker.GetCurrentDefense());
+        Assert.Equal(5, attacker.GetCurrentHealth());
+        GameTestSetup.CloseEmptyResponseWindow(game);
+        Assert.True(game.ResolveCombat());
+    }
+    private static CardInstance AddDinosaur(GameInstance game, PlayerState controller, BiomeType biome, string[] abilityKeys, KeywordType[]? keywords = null, int health = 5, int size = 2, int defense = 2)
     {
         long instanceID = BeachedTestFixtures.NextInstanceId();
-        DinoCardData data = new DinoCardData("Combat declaration test dinosaur", TestCardIDs.FromInt((int)instanceID), 0, health, 3, 2, size, -1, "combat-declaration-test-dinosaur", (int)TribeType.Tyrannosaurs, new List<string>(), keywords?.ToList() ?? new List<KeywordType>())
+        DinoCardData data = new DinoCardData("Combat declaration test dinosaur", TestCardIDs.FromInt((int)instanceID), 0, health, 3, defense, size, -1, "combat-declaration-test-dinosaur", (int)TribeType.Tyrannosaurs, new List<string>(), keywords?.ToList() ?? new List<KeywordType>())
         {
             AbilityKeys = abilityKeys
         };
         CardInstance card = new CardInstance(data, instanceID);
-        Assert.True(game.Board.AddCardToBoard(controller, card, biome));
+        Assert.True(game.Board.AddCardToBoard(controller, card, biome, Math.Max(1, game.GetTurnCount - 1)));
         return card;
     }
 }

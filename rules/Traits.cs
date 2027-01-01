@@ -7,6 +7,7 @@ public static class Traits
     public const String Endotherm = "endotherm";
     public const String Aquatic = "aquatic";
     public const String Flying = "flying";
+    public const string Swarm = "swarm";
     public static readonly HashSet<String> AllTraits = new HashSet<String>() {
         Carnivore,
         Herbivore,
@@ -14,7 +15,8 @@ public static class Traits
         Ectotherm,
         Endotherm,
         Aquatic,
-        Flying
+        Flying,
+        Swarm
     };
     public static bool IsValidTrait(String trait)
     {

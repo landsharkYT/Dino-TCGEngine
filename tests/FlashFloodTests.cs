@@ -187,10 +187,10 @@ public sealed class FlashFloodTests
     private static CardInstance AddDinosaur(Scenario scenario, PlayerState controller, long instanceId, BiomeType biome, bool flying = false, bool leaveTapped = false)
     {
         CardInstance card = CreateDinosaur(instanceId, flying);
-        Assert.True(scenario.Game.Board.AddCardToBoard(controller, card, biome));
-        if (!leaveTapped)
+        Assert.True(scenario.Game.Board.AddCardToBoard(controller, card, biome, scenario.Game.GetTurnCount));
+        if (leaveTapped)
         {
-            Assert.True(card.UntapCard());
+            Assert.True(card.TapCard());
         }
         return card;
     }

@@ -11,10 +11,7 @@ public sealed class ConcurrencyHardeningTests
         var generator = new CardInstanceIDGenerator();
         var ids = new ConcurrentBag<long>();
 
-        Parallel.For(
-            0,
-            StormSize,
-            new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
+        Parallel.For(0, StormSize, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
             _ =>
             {
                 for (int call = 0; call < 1_000; call++)

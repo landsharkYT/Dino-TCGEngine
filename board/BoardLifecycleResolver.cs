@@ -7,8 +7,12 @@ public class BoardLifecycleResolver
         ArgumentNullException.ThrowIfNull(board);
         _board = board;
     }
-    public bool AddCardToBoard(PlayerState player, CardInstance card, BiomeType biome)
+    public bool AddCardToBoard(PlayerState player, CardInstance card, BiomeType biome, int currentTurn)
     {
+        if (currentTurn < 1)
+        {
+            return false;
+        }
         if (player == null || card == null)
         {
             return false;
@@ -29,7 +33,7 @@ public class BoardLifecycleResolver
         {
             return false;
         }
-        if (!card.DinoEnterPlay(biome))
+        if (!card.DinoEnterPlay(biome, currentTurn))
         {
             return false;
         }
@@ -79,9 +83,17 @@ public class BoardLifecycleResolver
         }
         return RefreshCurrentPhenomenonModifiers(card);
     }
-    public bool MigrateCardByEffect(CardInstance card, BiomeType destination)
+    public bool CanMigrateCardByEffect(CardInstance card, BiomeType destination)
     {
-        if (card == null || !_board.IsCardInPlay(card))
+        if (card == null || !_board.IsCardInPlay(card) || !card.IsInPlay())
+        {
+            return false;
+        }
+        if (card.GetCardType() != CardType.Dino || card.GetCurrentHealth() <= 0)
+        {
+            return false;
+        }
+        if (!Biome.IsPlayableBiome(destination) || !Biome.AreAdjacent(card.GetCurrentBiome(), destination) || card.IsMigrationRestrictedByGrapple())
         {
             return false;
         }
@@ -93,11 +105,74 @@ public class BoardLifecycleResolver
         {
             return false;
         }
-        if (!CanAquaticEnterBiome(card, destination))
+        return CanAquaticEnterBiome(card, destination);
+    }
+    public bool MigrateCardByEffect(CardInstance card, BiomeType destination)
+    {
+        if (!CanMigrateCardByEffect(card, destination))
         {
             return false;
         }
         if (!card.MigrateByEffect(destination))
+        {
+            return false;
+        }
+        return RefreshCurrentPhenomenonModifiers(card);
+    }
+    public bool CanMoveWetlandsDinosaurToLandByEffect(CardInstance card, BiomeType destination)
+    {
+        if (card == null || !_board.IsCardInPlay(card))
+        {
+            return false;
+        }
+
+        if (card.GetCardType() != CardType.Dino || card.GetCurrentHealth() <= 0)
+        {
+            return false;
+        }
+
+        if (card.GetCurrentBiome() != BiomeType.Wetlands)
+        {
+            return false;
+        }
+
+        if (destination != BiomeType.Tundra && destination != BiomeType.Plains)
+        {
+            return false;
+        }
+
+        if (card.IsMigrationRestrictedByGrapple())
+        {
+            return false;
+        }
+
+        return _board.CanMigrateIntoBiome(card, destination);
+    }
+    public bool MoveWetlandsDinosaurToLandByEffect(CardInstance card, BiomeType destination)
+    {
+        if (!CanMoveWetlandsDinosaurToLandByEffect(card, destination))
+        {
+            return false;
+        }
+
+        if (!card.MigrateByEffect(destination))
+        {
+            return false;
+        }
+
+        return RefreshCurrentPhenomenonModifiers(card);
+    }
+    public bool MoveBeachedAquaticToWetlands(CardInstance card)
+    {
+        if (card == null || !_board.IsBeached(card))
+        {
+            return false;
+        }
+        if (!_board.CanMigrateIntoBiome(card, BiomeType.Wetlands) || !CanAquaticEnterBiome(card, BiomeType.Wetlands))
+        {
+            return false;
+        }
+        if (!card.MigrateDirectlyToWetlandsByEffect())
         {
             return false;
         }
@@ -190,11 +265,16 @@ public class BoardLifecycleResolver
             {
                 continue;
             }
+            if (AdaptationPassiveEffects.CountAttachedAbilityKey(card, "mazothairos-effect") > 0)
+            {
+                continue;
+            }
             if (!card.CanTriggerFeeder())
             {
                 continue;
             }
-            player.AddBiomass(1);
+            int biomassProduced = 1 + AdaptationPassiveEffects.GetBombusFeederBonus(card);
+            player.AddBiomass(biomassProduced);
             resolvedAnyFeeder = true;
         }
         return resolvedAnyFeeder;
@@ -209,7 +289,8 @@ public class BoardLifecycleResolver
         {
             return false;
         }
-        if (!_board.DestroyAttachedAdaptations(card))
+        card.RememberLastInPlayCharacteristics();
+        if (!_board.DestroyAttachedAdaptations(card, hostDied: card.IsInTarpits()))
         {
             return false;
         }
@@ -236,6 +317,10 @@ public class BoardLifecycleResolver
         IReadOnlyList<CardInstance> dimetrodons = _board.InvalidateDimetrodonLinksForLeavingPlay(card);
         _board.RequestDimetrodonReassignment(dimetrodons);
         _board.RemoveController(card);
+        if (card.IsToken() && !card.IsGone())
+        {
+            return card.SendToVoid();
+        }
         return true;
     }
     public bool SendCardToTarpits(CardInstance card)
@@ -245,9 +330,12 @@ public class BoardLifecycleResolver
         {
             return false;
         }
-        if (card.IsHatchling())
+        card.RememberLastInPlayCharacteristics();
+        if (card.IsToken())
         {
-            if (!_board.DestroyAttachedAdaptations(card))
+            List<PendingEffect> tokenDeathEffects = AdaptationDeathEffects.CaptureArchimylacrisBiomassEffects(_board, card, card.GetCurrentBiome());
+
+            if (!_board.DestroyAttachedAdaptations(card, hostDied: true))
             {
                 return false;
             }
@@ -256,10 +344,17 @@ public class BoardLifecycleResolver
                 return false;
             }
 
-            return RemoveCardFromBoard(card);
+            if (!RemoveCardFromBoard(card))
+            {
+                return false;
+            }
+
+            _board.QueueArchimylacrisEffects(tokenDeathEffects);
+            return true;
         }
+        List<PendingEffect> archimylacrisEffects = AdaptationDeathEffects.CaptureArchimylacrisBiomassEffects(_board, card, card.GetCurrentBiome());
         PlayerState? controller = _board.GetController(card);
-        if (!_board.DestroyAttachedAdaptations(card))
+        if (!_board.DestroyAttachedAdaptations(card, hostDied: true))
         {
             return false;
         }
@@ -271,6 +366,7 @@ public class BoardLifecycleResolver
         {
             return false;
         }
+        _board.QueueArchimylacrisEffects(archimylacrisEffects);
         if (controller != null)
         {
             _ = controller.AddCardToTarpits(card);
@@ -280,7 +376,21 @@ public class BoardLifecycleResolver
     }
     public bool CollectCardsSentToTarpits()
     {
-        foreach (CardInstance card in _board.GetCardsInPlay().ToList())
+        IReadOnlyList<CardInstance> boardCards = _board.GetCardsInPlay();
+        Dictionary<CardInstance, List<PendingEffect>> archimylacrisEffectsByCard = new();
+
+        foreach (CardInstance card in boardCards)
+        {
+            if (!card.IsInTarpits() ||
+                !card.TryGetLastInPlayCharacteristics(card.GetPlayGeneration(), out BiomeType deathBiome, out _, out _))
+            {
+                continue;
+            }
+
+            archimylacrisEffectsByCard[card] = AdaptationDeathEffects.CaptureArchimylacrisBiomassEffects(_board, card, deathBiome);
+        }
+
+        foreach (CardInstance card in boardCards)
         {
             if (!card.IsInTarpits())
             {
@@ -290,6 +400,10 @@ public class BoardLifecycleResolver
             if (!_board.RemoveCardFromBoard(card))
             {
                 continue;
+            }
+            if (archimylacrisEffectsByCard.TryGetValue(card, out List<PendingEffect>? archimylacrisEffects))
+            {
+                _board.QueueArchimylacrisEffects(archimylacrisEffects);
             }
             if (controller == null)
             {

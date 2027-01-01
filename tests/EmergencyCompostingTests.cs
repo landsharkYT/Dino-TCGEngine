@@ -65,7 +65,7 @@ public sealed class EmergencyCompostingTests
         Assert.True(scenario.Active.Biomass.Push(biomassCard));
 
         CardInstance inPlayCard = CreateCard(970008);
-        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, inPlayCard, BiomeType.Tundra));
+        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, inPlayCard, BiomeType.Tundra, scenario.Game.GetTurnCount));
 
         AssertRejected(scenario, deckCard);
         AssertRejected(scenario, exileCard);
@@ -388,8 +388,7 @@ public sealed class EmergencyCompostingTests
                 {
                     "emergency-composting-effect"
                 }
-            },
-            970100);
+            }, 970100);
         PutInHand(active, instant);
         Assert.True(active.AddBiomass(biomass));
 

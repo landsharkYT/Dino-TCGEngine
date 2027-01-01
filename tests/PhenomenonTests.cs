@@ -83,7 +83,7 @@ internal static partial class SmokeTests
         var phenomenon = Phenomenon(41010);
         var dinosaur = Instance(41011);
 
-        Check(board.AddPhenomenonToBoard(player, phenomenon) && board.AddCardToBoard(player, dinosaur, BiomeType.Plains), "A Dinosaur should still enter play while a Phenomenon is active.");
+        Check(board.AddPhenomenonToBoard(player, phenomenon) && board.AddCardToBoard(player, dinosaur, BiomeType.Plains, 1), "A Dinosaur should still enter play while a Phenomenon is active.");
         Check(board.GetCardsInPlay().Contains(dinosaur) && !board.GetCardsInPlay().Contains(phenomenon), "Only the Dinosaur should be included in CardsInPlay.");
     }
     private static void PhenomenonTimingAndZoneBoundariesSmoke()

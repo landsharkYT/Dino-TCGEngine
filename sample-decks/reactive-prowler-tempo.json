@@ -1,0 +1,94 @@
+{
+  "formatVersion": 1,
+  "name": "Reactive Prowler Tempo",
+  "cards": [
+    {
+      "cardGuid": "0a6e91b7-e15b-464c-bcaa-a0901ceeddc3",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "0febec18-8a03-40fa-9df1-884701296141",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "1156ac53-48d4-4425-8e7f-5c6584a265b2",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "11b2d5bf-515f-4e04-9e91-4d3e4390e41b",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "26a00144-dd08-4e25-bf13-31c42228e9da",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "30037a5d-ade3-4d00-b58d-28dd549a43ce",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "4848ad6c-eb08-48e7-bbfe-8e7a7c85ca9e",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "49a049dc-1207-43d4-8611-ca00bf2726e4",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "4b365cfc-2b8b-4577-adca-1ff50275a909",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "71b31ac8-8240-4c91-b567-7cccca34b23c",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "81bbc018-7289-4868-86ae-c389a4384c04",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "8588d4c1-e3a5-4981-bfeb-0ff9079830c5",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "88edf58d-3d48-491c-911f-c63a0efed900",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "905f8f34-b8eb-4313-8b41-42e65bb92728",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "9d142f22-f613-442a-82a3-b9fefca11ebc",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "b5c32be1-265f-4839-8915-fd65163e0121",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "d042d2ca-5d7a-4727-9e4a-27af5e045860",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "d9fb295c-7f6e-4658-8da8-070b98710e9d",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "e9fd7d20-1b2e-447a-9b65-36065aea639c",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "eac39c4e-9b2d-404b-8dbe-1620ccd834c2",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "ee27499c-e710-474f-8053-44ffcfbb7bf9",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "f04d1127-b8dc-4ea8-9559-fabe4828699f",
+      "quantity": 2
+    }
+  ]
+}

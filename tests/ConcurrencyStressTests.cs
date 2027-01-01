@@ -17,9 +17,7 @@ public sealed class ConcurrencyStressTests
         for (int wave = 0; wave < WaveCount; wave++)
         {
             int currentWave = wave;
-            Parallel.For(
-                0,
-                GamesPerWave,
+            Parallel.For(0, GamesPerWave,
                 new ParallelOptions
                 {
                     MaxDegreeOfParallelism = Environment.ProcessorCount
@@ -62,9 +60,7 @@ public sealed class ConcurrencyStressTests
         var failures = new ConcurrentBag<string>();
         var deckSizes = new ConcurrentBag<int>();
 
-        Parallel.For(
-            0,
-            WaveCount * GamesPerWave,
+        Parallel.For(0, WaveCount * GamesPerWave,
             new ParallelOptions
             {
                 MaxDegreeOfParallelism = Environment.ProcessorCount
@@ -114,9 +110,7 @@ public sealed class ConcurrencyStressTests
         DeckList deckList = CreateDeckList();
         var failures = new ConcurrentBag<string>();
 
-        Parallel.For(
-            0,
-            WaveCount * GamesPerWave,
+        Parallel.For(0, WaveCount * GamesPerWave,
             new ParallelOptions
             {
                 MaxDegreeOfParallelism = Environment.ProcessorCount

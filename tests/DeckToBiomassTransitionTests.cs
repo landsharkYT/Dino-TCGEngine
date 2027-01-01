@@ -117,7 +117,7 @@ public sealed class DeckToBiomassTransitionTests
         BoardState board = new BoardState();
         PlayerState player = new PlayerState(new Deck());
         CardInstance parent = CreateDinosaur(130010, traits: new List<string> { Traits.Herbivore });
-        Assert.True(board.AddCardToBoard(player, parent, BiomeType.Tundra));
+        Assert.True(board.AddCardToBoard(player, parent, BiomeType.Tundra, 1));
         CardInstance hatchling = Hatchling.Create(parent, 130011);
         Assert.True(player.Deck.Push(hatchling));
 

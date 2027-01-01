@@ -3,6 +3,42 @@ using Xunit;
 public sealed class PurussaurusEntryTests
 {
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EntryDefersPurussaurusOnlyWhileAnOptionalChoiceIsPending(bool hasLegalTarget)
+    {
+        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out PlayerState opponent);
+        CardInstance purussaurus = AddPurussaurus(game, opponent, BiomeType.Wetlands);
+        CardInstance source = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Wetlands, keywords: new[] { Keywords.Intimidate });
+        if (hasLegalTarget)
+        {
+            Assert.True(source.ModifyCurrentSize(purussaurus.GetCurrentSize()));
+        }
+        Assert.Equal(hasLegalTarget, source.GetCurrentSize() > purussaurus.GetCurrentSize());
+
+        Assert.True(game.TriggeredAbilities.ResolveCardEnteredPlay(new CardEnteredPlayEvent
+        {
+            Source = source,
+            Controller = active,
+            Biome = BiomeType.Wetlands
+        }));
+
+        Assert.Single(game.GetPendingEffectViews());
+        if (hasLegalTarget)
+        {
+            PendingCardChoice choice = Assert.IsType<PendingCardChoice>(game.GetPendingCardChoice(active));
+            Assert.Same(purussaurus, Assert.Single(choice.SelectableCards));
+            Assert.True(game.SubmitPendingCardChoice(active, purussaurus));
+            Assert.Equal(2, game.GetPendingEffectViews().Count);
+            Assert.True(purussaurus.CanBlockOnTurn(game.GetTurnCount));
+        }
+
+        Assert.Null(game.GetPendingCardChoice(active));
+        Assert.Equal(5, source.GetCurrentHealth());
+        BeachedTestFixtures.ResolveTopEffect(game);
+        Assert.Equal(4, source.GetCurrentHealth());
+    }
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void EnemyPlayQueuesDamageEvenIfPurussaurusLeavesBeforeItResolves(bool removeSource)
@@ -29,10 +65,10 @@ public sealed class PurussaurusEntryTests
     [InlineData("effect")]
     public void SuccessfulMigrationIntoAnEnemyPurussaurusBiomeQueuesDamage(string migration)
     {
-        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out PlayerState opponent);
+        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out PlayerState opponent, startingTurn: 2);
         AddPurussaurus(game, opponent, BiomeType.Wetlands);
         CardInstance dinosaur = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Plains, keywords: new[] { Keywords.Runner });
-        Assert.True(dinosaur.UntapCard());
+        Assert.False(dinosaur.IsTapped());
         Assert.True(active.AddBiomass(1));
 
         bool migrated = migration switch
@@ -136,7 +172,7 @@ public sealed class PurussaurusEntryTests
             AbilityKeys = new[] { "purussaurus-effect" }
         };
         CardInstance purussaurus = new CardInstance(data, id);
-        Assert.True(game.Board.AddCardToBoard(player, purussaurus, biome));
+        Assert.True(game.Board.AddCardToBoard(player, purussaurus, biome, game.GetTurnCount));
         return purussaurus;
     }
 }

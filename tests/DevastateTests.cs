@@ -11,14 +11,14 @@ internal static partial class SmokeTests
     private static CombatState DevastateCombat(BoardState board, PlayerState attackerPlayer, CardInstance attacker, CardInstance? target = null)
     {
         var resolver = new CombatResolver(board);
-        Check(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Plains), "The Devastate attacker should enter play.");
-        Check(attacker.UntapCard(), "The direct combat attacker should be untapped before declaration.");
+        Check(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Plains, 1), "The Devastate attacker should enter play.");
+        Check(!attacker.IsTapped(), "The direct combat attacker should be untapped before declaration.");
         var combat = new CombatState();
         combat.BeginCombat();
         var targets = target == null
             ? null
             : new Dictionary<CardInstance, CardInstance> { [attacker] = target };
-        Check(resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }, attackerPlayer, combat, targets), "The attacker declaration should succeed.");
+        Check(resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }, attackerPlayer, combat, 2, targets), "The attacker declaration should succeed.");
         return combat;
     }
     private static void DevastateBasicSmoke()
@@ -35,10 +35,10 @@ internal static partial class SmokeTests
         Check(phenomenon.GetCurrentZoneName() == CardZones.Tarpits && phenomenonOwner.Tarpits.Contains(phenomenon) && board.CurrentPhenomenon != phenomenon && !board.IsCurrentPhenomenon(phenomenon) && board.GetController(phenomenon) == null, "Devastate should destroy the current Phenomenon and clear its board state.");
 
         var ordinary = Instance(60002);
-        Check(board.AddCardToBoard(attackerPlayer, ordinary, BiomeType.Plains) && ordinary.UntapCard(), "A normal Dinosaur should enter play.");
+        Check(board.AddCardToBoard(attackerPlayer, ordinary, BiomeType.Plains, 1) && !ordinary.IsTapped(), "A normal Dinosaur should enter play.");
         var ordinaryCombat = new CombatState();
         ordinaryCombat.BeginCombat();
-        Check(new CombatResolver(board).DeclareAttackers(attackerPlayer, new List<CardInstance> { ordinary }, attackerPlayer, ordinaryCombat), "A Dinosaur without Devastate should attack normally.");
+        Check(new CombatResolver(board).DeclareAttackers(attackerPlayer, new List<CardInstance> { ordinary }, attackerPlayer, ordinaryCombat, 2), "A Dinosaur without Devastate should attack normally.");
     }
     private static void DevastateTargetValidationSmoke()
     {
@@ -52,7 +52,7 @@ internal static partial class SmokeTests
         var instant = InstantCard(60014);
         var adaptation = new CardInstance(new EffectCardData("Adaptation", TestCardIDs.FromInt(60015), 0, 992, CardType.Adaptation), 60015);
 
-        Check(board.AddPhenomenonToBoard(owner, current) && board.AddCardToBoard(player, source, BiomeType.Plains), "The validation fixture should enter the source and current Phenomenon.");
+        Check(board.AddPhenomenonToBoard(owner, current) && board.AddCardToBoard(player, source, BiomeType.Plains, 1), "The validation fixture should enter the source and current Phenomenon.");
         Check(!board.ResolveDevastate(source, null!) && !board.ResolveDevastate(source, dinosaur) && !board.ResolveDevastate(source, instant) && !board.ResolveDevastate(source, adaptation) && !board.ResolveDevastate(source, otherPhenomenon), "Null, non-Phenomenon, non-current, and non-play targets should be rejected.");
         Check(board.CurrentPhenomenon == current && current.GetCurrentZoneName() == CardZones.InPlay, "Rejected Devastate targets should leave the current Phenomenon unchanged.");
 
@@ -60,7 +60,7 @@ internal static partial class SmokeTests
         Check(!board.ResolveDevastate(source, current), "A Phenomenon no longer in play should not be a valid Devastate target.");
 
         var nonDevastate = Instance(60016);
-        Check(board.AddCardToBoard(player, nonDevastate, BiomeType.Plains) && !board.ResolveDevastate(nonDevastate, otherPhenomenon), "A Dinosaur without Devastate should not resolve it through BoardState.");
+        Check(board.AddCardToBoard(player, nonDevastate, BiomeType.Plains, 1) && !board.ResolveDevastate(nonDevastate, otherPhenomenon), "A Dinosaur without Devastate should not resolve it through BoardState.");
         Check(!board.ResolveDevastate(Instance(60017, keywords: new List<KeywordType> { Keywords.Devastate }), otherPhenomenon), "A Devastate source outside play should be rejected.");
     }
     private static void DevastateFailedTargetSmoke()
@@ -86,7 +86,7 @@ internal static partial class SmokeTests
         var second = Instance(60031, keywords: new List<KeywordType> { Keywords.Devastate });
         var ordinary = Instance(60032);
         var phenomenon = DevastatePhenomenon(60033);
-        Check(board.AddPhenomenonToBoard(owner, phenomenon) && board.AddCardToBoard(player, first, BiomeType.Plains) && board.AddCardToBoard(player, second, BiomeType.Plains) && board.AddCardToBoard(player, ordinary, BiomeType.Plains) && first.UntapCard() && second.UntapCard() && ordinary.UntapCard(), "The multiple-attacker fixture should enter play.");
+        Check(board.AddPhenomenonToBoard(owner, phenomenon) && board.AddCardToBoard(player, first, BiomeType.Plains, 1) && board.AddCardToBoard(player, second, BiomeType.Plains, 1) && board.AddCardToBoard(player, ordinary, BiomeType.Plains, 1) && !first.IsTapped() && !second.IsTapped() && !ordinary.IsTapped(), "The multiple-attacker fixture should enter play.");
 
         var resolver = new CombatResolver(board);
         var combat = new CombatState();
@@ -98,7 +98,7 @@ internal static partial class SmokeTests
             [ordinary] = phenomenon,
             [Instance(60034, keywords: new List<KeywordType> { Keywords.Devastate })] = phenomenon
         };
-        Check(resolver.DeclareAttackers(player, new List<CardInstance> { first, second, ordinary }, player, combat, targets), "Multiple attackers should declare even when some Devastate targets fail.");
+        Check(resolver.DeclareAttackers(player, new List<CardInstance> { first, second, ordinary }, player, combat, 2, targets), "Multiple attackers should declare even when some Devastate targets fail.");
         Check(combat.Attackers.Count == 3 && phenomenon.GetCurrentZoneName() == CardZones.Tarpits && board.CurrentPhenomenon != phenomenon, "Only the first valid Devastate resolution should destroy the Phenomenon.");
     }
     private static void DevastateTimingSmoke()
@@ -108,15 +108,15 @@ internal static partial class SmokeTests
         var owner = new PlayerState(new Deck());
         var source = Instance(60040, keywords: new List<KeywordType> { Keywords.Devastate });
         var phenomenon = DevastatePhenomenon(60041);
-        Check(board.AddPhenomenonToBoard(owner, phenomenon) && board.AddCardToBoard(player, source, BiomeType.Plains), "The timing fixture should enter play.");
+        Check(board.AddPhenomenonToBoard(owner, phenomenon) && board.AddCardToBoard(player, source, BiomeType.Plains, 1), "The timing fixture should enter play.");
         Check(board.CurrentPhenomenon == phenomenon, "Entering play should not resolve Devastate.");
-        Check(source.IsTapped() && board.CurrentPhenomenon == phenomenon, "Tapping alone should not resolve Devastate.");
+        Check(source.TapCard() && board.CurrentPhenomenon == phenomenon, "Tapping alone should not resolve Devastate.");
         Check(source.UntapCard(), "The timing source should be untapped for combat.");
 
         var combat = new CombatState();
         combat.BeginCombat();
         var resolver = new CombatResolver(board);
-        Check(resolver.DeclareAttackers(player, new List<CardInstance> { source }, player, combat, new Dictionary<CardInstance, CardInstance> { [source] = phenomenon }) && board.CurrentPhenomenon != phenomenon, "Devastate should resolve during attacker declaration.");
+        Check(resolver.DeclareAttackers(player, new List<CardInstance> { source }, player, combat, 2, new Dictionary<CardInstance, CardInstance> { [source] = phenomenon }) && board.CurrentPhenomenon != phenomenon, "Devastate should resolve during attacker declaration.");
     }
     private static void DevastateCombatContinuationSmoke()
     {

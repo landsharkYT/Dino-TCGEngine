@@ -47,9 +47,9 @@ public sealed class RulesGapTests
         var resolver = new CombatResolver(board);
         var attackerPlayer = new PlayerState(new Deck());
         var defenderPlayer = new PlayerState(new Deck());
-        Assert.True(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Tundra));
-        Assert.True(board.AddCardToBoard(defenderPlayer, blocker, BiomeType.Tundra));
-        Assert.True(blocker.UntapCard());
+        Assert.True(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Tundra, 1));
+        Assert.True(board.AddCardToBoard(defenderPlayer, blocker, BiomeType.Tundra, 1));
+        Assert.False(blocker.IsTapped());
         var combat = new CombatState();
         combat.BeginCombat();
         combat.Attackers.Add(attacker);
@@ -68,11 +68,11 @@ public sealed class RulesGapTests
         var attackers = new PlayerState(new Deck());
         var defenders = new PlayerState(new Deck());
 
-        Assert.True(board.AddCardToBoard(attackers, attacker, BiomeType.Tundra));
-        Assert.True(board.AddCardToBoard(defenders, first, BiomeType.Tundra));
-        Assert.True(board.AddCardToBoard(defenders, second, BiomeType.Tundra));
-        Assert.True(first.UntapCard());
-        Assert.True(second.UntapCard());
+        Assert.True(board.AddCardToBoard(attackers, attacker, BiomeType.Tundra, 1));
+        Assert.True(board.AddCardToBoard(defenders, first, BiomeType.Tundra, 1));
+        Assert.True(board.AddCardToBoard(defenders, second, BiomeType.Tundra, 1));
+        Assert.False(first.IsTapped());
+        Assert.False(second.IsTapped());
 
         var combat = new CombatState();
         combat.BeginCombat();
@@ -272,8 +272,8 @@ public sealed class RulesGapTests
         GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState defender);
         CardInstance attacker = Card(61018, keywords: new[] { Keywords.Haste });
         CardInstance blocker = Card(61019, keywords: new[] { Keywords.Haste });
-        Assert.True(game.Board.AddCardToBoard(active, attacker, BiomeType.Tundra));
-        Assert.True(game.Board.AddCardToBoard(defender, blocker, BiomeType.Tundra));
+        Assert.True(game.Board.AddCardToBoard(active, attacker, BiomeType.Tundra, game.GetTurnCount));
+        Assert.True(game.Board.AddCardToBoard(defender, blocker, BiomeType.Tundra, game.GetTurnCount));
         List<CardInstance> attackers = new List<CardInstance> { attacker };
         List<int> resolutionOrder = new List<int>();
 
@@ -322,7 +322,7 @@ public sealed class RulesGapTests
         var host = Card(61013);
         var first = new CardInstance(new EffectCardData("First adaptation", TestCardIDs.FromInt(61014), 0, 1, CardType.Adaptation), 61014);
         var second = new CardInstance(new EffectCardData("Second adaptation", TestCardIDs.FromInt(61015), 0, 1, CardType.Adaptation), 61015);
-        Assert.True(board.AddCardToBoard(owner, host, BiomeType.Tundra));
+        Assert.True(board.AddCardToBoard(owner, host, BiomeType.Tundra, 1));
         Assert.True(first.SendToHand() && owner.Hand.Push(first));
         Assert.True(second.SendToHand() && owner.Hand.Push(second));
         Assert.True(board.AttachAdaptation(owner, host, first));

@@ -1,0 +1,110 @@
+{
+  "formatVersion": 1,
+  "name": "Beached Control",
+  "cards": [
+    {
+      "cardGuid": "0855d6db-499e-4f3d-89bd-861e967e0129",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "08a20b95-cabf-4c39-bf40-0717593d3536",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "1c1b0522-431b-425b-82c9-4c857b8f99b3",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "2e405419-2971-4d66-a932-17523dbf9664",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "35cae9d7-2c20-4a96-aa45-27419856eede",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "42a7d7a9-f999-4581-a8e5-1a3f4606220f",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "4848ad6c-eb08-48e7-bbfe-8e7a7c85ca9e",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "49a049dc-1207-43d4-8611-ca00bf2726e4",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "50582585-9c75-471c-ba2b-547c50767dbb",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "5214e257-ee5f-4a28-aab0-b98a440d6694",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "5944f5d6-1846-45ad-8582-328740098a19",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "65a1e7e7-2476-446c-9197-f457280c178e",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "67c70896-298c-4224-b66a-2927abc76148",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "8d449e49-c98c-4f34-80ac-f5c8e973d299",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "905f8f34-b8eb-4313-8b41-42e65bb92728",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "aa21ca00-b940-45ce-a70b-2e806ce6894f",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "af90ded3-0064-4a16-9436-2722329d0f87",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "b181849d-b38c-4396-827a-2fccbd4ed811",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "b5c32be1-265f-4839-8915-fd65163e0121",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "c0b6a44c-3e5f-4fcb-87aa-b7aee1984121",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "c40db6ff-7246-42db-8a7d-1cef049bab50",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "d042d2ca-5d7a-4727-9e4a-27af5e045860",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "e08fb8ab-ba02-4264-a415-1f3268bff70b",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "e5af79e3-a45d-428d-9f86-a5331129a102",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "f1640fa9-045c-4eee-bc9c-75884935812d",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "fb1eac52-bf2f-4057-84d7-e68e453f3fb3",
+      "quantity": 2
+    }
+  ]
+}

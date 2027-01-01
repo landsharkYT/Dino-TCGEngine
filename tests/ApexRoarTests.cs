@@ -111,7 +111,7 @@ public sealed class ApexRoarTests
         Scenario nonCarnivore = ReadyScenario(207000);
         PrepareEnemyReinforce(nonCarnivore, nonCarnivore.EnemyTarget, 1000);
         CardInstance plainDinosaur = CreateDinosaur(208000);
-        Assert.True(nonCarnivore.Game.Board.AddCardToBoard(nonCarnivore.Active, plainDinosaur, BiomeType.Tundra));
+        Assert.True(nonCarnivore.Game.Board.AddCardToBoard(nonCarnivore.Active, plainDinosaur, BiomeType.Tundra, nonCarnivore.Game.GetTurnCount));
         AssertApexRejected(nonCarnivore, plainDinosaur);
 
         Scenario dead = ReadyScenario(209000);
@@ -127,7 +127,7 @@ public sealed class ApexRoarTests
         Scenario opposing = ReadyScenario(212000);
         PrepareEnemyReinforce(opposing, opposing.EnemyTarget, 1000);
         CardInstance opponentCarnivore = CreateDinosaur(213000, isCarnivore: true);
-        Assert.True(opposing.Game.Board.AddCardToBoard(opposing.Opponent, opponentCarnivore, BiomeType.Tundra));
+        Assert.True(opposing.Game.Board.AddCardToBoard(opposing.Opponent, opponentCarnivore, BiomeType.Tundra, opposing.Game.GetTurnCount));
         AssertApexRejected(opposing, opponentCarnivore);
     }
     [Fact]
@@ -188,7 +188,7 @@ public sealed class ApexRoarTests
         Assert.True(PlayApexRoar(scenario));
 
         CardInstance laterResponseTarget = CreateDinosaur(300000);
-        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Opponent, laterResponseTarget, BiomeType.Tundra));
+        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Opponent, laterResponseTarget, BiomeType.Tundra, scenario.Game.GetTurnCount));
         Assert.True(laterResponseTarget.ApplyArmorDamage(1));
         CardInstance laterEnemyInstant = CreateMappedInstant(219000, "Later Reinforce", "reinforce-effect", 2);
         PutInHand(scenario.Opponent, laterEnemyInstant);
@@ -289,8 +289,8 @@ public sealed class ApexRoarTests
 
         CardInstance carnivore = CreateDinosaur(seed + 1000, isCarnivore: true);
         CardInstance enemyTarget = CreateDinosaur(seed + 1001);
-        Assert.True(game.Board.AddCardToBoard(active, carnivore, BiomeType.Tundra));
-        Assert.True(game.Board.AddCardToBoard(opponent, enemyTarget, BiomeType.Tundra));
+        Assert.True(game.Board.AddCardToBoard(active, carnivore, BiomeType.Tundra, game.GetTurnCount));
+        Assert.True(game.Board.AddCardToBoard(opponent, enemyTarget, BiomeType.Tundra, game.GetTurnCount));
 
         CardInstance apexRoar = CreateMappedInstant(seed + 1002, "Apex Roar", "apex-roar-effect", 2);
         PutInHand(active, apexRoar);

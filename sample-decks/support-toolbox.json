@@ -1,0 +1,154 @@
+{
+  "formatVersion": 1,
+  "name": "Support Toolbox",
+  "cards": [
+    {
+      "cardGuid": "08a20b95-cabf-4c39-bf40-0717593d3536",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "0992335d-c376-4e78-b8c2-9e5164b72b95",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "0febec18-8a03-40fa-9df1-884701296141",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "1149516d-a6c3-441a-906c-650544f71305",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "2ed2bd80-f5d1-4f13-9517-52b84876fb45",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "306dd153-c74a-4f9c-a37d-8ec4db198782",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "37fa9d8b-5d04-44ac-b5b6-12a060b9b71e",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "4848ad6c-eb08-48e7-bbfe-8e7a7c85ca9e",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "49a049dc-1207-43d4-8611-ca00bf2726e4",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "4b365cfc-2b8b-4577-adca-1ff50275a909",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "4d95fbef-4981-4858-924b-e65883d8618f",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "568bfdc6-9a60-4913-91e1-4231258c0226",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "63bb528c-97b9-4c96-b12c-537ae05d9d88",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "65a1e7e7-2476-446c-9197-f457280c178e",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "67c70896-298c-4224-b66a-2927abc76148",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "6bfe05cd-b510-4c10-8a01-d9ef25ac3edd",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "71b31ac8-8240-4c91-b567-7cccca34b23c",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "75c582eb-c018-4b0d-b0b6-2dfa19ed49f3",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "7dfecb6c-4ff8-4c37-a350-9bc1a3877167",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "8588d4c1-e3a5-4981-bfeb-0ff9079830c5",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "88edf58d-3d48-491c-911f-c63a0efed900",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "905f8f34-b8eb-4313-8b41-42e65bb92728",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "9d142f22-f613-442a-82a3-b9fefca11ebc",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "aa5752e1-d77d-4c0c-a6f2-2d405a8670c6",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "b5bf00a3-7d80-4a35-8dea-e4c94d62f484",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "b7a5988d-296b-4797-9dee-039ed579e8b2",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "d042d2ca-5d7a-4727-9e4a-27af5e045860",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "d3c59020-e2ce-4418-a977-e23f38f60c91",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "d9fb295c-7f6e-4658-8da8-070b98710e9d",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "e08fb8ab-ba02-4264-a415-1f3268bff70b",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "eac39c4e-9b2d-404b-8dbe-1620ccd834c2",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "ec52f0d2-5ca6-4f72-91dc-0c9a90dab5f3",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "f04d1127-b8dc-4ea8-9559-fabe4828699f",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "f1640fa9-045c-4eee-bc9c-75884935812d",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "f3160a85-32e7-4731-8aa5-050224589c6b",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "f3326c0b-fd64-485a-ae88-fd3d772da86b",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "fb1eac52-bf2f-4057-84d7-e68e453f3fb3",
+      "quantity": 4
+    }
+  ]
+}

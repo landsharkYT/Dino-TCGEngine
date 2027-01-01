@@ -94,10 +94,10 @@ public sealed class CorneredBeastTests
         CorneredScenario scenario = ReadyScenario(targetKeywords: new[] { Keywords.Venomous });
         SetHealth(scenario.Target, 2);
         CardInstance blocker = AddDinosaur(scenario.Game, scenario.Opponent, 110020, BiomeType.Tundra);
-        Assert.True(blocker.UntapCard());
+        Assert.False(blocker.IsTapped());
         Assert.True(blocker.ModifyCurrentAttack(-3));
         PlayAndResolve(scenario);
-        Assert.True(scenario.Target.UntapCard());
+        Assert.False(scenario.Target.IsTapped());
 
         EnterCombatAndDeclareBlock(scenario.Game, scenario.Active, scenario.Target, scenario.Opponent, blocker);
         Assert.True(scenario.Game.ResolveCombat());
@@ -115,10 +115,10 @@ public sealed class CorneredBeastTests
         CorneredScenario scenario = ReadyScenario(targetKeywords: new[] { Keywords.Venomous });
         SetHealth(scenario.Target, 2);
         CardInstance blocker = AddDinosaur(scenario.Game, scenario.Opponent, 110021, BiomeType.Tundra);
-        Assert.True(blocker.UntapCard());
+        Assert.False(blocker.IsTapped());
         Assert.True(blocker.ModifyCurrentAttack(-3));
         PlayAndResolve(scenario);
-        Assert.True(scenario.Target.UntapCard());
+        Assert.False(scenario.Target.IsTapped());
 
         EnterCombatAndDeclareBlock(scenario.Game, scenario.Active, scenario.Target, scenario.Opponent, blocker);
         List<(CardInstance source, CardInstance target, int damage)> firstHit =
@@ -209,6 +209,7 @@ public sealed class CorneredBeastTests
     private static CorneredScenario ReadyScenario(bool targetOpponent = false, KeywordType[]? targetKeywords = null)
     {
         GameInstance game = CreateStartedGame(out PlayerState active, out PlayerState opponent);
+        GameTestSetup.AdvanceEmptyTurns(game, 3);
         AdvanceToMain(game);
         PlayerState targetController = targetOpponent ? opponent : active;
         CardInstance target = AddDinosaur(game, targetController, 110030, BiomeType.Tundra, targetKeywords);
@@ -223,7 +224,7 @@ public sealed class CorneredBeastTests
     private static CardInstance AddDinosaur(GameInstance game, PlayerState controller, long instanceID, BiomeType biome, KeywordType[]? keywords = null)
     {
         CardInstance card = CreateDinosaur(instanceID, keywords);
-        Assert.True(game.Board.AddCardToBoard(controller, card, biome));
+        Assert.True(game.Board.AddCardToBoard(controller, card, biome, game.GetTurnCount - 1));
         return card;
     }
     private static void EnterCombatAndDeclareBlock(GameInstance game, PlayerState attackerPlayer, CardInstance attacker, PlayerState defender, CardInstance blocker)
@@ -247,6 +248,7 @@ public sealed class CorneredBeastTests
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());
         Assert.Equal(GameInstance.GamePhases.Cleanup, game.GetCurrentPhase);
+        GameTestSetup.DiscardDownToNine(game);
         Assert.True(game.AdvancePhase());
     }
     private static void SetHealth(CardInstance card, int health)
@@ -279,8 +281,7 @@ public sealed class CorneredBeastTests
             new EffectCardData("Cornered Beast", TestCardIDs.FromInt((int)instanceID), 2, -1, CardType.Instant)
             {
                 AbilityKeys = new List<string> { abilityKey }
-            },
-            instanceID);
+            }, instanceID);
     }
     private static CardInstance CreateDinosaur(long instanceID, KeywordType[]? keywords = null)
     {

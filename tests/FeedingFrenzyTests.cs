@@ -67,9 +67,9 @@ public sealed class FeedingFrenzyTests
         SetHealth(scenario.Target, 3);
         Assert.True(scenario.Target.ModifyCurrentAttack(7));
         CardInstance blocker = AddDinosaur(scenario.Game, scenario.Opponent, 113020, BiomeType.Tundra, attack: 0);
-        Assert.True(blocker.UntapCard());
+        Assert.False(blocker.IsTapped());
         PlayAndResolve(scenario);
-        Assert.True(scenario.Target.UntapCard());
+        Assert.False(scenario.Target.IsTapped());
 
         EnterCombatAndDeclareBlock(scenario.Game, scenario.Active, scenario.Target, scenario.Opponent, blocker);
         Assert.True(scenario.Game.ResolveCombat());
@@ -86,8 +86,8 @@ public sealed class FeedingFrenzyTests
         CardInstance attacker = AddDinosaur(scenario.Game, scenario.Active, 113021, BiomeType.Tundra, attack: 0);
         Assert.True(attacker.ModifyCurrentHealth(-4, false));
         PlayAndResolve(scenario);
-        Assert.True(attacker.UntapCard());
-        Assert.True(scenario.Target.UntapCard());
+        Assert.False(attacker.IsTapped());
+        Assert.False(scenario.Target.IsTapped());
 
         EnterCombatAndDeclareBlock(scenario.Game, scenario.Active, attacker, scenario.Opponent, scenario.Target);
         Assert.True(scenario.Game.ResolveCombat());
@@ -101,9 +101,9 @@ public sealed class FeedingFrenzyTests
         FeedingScenario nonlethal = ReadyScenario(targetTraits: new[] { Traits.Carnivore });
         SetHealth(nonlethal.Target, 3);
         CardInstance blocker = AddDinosaur(nonlethal.Game, nonlethal.Opponent, 113022, BiomeType.Tundra, attack: 0);
-        Assert.True(blocker.UntapCard());
+        Assert.False(blocker.IsTapped());
         PlayAndResolve(nonlethal);
-        Assert.True(nonlethal.Target.UntapCard());
+        Assert.False(nonlethal.Target.IsTapped());
 
         EnterCombatAndDeclareBlock(nonlethal.Game, nonlethal.Active, nonlethal.Target, nonlethal.Opponent, blocker);
         Assert.True(nonlethal.Game.ResolveCombat());
@@ -113,7 +113,7 @@ public sealed class FeedingFrenzyTests
         FeedingScenario unblocked = ReadyScenario(targetTraits: new[] { Traits.Carnivore });
         SetHealth(unblocked.Target, 3);
         PlayAndResolve(unblocked);
-        Assert.True(unblocked.Target.UntapCard());
+        Assert.False(unblocked.Target.IsTapped());
         Assert.True(GameTestSetup.AdvanceToCombat(unblocked.Game));
         Assert.True(unblocked.Game.DeclareAttackers(unblocked.Active, new List<CardInstance> { unblocked.Target }));
         GameTestSetup.CloseEmptyResponseWindow(unblocked.Game);
@@ -189,6 +189,7 @@ public sealed class FeedingFrenzyTests
     private static FeedingScenario ReadyScenario(bool targetOpponent = false, string[]? targetTraits = null, KeywordType[]? targetKeywords = null)
     {
         GameInstance game = CreateStartedGame(out PlayerState active, out PlayerState opponent);
+        GameTestSetup.AdvanceEmptyTurns(game, 3);
         AdvanceToMain(game);
         PlayerState targetController = targetOpponent ? opponent : active;
         CardInstance target = AddDinosaur(game, targetController, 113030, BiomeType.Tundra, targetTraits ?? new[] { Traits.Carnivore }, targetKeywords);
@@ -203,7 +204,7 @@ public sealed class FeedingFrenzyTests
     private static CardInstance AddDinosaur(GameInstance game, PlayerState controller, long instanceID, BiomeType biome, string[]? traits = null, KeywordType[]? keywords = null, int attack = 3)
     {
         CardInstance card = CreateDinosaur(instanceID, traits, keywords, attack);
-        Assert.True(game.Board.AddCardToBoard(controller, card, biome));
+        Assert.True(game.Board.AddCardToBoard(controller, card, biome, game.GetTurnCount - 1));
         return card;
     }
     private static void EnterCombatAndDeclareBlock(GameInstance game, PlayerState attackerPlayer, CardInstance attacker, PlayerState defender, CardInstance blocker)
@@ -227,6 +228,7 @@ public sealed class FeedingFrenzyTests
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());
         Assert.Equal(GameInstance.GamePhases.Cleanup, game.GetCurrentPhase);
+        GameTestSetup.DiscardDownToNine(game);
         Assert.True(game.AdvancePhase());
     }
     private static void SetHealth(CardInstance card, int health)
@@ -259,8 +261,7 @@ public sealed class FeedingFrenzyTests
             new EffectCardData("Feeding Frenzy", TestCardIDs.FromInt((int)instanceID), 2, -1, CardType.Instant)
             {
                 AbilityKeys = new List<string> { "feeding-frenzy-effect" }
-            },
-            instanceID);
+            }, instanceID);
     }
     private static CardInstance CreateInstant(long instanceID, CardType cardType)
     {

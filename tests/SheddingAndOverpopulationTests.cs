@@ -55,7 +55,7 @@ public sealed class SheddingAndOverpopulationTests
         Assert.True(scenario.Target.AttachCard(nonAdaptation));
 
         CardInstance otherHost = CreateDinosaur(181005);
-        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, otherHost, BiomeType.Tundra));
+        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, otherHost, BiomeType.Tundra, scenario.Game.GetTurnCount));
         CardInstance otherHostAdaptation = AttachAdaptation(scenario, scenario.Active, otherHost, 181006);
 
         PlayAndResolve(scenario, scenario.Target);
@@ -149,7 +149,7 @@ public sealed class SheddingAndOverpopulationTests
     {
         Scenario scenario = ReadyScenario("overpopulation-effect");
         CardInstance opposingHost = CreateDinosaur(181013);
-        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Opponent, opposingHost, BiomeType.Wetlands));
+        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Opponent, opposingHost, BiomeType.Wetlands, scenario.Game.GetTurnCount));
 
         CardInstance first = AttachAdaptation(scenario, scenario.Active, scenario.Target, 181014);
         CardInstance second = AttachAdaptation(scenario, scenario.Active, scenario.Target, 181015);
@@ -192,7 +192,7 @@ public sealed class SheddingAndOverpopulationTests
         Assert.True(scenario.Target.AttachCard(nonAdaptation));
 
         CardInstance otherHost = CreateDinosaur(181018);
-        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Opponent, otherHost, BiomeType.Tundra));
+        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Opponent, otherHost, BiomeType.Tundra, scenario.Game.GetTurnCount));
         CardInstance adaptation = AttachAdaptation(scenario, scenario.Opponent, otherHost, 181019);
 
         PlayAndResolve(scenario);
@@ -305,6 +305,32 @@ public sealed class SheddingAndOverpopulationTests
         Assert.True(scenario.Game.HasPendingEffects());
         Assert.True(scenario.Game.IsResponseWindowOpen());
     }
+    [Fact]
+    public void OverpopulationRejectsSharedAdaptationBeforeRemovingEarlierAttachments()
+    {
+        Scenario scenario = ReadyScenario("overpopulation-effect");
+        CardInstance firstSharedHost = CreateDinosaur(181101);
+        CardInstance secondSharedHost = CreateDinosaur(181102);
+        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, firstSharedHost, BiomeType.Tundra, scenario.Game.GetTurnCount));
+        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, secondSharedHost, BiomeType.Tundra, scenario.Game.GetTurnCount));
+        CardInstance validAdaptation = AttachAdaptation(scenario, scenario.Active, scenario.Target, 181024);
+        CardInstance sharedAdaptation = AttachAdaptation(scenario, scenario.Active, firstSharedHost, 181025);
+        Assert.True(secondSharedHost.AttachCard(sharedAdaptation));
+
+        int activeHealth = scenario.Active.GetHealth();
+        int opponentHealth = scenario.Opponent.GetHealth();
+        Assert.True(scenario.Game.PlayMappedInstant(scenario.Active, scenario.Instant));
+        Assert.True(scenario.Game.PassPriority(scenario.Opponent));
+        Assert.False(scenario.Game.PassPriority(scenario.Active));
+
+        Assert.Same(validAdaptation, Assert.Single(scenario.Target.GetAttachedCards()));
+        Assert.Same(sharedAdaptation, Assert.Single(firstSharedHost.GetAttachedCards()));
+        Assert.Same(sharedAdaptation, Assert.Single(secondSharedHost.GetAttachedCards()));
+        Assert.Equal(CardZones.Attached, validAdaptation.GetCurrentZoneName());
+        Assert.Equal(CardZones.Attached, sharedAdaptation.GetCurrentZoneName());
+        Assert.Equal(activeHealth, scenario.Active.GetHealth());
+        Assert.Equal(opponentHealth, scenario.Opponent.GetHealth());
+    }
     private static Scenario ReadyScenario(string abilityKey, int biomass = 10, bool targetControllerIsOpponent = false)
     {
         PlayerState first = new PlayerState(CreateDeck(182000));
@@ -321,7 +347,7 @@ public sealed class SheddingAndOverpopulationTests
             ? opponent
             : active;
         CardInstance target = CreateDinosaur(181100);
-        Assert.True(game.Board.AddCardToBoard(targetController, target, BiomeType.Tundra));
+        Assert.True(game.Board.AddCardToBoard(targetController, target, BiomeType.Tundra, game.GetTurnCount));
 
         CardInstance instant = CreateInstant(181101, abilityKey);
         Assert.True(instant.SendToHand());

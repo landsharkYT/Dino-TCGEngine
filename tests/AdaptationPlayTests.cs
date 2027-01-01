@@ -2,6 +2,87 @@ using Xunit;
 
 public sealed class AdaptationPlayTests
 {
+    [Theory]
+    [InlineData("mazothairos-effect", true, true)]
+    [InlineData("mazothairos-effect", false, false)]
+    [InlineData("titanomyrma-effect", true, true)]
+    [InlineData("titanomyrma-effect", false, false)]
+    [InlineData("archimylacris-effect", true, true)]
+    [InlineData("archimylacris-effect", false, true)]
+    [InlineData("haidomyrmex-effect", true, true)]
+    [InlineData("haidomyrmex-effect", false, true)]
+    [InlineData("pseudopulex-effect", true, true)]
+    [InlineData("pseudopulex-effect", false, true)]
+    [InlineData("bombus-cerdanyensis-effect", true, false)]
+    [InlineData("bombus-cerdanyensis-effect", false, true)]
+    public void AdaptationHostOwnershipFollowsTheAbilityKey(string abilityKey, bool enemyHost, bool expected)
+    {
+        Scenario scenario = ReadyScenario(935000);
+        CardInstance host = enemyHost ? AddEnemyHost(scenario, 935202) : scenario.Host;
+        Assert.True(host.AddTrait(Traits.Herbivore));
+        CardInstance adaptation = AddSwarmToHand(scenario, abilityKey);
+
+        if (!expected)
+        {
+            AssertRejectedWithoutChanges(scenario, scenario.Active, adaptation, host);
+            return;
+        }
+
+        Assert.True(scenario.Game.PlayAdaptation(scenario.Active, adaptation, host));
+        ResolveCurrentEffect(scenario);
+
+        Assert.Same(adaptation, Assert.Single(host.GetAttachedCards()));
+        Assert.Same(scenario.Active, scenario.Game.Board.GetController(adaptation));
+    }
+    [Theory]
+    [InlineData("bombus-cerdanyensis-effect", false)]
+    [InlineData("pseudopulex-effect", true)]
+    public void SwarmAdaptationRejectsAnIncompatibleHost(string abilityKey, bool thickHide)
+    {
+        Scenario scenario = ReadyScenario(936000);
+        if (thickHide)
+        {
+            Assert.True(scenario.Host.AddKeyword(Keywords.ThickHide.Name, 1));
+        }
+        CardInstance adaptation = AddSwarmToHand(scenario, abilityKey);
+
+        AssertRejectedWithoutChanges(scenario, scenario.Active, adaptation, scenario.Host);
+    }
+    [Fact]
+    public void EnemyCamoRequiresFriendlyKeenEyesInTheHostsBiome()
+    {
+        Scenario scenario = ReadyScenario(937000);
+        CardInstance host = AddEnemyHost(scenario, 937202);
+        Assert.True(host.AddKeyword(Keywords.Camo.Name, 1));
+        Assert.True(host.AddKeyword(Keywords.KeenEyes.Name, 1));
+        CardInstance scout = CreateDinosaur(937203);
+        Assert.True(scout.AddKeyword(Keywords.KeenEyes.Name, 1));
+        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, scout, BiomeType.Wetlands, scenario.Game.GetTurnCount));
+        CardInstance adaptation = AddSwarmToHand(scenario, "mazothairos-effect");
+
+        AssertRejectedWithoutChanges(scenario, scenario.Active, adaptation, host);
+
+        Assert.True(scenario.Host.AddKeyword(Keywords.KeenEyes.Name, 1));
+        Assert.True(scenario.Game.PlayAdaptation(scenario.Active, adaptation, host));
+        ResolveCurrentEffect(scenario);
+        Assert.Same(adaptation, Assert.Single(host.GetAttachedCards()));
+    }
+    [Fact]
+    public void EnemyHostGainingCamoBeforeResolutionSendsAdaptationToCastersTarpits()
+    {
+        Scenario scenario = ReadyScenario(938000);
+        CardInstance host = AddEnemyHost(scenario, 938202);
+        CardInstance adaptation = AddSwarmToHand(scenario, "titanomyrma-effect");
+        Assert.True(scenario.Game.PlayAdaptation(scenario.Active, adaptation, host));
+        Assert.True(host.AddKeyword(Keywords.Camo.Name, 1));
+
+        ResolveCurrentEffect(scenario);
+
+        Assert.Empty(host.GetAttachedCards());
+        Assert.Equal(CardZones.Tarpits, adaptation.GetCurrentZoneName());
+        Assert.True(scenario.Active.Tarpits.Contains(adaptation));
+        Assert.Null(scenario.Game.Board.GetController(adaptation));
+    }
     [Fact]
     public void PlayAdaptationPaysOnceAndOpensResponseWindowBeforeAttachment()
     {
@@ -63,7 +144,7 @@ public sealed class AdaptationPlayTests
 
         Scenario opponentHost = ReadyScenario(916000);
         CardInstance enemyHost = CreateDinosaur(916001);
-        Assert.True(opponentHost.Game.Board.AddCardToBoard(opponentHost.Opponent, enemyHost, BiomeType.Tundra));
+        Assert.True(opponentHost.Game.Board.AddCardToBoard(opponentHost.Opponent, enemyHost, BiomeType.Tundra, opponentHost.Game.GetTurnCount));
         AssertRejectedWithoutChanges(opponentHost, opponentHost.Active, opponentHost.Adaptation, enemyHost);
 
         Scenario deadHost = ReadyScenario(917000);
@@ -83,7 +164,7 @@ public sealed class AdaptationPlayTests
         CardInstance opponentAdaptation = CreateAdaptation(919001);
         PutInHand(wrongPlayer.Opponent, opponentAdaptation);
         CardInstance opponentHost = CreateDinosaur(919002);
-        Assert.True(wrongPlayer.Game.Board.AddCardToBoard(wrongPlayer.Opponent, opponentHost, BiomeType.Tundra));
+        Assert.True(wrongPlayer.Game.Board.AddCardToBoard(wrongPlayer.Opponent, opponentHost, BiomeType.Tundra, wrongPlayer.Game.GetTurnCount));
         AssertRejectedWithoutChanges(wrongPlayer, wrongPlayer.Opponent, opponentAdaptation, opponentHost);
 
         Scenario openWindow = ReadyScenario(920000);
@@ -201,7 +282,7 @@ public sealed class AdaptationPlayTests
     {
         Scenario wrongTarget = ReadyScenario(927000);
         CardInstance otherHost = CreateDinosaur(927001);
-        Assert.True(wrongTarget.Game.Board.AddCardToBoard(wrongTarget.Active, otherHost, BiomeType.Tundra));
+        Assert.True(wrongTarget.Game.Board.AddCardToBoard(wrongTarget.Active, otherHost, BiomeType.Tundra, wrongTarget.Game.GetTurnCount));
         Assert.True(wrongTarget.Game.PlayAdaptation(wrongTarget.Active, wrongTarget.Adaptation, wrongTarget.Host));
         CardInstance wrongTargetEvasive = CreateEvasiveInstant(927002);
         PutInHand(wrongTarget.Opponent, wrongTargetEvasive);
@@ -237,10 +318,10 @@ public sealed class AdaptationPlayTests
     {
         Scenario scenario = ReadyScenario(930000);
         AttachPassiveAdaptation(scenario, 930202, "venom-glands-effect");
-        Assert.True(scenario.Host.UntapCard());
+        Assert.False(scenario.Host.IsTapped());
         CardInstance blocker = CreateDinosaur(930203);
-        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Opponent, blocker, BiomeType.Tundra));
-        Assert.True(blocker.UntapCard());
+        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Opponent, blocker, BiomeType.Tundra, scenario.Game.GetTurnCount));
+        Assert.False(blocker.IsTapped());
         Assert.True(scenario.Host.HasKeyword(Keywords.Venomous.Name));
 
         Assert.True(GameTestSetup.AdvanceToCombat(scenario.Game));
@@ -259,12 +340,12 @@ public sealed class AdaptationPlayTests
     {
         Scenario scenario = ReadyScenario(931000);
         AttachPassiveAdaptation(scenario, 931202, "osteoderm-armor-effect");
-        Assert.True(scenario.Host.UntapCard());
+        Assert.False(scenario.Host.IsTapped());
         CardInstance blocker = CreateDinosaur(931203);
         Assert.True(blocker.AddKeyword(Keywords.Venomous.Name, 1));
         Assert.True(blocker.ModifyCurrentAttack(3));
-        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Opponent, blocker, BiomeType.Tundra));
-        Assert.True(blocker.UntapCard());
+        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Opponent, blocker, BiomeType.Tundra, scenario.Game.GetTurnCount));
+        Assert.False(blocker.IsTapped());
 
         Assert.Equal(5, scenario.Host.GetCurrentDefense());
         Assert.True(scenario.Host.HasKeyword(Keywords.ThickHide.Name));
@@ -284,7 +365,7 @@ public sealed class AdaptationPlayTests
     {
         Scenario scenario = ReadyScenario(932000);
         CardInstance ectotherm = CreateDinosaur(932202, Traits.Ectotherm);
-        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, ectotherm, BiomeType.Tundra));
+        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, ectotherm, BiomeType.Tundra, scenario.Game.GetTurnCount - 1));
         Assert.True(ectotherm.HasTrait(Traits.Ectotherm));
         Assert.False(ectotherm.HasTrait(Traits.Endotherm));
         Assert.DoesNotContain(Traits.Endotherm, ectotherm.GetCurrentTraits());
@@ -318,6 +399,7 @@ public sealed class AdaptationPlayTests
         PlayerState second = new PlayerState(CreateDeck(seed + 100));
         GameInstance game = new GameInstance(first, second, new CardInstanceIDGenerator());
         Assert.True(GameTestSetup.StartAndKeepOpeningHands(game, first, second));
+        GameTestSetup.AdvanceEmptyTurns(game, 2);
 
         PlayerState active = game.GetActivePlayer()!;
         PlayerState opponent = active == first ? second : first;
@@ -329,11 +411,29 @@ public sealed class AdaptationPlayTests
         Assert.True(opponent.AddBiomass(10));
 
         CardInstance host = CreateDinosaur(seed + 200);
-        Assert.True(game.Board.AddCardToBoard(active, host, BiomeType.Tundra));
+        Assert.True(game.Board.AddCardToBoard(active, host, BiomeType.Tundra, game.GetTurnCount - 1));
         CardInstance adaptation = CreateAdaptation(seed + 201);
         PutInHand(active, adaptation);
 
         return new Scenario(game, active, opponent, host, adaptation);
+    }
+    private static CardInstance AddEnemyHost(Scenario scenario, long instanceId)
+    {
+        CardInstance host = CreateDinosaur(instanceId);
+        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Opponent, host, BiomeType.Tundra, scenario.Game.GetTurnCount));
+        return host;
+    }
+    private static CardInstance AddSwarmToHand(Scenario scenario, string abilityKey)
+    {
+        long id = BeachedTestFixtures.NextInstanceId();
+        EffectCardData data = new EffectCardData("Swarm test Adaptation", TestCardIDs.FromInt((int)id), 3, -1, CardType.Adaptation)
+        {
+            Traits = new[] { Traits.Swarm },
+            AbilityKeys = new[] { abilityKey }
+        };
+        CardInstance adaptation = new CardInstance(data, id);
+        PutInHand(scenario.Active, adaptation);
+        return adaptation;
     }
     private static CardInstance CreateDinosaur(long instanceId, params string[] traits)
     {

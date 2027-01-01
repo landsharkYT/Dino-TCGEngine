@@ -16,6 +16,9 @@ def choose_action(observation):
             "cardInstanceId": cards[0]["instanceId"],
         }
 
+    if decision == "pendingBiomeChoice":
+        return {"type": "submitPendingBiomeChoice"}
+
     if decision == "responsePriority":
         return {"type": "passPriority"}
 

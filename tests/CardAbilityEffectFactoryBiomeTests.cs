@@ -82,8 +82,7 @@ public sealed class CardAbilityEffectFactoryBiomeTests
     {
         GameScenario scenario = ReadyScenario();
         BiomeType? received = null;
-        scenario.Game.CardAbilityEffects.Register(
-            "test-biome-forwarding-effect",
+        scenario.Game.CardAbilityEffects.Register("test-biome-forwarding-effect",
             (instant, controller, target, selectedCard, selectedBiome) =>
             {
                 received = selectedBiome;

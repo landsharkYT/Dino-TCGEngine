@@ -36,7 +36,9 @@ internal static class AgentObservationBuilder
             CardsInPlay = BuildCardsInPlay(game, phenomenon, playerOne, playerTwo, costCalculator),
             Combat = BuildCombatObservation(game.CombatState),
             PendingEffects = BuildPendingEffects(game.GetPendingEffectViews()),
-            PendingCardChoice = BuildPendingChoice(game, viewer)
+            PublicCardReveals = game.GetPublicCardReveals(),
+            PendingCardChoice = BuildPendingChoice(game, viewer),
+            PendingBiomeChoice = BuildPendingBiomeChoice(game, viewer)
         };
     }
     private static AgentPlayerObservation BuildPlayer(GameInstance game, PlayerState player, AgentPlayerId playerId, bool isViewer, PlayerState playerOne, PlayerState playerTwo, DinosaurPlayCostCalculator costCalculator)
@@ -63,11 +65,14 @@ internal static class AgentObservationBuilder
         {
             tarpitsCards.Add(BuildCard(game, card, player, playerOne, playerTwo, costCalculator));
         }
+        bool phenomenonBiomassBonusUsed = player.HasUsedPhenomenonBiomassBonusThisTurn();
         return new AgentPlayerObservation
         {
             Player = playerId,
             Health = player.GetHealth(),
             CurrentBiomass = player.GetCurrentBiomass(),
+            PhenomenonBiomassBonusUsedThisTurn = phenomenonBiomassBonusUsed,
+            PhenomenonBiomassBonusAvailableThisTurn = !phenomenonBiomassBonusUsed && game.Board.CanUsePhenomenonBiomassBonus(player),
             HandCount = player.Hand.Size(),
             DeckCount = player.Deck.Size(),
             BiomassCount = player.Biomass.Size(),
@@ -115,6 +120,7 @@ internal static class AgentObservationBuilder
         bool? isCamoBroken = null;
         bool? canUseActivatedAbilities = null;
         bool? canAttack = null;
+        bool? canPayTapCost = null;
         bool? canBlock = null;
         if (isDinosaur)
         {
@@ -131,6 +137,7 @@ internal static class AgentObservationBuilder
             isCamoBroken = card.IsCamoBroken();
             canUseActivatedAbilities = card.CanActOnTurn(currentTurn);
             canAttack = card.CanActOnTurn(currentTurn) && card.CanAttackOnTurn(currentTurn);
+            canPayTapCost = card.CanPayTapCostOnTurn(currentTurn);
             canBlock = card.CanBlockOnTurn(currentTurn);
             if (card.HasKeyword(Keywords.Unearthed.Name))
             {
@@ -179,6 +186,7 @@ internal static class AgentObservationBuilder
             IsCamoBroken = isCamoBroken,
             CanUseActivatedAbilitiesThisTurn = canUseActivatedAbilities,
             CanAttackThisTurn = canAttack,
+            CanPayTapCostThisTurn = canPayTapCost,
             CanBlockThisTurn = canBlock,
             ActiveTraits = card.GetCurrentTraits(),
             ActiveKeywords = activeKeywords.AsReadOnly(),
@@ -208,10 +216,14 @@ internal static class AgentObservationBuilder
         {
             statuses.Add(new AgentStatusObservation("cannot-activate", "This dinosaur cannot use activated abilities yet.", card.GetCannotActUntilTurn()));
         }
-        if (!card.CanActOnTurn(currentTurn) || !card.CanAttackOnTurn(currentTurn))
+        if (card.IsSummoningSickOnTurn(currentTurn))
         {
-            int untilTurn = Math.Max(card.GetCannotActUntilTurn(), card.GetCannotAttackUntilTurn());
-            statuses.Add(new AgentStatusObservation("cannot-attack", "This dinosaur cannot attack yet.", untilTurn));
+            statuses.Add(new AgentStatusObservation("summoning-sickness", "This dinosaur can block, but cannot attack or pay tap costs this turn.", currentTurn));
+        }
+        int cannotAttackUntilTurn = Math.Max(card.GetCannotActUntilTurn(), card.GetCannotAttackUntilTurn());
+        if (currentTurn <= cannotAttackUntilTurn)
+        {
+            statuses.Add(new AgentStatusObservation("cannot-attack", "This dinosaur cannot attack yet.", cannotAttackUntilTurn));
         }
         if (!card.CanBlockOnTurn(currentTurn))
         {
@@ -283,6 +295,14 @@ internal static class AgentObservationBuilder
             {
                 hunterTargetId = hunterTarget.GetInstanceID();
             }
+            List<long> proposedBlockerIds = new List<long>();
+            foreach (ProposedBlock proposal in combatState.ProposedBlocks)
+            {
+                if (proposal.Attacker == attacker)
+                {
+                    proposedBlockerIds.Add(proposal.Blocker.GetInstanceID());
+                }
+            }
             attackers.Add(new AgentAttackerObservation
             {
                 AttackerInstanceId = attacker.GetInstanceID(),
@@ -290,6 +310,7 @@ internal static class AgentObservationBuilder
                 PunctureActive = combatState.PunctureAttackers.Contains(attacker),
                 HunterTargetInstanceId = hunterTargetId,
                 AssignedBlockerInstanceIds = blockerIds.AsReadOnly(),
+                ProposedBlockerInstanceIds = proposedBlockerIds.AsReadOnly(),
                 LockedDamageAssignments = damageAssignments.AsReadOnly()
             });
         }
@@ -345,6 +366,21 @@ internal static class AgentObservationBuilder
             Prompt = choice.Prompt,
             AllowsNoSelection = choice.AllowsNoSelection,
             Cards = cards.AsReadOnly()
+        };
+    }
+    private static AgentPendingBiomeChoiceObservation? BuildPendingBiomeChoice(GameInstance game, PlayerState viewer)
+    {
+        PendingBiomeChoice? choice = game.GetPendingBiomeChoice(viewer);
+        if (choice == null)
+        {
+            return null;
+        }
+
+        return new AgentPendingBiomeChoiceObservation
+        {
+            Prompt = choice.Prompt,
+            AllowsNoSelection = choice.AllowsNoSelection,
+            SelectableBiomes = choice.SelectableBiomes.ToList().AsReadOnly()
         };
     }
     private static AgentPlayerId GetPlayerId(PlayerState player, PlayerState playerOne, PlayerState playerTwo)

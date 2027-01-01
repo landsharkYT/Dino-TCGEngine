@@ -51,6 +51,10 @@ public class DeathResolver
     }
     internal void ResolveDeathTriggers(CardInstance deadCard, CardInstance? combatSource)
     {
+        if (deadCard.IsToken())
+        {
+            return;
+        }
         if (combatSource == null)
         {
             return;
@@ -105,6 +109,31 @@ public class DeathResolver
         }
         ResolveMasiakasaurusDeathTrigger(card, controller);
         ResolveDeathTriggers(card, combatSource);
-        return _board.SendCardToTarpits(card);
+
+        List<(CardInstance Adaptation, PlayerState Owner)> shedSkinReturns = new();
+        foreach (CardInstance adaptation in card.GetAttachedCards())
+        {
+            if (adaptation.GetCardType() != CardType.Adaptation || !HasAbilityKey(adaptation, "shed-skin-effect"))
+            {
+                continue;
+            }
+
+            PlayerState? owner = _board.GetController(adaptation);
+            if (owner != null)
+            {
+                shedSkinReturns.Add((adaptation, owner));
+            }
+        }
+
+        if (!_board.SendCardToTarpits(card))
+        {
+            return false;
+        }
+
+        foreach ((CardInstance adaptation, PlayerState owner) in shedSkinReturns)
+        {
+            _board.ScheduleShedSkinReturn(adaptation, owner);
+        }
+        return true;
     }
 }

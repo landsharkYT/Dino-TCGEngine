@@ -12,7 +12,7 @@ internal static partial class SmokeTests
         defenderPlayer = new PlayerState(new Deck());
         attacker = CorrosiveDinosaur(50500, true, attackerTraits, attackerSpit ? new List<KeywordType> { Keywords.CorrosiveSpit } : new List<KeywordType>());
         blocker = CorrosiveDinosaur(50501, false, null, blockerSpit ? new List<KeywordType> { Keywords.CorrosiveSpit } : new List<KeywordType>());
-        Check(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Tundra) && board.AddCardToBoard(defenderPlayer, blocker, BiomeType.Tundra) && attacker.UntapCard() && blocker.UntapCard(), "The Corrosive Spit combat fixture should contain untapped combatants.");
+        Check(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Tundra, 1) && board.AddCardToBoard(defenderPlayer, blocker, BiomeType.Tundra, 1) && !attacker.IsTapped() && !blocker.IsTapped(), "The Corrosive Spit combat fixture should contain untapped combatants.");
     }
     private static CardInstance AttachTestAdaptation(BoardState board, PlayerState owner, CardInstance host, long id)
     {
@@ -23,7 +23,7 @@ internal static partial class SmokeTests
     private static bool DeclareCorrosiveBlock(BoardState board, CombatResolver resolver, PlayerState attackerPlayer, PlayerState defenderPlayer, CardInstance attacker, CardInstance blocker, out CombatState combat, int turn = 1)
     {
         combat = new CombatState();
-        return resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }, attackerPlayer, combat) &&
+        return resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }, attackerPlayer, combat, 2) &&
             resolver.DeclareBlocker(defenderPlayer, defenderPlayer, attackerPlayer, attacker, blocker, combat, turn);
     }
     private static void CorrosiveSpitAttackerSmoke()
@@ -80,14 +80,14 @@ internal static partial class SmokeTests
         CorrosiveCombatFixture(out var board, out var resolver, out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker, attackerSpit: true, blockerSpit: true, attackerTraits: new List<string> { Traits.Flying });
         var adaptation = AttachTestAdaptation(board, defenderPlayer, blocker, 50510);
         var combat = new CombatState();
-        Check(resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }, attackerPlayer, combat) && !resolver.DeclareBlocker(defenderPlayer, defenderPlayer, attackerPlayer, attacker, blocker, combat, 1) && adaptation.GetCurrentZoneName() == CardZones.Attached && !combat.Blockers[attacker].Contains(blocker), "An invalid block should not trigger Corrosive Spit cleanup.");
+        Check(resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }, attackerPlayer, combat, 2) && !resolver.DeclareBlocker(defenderPlayer, defenderPlayer, attackerPlayer, attacker, blocker, combat, 2) && adaptation.GetCurrentZoneName() == CardZones.Attached && !combat.Blockers[attacker].Contains(blocker), "An invalid block should not trigger Corrosive Spit cleanup.");
     }
     private static void CorrosiveSpitDoubleStrikeSmoke()
     {
         CorrosiveCombatFixture(out var board, out var resolver, out var attackerPlayer, out var defenderPlayer, out var attacker, out var blocker);
         attacker.AddKeyword(Keywords.DoubleStrike.Name, 1);
         var adaptation = AttachTestAdaptation(board, defenderPlayer, blocker, 50511);
-        Check(DeclareCorrosiveBlock(board, resolver, attackerPlayer, defenderPlayer, attacker, blocker, out var combat) && resolver.FinishBlockerDeclaration(combat, attackerPlayer, 1) && adaptation.IsInTarpits() && defenderPlayer.Tarpits.Size() == 1, "Corrosive Spit should destroy an Adaptation once at declaration, not once per Double Strike hit.");
+        Check(DeclareCorrosiveBlock(board, resolver, attackerPlayer, defenderPlayer, attacker, blocker, out var combat) && resolver.FinishBlockerDeclaration(combat, attackerPlayer, 2) && adaptation.IsInTarpits() && defenderPlayer.Tarpits.Size() == 1, "Corrosive Spit should destroy an Adaptation once at declaration, not once per Double Strike hit.");
     }
     private static void CorrosiveSpitMissingOwnerSmoke()
     {
@@ -103,14 +103,14 @@ internal static partial class SmokeTests
         Check(ownerlessBlockerAdaptation.SendToHand() && defenderPlayer.Hand.Push(ownerlessBlockerAdaptation) && ownerlessBlockerAdaptation.SendToAttached() && blocker.AttachCard(ownerlessBlockerAdaptation), "The blocker should receive an attached Adaptation without an owner mapping.");
 
         var combat = new CombatState();
-        Check(resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }, attackerPlayer, combat) && !resolver.DeclareBlocker(defenderPlayer, defenderPlayer, attackerPlayer, attacker, blocker, combat, 1) && attacker.FindAttachedCard(ownedAttackerAdaptation.GetInstanceID()) == ownedAttackerAdaptation && ownedAttackerAdaptation.GetCurrentZoneName() == CardZones.Attached && blocker.FindAttachedCard(ownerlessBlockerAdaptation.GetInstanceID()) == ownerlessBlockerAdaptation && ownerlessBlockerAdaptation.GetCurrentZoneName() == CardZones.Attached && !combat.Blockers[attacker].Contains(blocker), "An ownerless Adaptation should fail both Corrosive Spit cleanups atomically without adding the blocker to combat.");
+        Check(resolver.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }, attackerPlayer, combat, 2) && !resolver.DeclareBlocker(defenderPlayer, defenderPlayer, attackerPlayer, attacker, blocker, combat, 2) && attacker.FindAttachedCard(ownedAttackerAdaptation.GetInstanceID()) == ownedAttackerAdaptation && ownedAttackerAdaptation.GetCurrentZoneName() == CardZones.Attached && blocker.FindAttachedCard(ownerlessBlockerAdaptation.GetInstanceID()) == ownerlessBlockerAdaptation && ownerlessBlockerAdaptation.GetCurrentZoneName() == CardZones.Attached && !combat.Blockers[attacker].Contains(blocker), "An ownerless Adaptation should fail both Corrosive Spit cleanups atomically without adding the blocker to combat.");
     }
     private static void CorrosiveSpitRepeatedCleanupSmoke()
     {
         var board = new BoardState();
         var owner = new PlayerState(new Deck());
         var host = Instance(50513);
-        Check(board.AddCardToBoard(owner, host, BiomeType.Tundra), "The repeated-cleanup host should enter play.");
+        Check(board.AddCardToBoard(owner, host, BiomeType.Tundra, 1), "The repeated-cleanup host should enter play.");
         var adaptation = AttachTestAdaptation(board, owner, host, 50514);
         Check(board.DestroyAttachedAdaptations(host) && board.DestroyAttachedAdaptations(host) && adaptation.IsInTarpits() && owner.Tarpits.Size() == 1, "Repeated Corrosive Spit cleanup should not duplicate Tarpit transfers.");
     }

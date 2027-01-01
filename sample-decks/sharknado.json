@@ -1,0 +1,98 @@
+{
+  "formatVersion": 1,
+  "name": "Sharknado",
+  "cards": [
+    {
+      "cardGuid": "005e48c5-3a4b-4519-ab7c-dff045ab5b8c",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "0855d6db-499e-4f3d-89bd-861e967e0129",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "08a20b95-cabf-4c39-bf40-0717593d3536",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "0992335d-c376-4e78-b8c2-9e5164b72b95",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "0bc6c637-6eb6-4b20-81dd-08e47f5b2266",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "1a031525-32d2-4580-9121-6696736a72cf",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "33b3aaa1-7cbc-4208-8c4b-ad995ce24c51",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "4a9d9175-ccab-40b8-a4f7-fa3f2bcf1249",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "4b365cfc-2b8b-4577-adca-1ff50275a909",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "4d95fbef-4981-4858-924b-e65883d8618f",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "5214e257-ee5f-4a28-aab0-b98a440d6694",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "52689409-28b7-4d10-a3ad-eb8d244f5db8",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "65a1e7e7-2476-446c-9197-f457280c178e",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "71b31ac8-8240-4c91-b567-7cccca34b23c",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "b5bf00a3-7d80-4a35-8dea-e4c94d62f484",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "c49fc05d-4969-4b8d-b156-6734f7503338",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "c897e888-fad9-4862-9a31-f262926d87ee",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "df7c81cd-65e6-4f91-ada7-4962f3a39da7",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "e08fb8ab-ba02-4264-a415-1f3268bff70b",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "e8defc63-2d35-4e18-a720-25035c9fe5b9",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "eac39c4e-9b2d-404b-8dbe-1620ccd834c2",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "f04d1127-b8dc-4ea8-9559-fabe4828699f",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "f278c852-9cef-4bfd-8808-150245997e3a",
+      "quantity": 4
+    }
+  ]
+}

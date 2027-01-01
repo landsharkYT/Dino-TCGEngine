@@ -99,22 +99,32 @@ public sealed class GameCliRunner
             {
                 return new MatchRunResult(MatchRunOutcome.Failed, "Game has no active player.");
             }
+            PendingCardChoice? pendingChoice = game.GetPendingCardChoice(playerOne);
+            if (pendingChoice == null)
+            {
+                pendingChoice = game.GetPendingCardChoice(playerTwo);
+            }
+            if (pendingChoice != null)
+            {
+                MatchRunResult? choiceStop = await HandlePendingCardChoiceAsync(game, pendingChoice, playerOne, playerTwo, cancellationToken);
+                if (choiceStop != null)
+                {
+                    return choiceStop;
+                }
+                continue;
+            }
+            PendingBiomeChoice? biomeChoice = game.GetPendingBiomeChoice(playerOne) ?? game.GetPendingBiomeChoice(playerTwo);
+            if (biomeChoice != null)
+            {
+                MatchRunResult? choiceStop = await HandlePendingBiomeChoiceAsync(game, biomeChoice, playerOne, playerTwo, cancellationToken);
+                if (choiceStop != null)
+                {
+                    return choiceStop;
+                }
+                continue;
+            }
             if (game.IsResponseWindowOpen())
             {
-                PendingCardChoice? pendingChoice = game.GetPendingCardChoice(playerOne);
-                if (pendingChoice == null)
-                {
-                    pendingChoice = game.GetPendingCardChoice(playerTwo);
-                }
-                if (pendingChoice != null)
-                {
-                    MatchRunResult? choiceStop = await HandlePendingCardChoiceAsync(game, pendingChoice, playerOne, playerTwo, cancellationToken);
-                    if (choiceStop != null)
-                    {
-                        return choiceStop;
-                    }
-                    continue;
-                }
                 PlayerState? priorityPlayer = game.GetPriorityPlayer();
 
                 if (priorityPlayer == null)
@@ -299,10 +309,10 @@ public sealed class GameCliRunner
                     commandSource.ReceiveFeedback("That ID is not an Adaptation in your hand.");
                     continue;
                 }
-                CardInstance? host = FindCardControlledBy(game, activePlayer, hostID);
+                CardInstance? host = FindCardInPlayByID(game, hostID);
                 if (host == null || host.GetCardType() != CardType.Dino)
                 {
-                    commandSource.ReceiveFeedback("The host ID must be one of your dinosaurs in play.");
+                    commandSource.ReceiveFeedback("The host ID must be a dinosaur in play.");
                     continue;
                 }
                 if (!game.PlayAdaptation(activePlayer, adaptation, host))
@@ -366,6 +376,12 @@ public sealed class GameCliRunner
                 if (card == null)
                 {
                     commandSource.ReceiveFeedback("That ID is not in your Tarpits.");
+                    continue;
+                }
+                bool chooseAfterEntry = EntryTargetDeclarationEffect.AppliesTo(card);
+                if (chooseAfterEntry && commandParts.Length == 4)
+                {
+                    commandSource.ReceiveFeedback("Swallow Whole and Intimidate targets are chosen after play. Omit targetID.");
                     continue;
                 }
                 if (!TryFindEntryTarget(game, commandParts, commandSource, out CardInstance? target))
@@ -843,6 +859,12 @@ public sealed class GameCliRunner
             commandSource.ReceiveFeedback("This command currently plays dinosaurs only.");
             return;
         }
+        bool chooseAfterEntry = EntryTargetDeclarationEffect.AppliesTo(card);
+        if (chooseAfterEntry && parts.Length == 4)
+        {
+            commandSource.ReceiveFeedback("Swallow Whole and Intimidate targets are chosen after play. Omit targetID.");
+            return;
+        }
         if (!TryFindEntryTarget(game, parts, commandSource, out CardInstance? target))
         {
             return;
@@ -1077,11 +1099,67 @@ public sealed class GameCliRunner
         }
         return null;
     }
+    private async Task<MatchRunResult?> HandlePendingBiomeChoiceAsync(GameInstance game, PendingBiomeChoice choice, PlayerState playerOne, PlayerState playerTwo, CancellationToken cancellationToken)
+    {
+        PlayerState chooser = choice.Controller;
+        IPlayerCommandSource commandSource = GetCommandSource(chooser, playerOne, playerTwo);
+        string observation = _statePrinter.RenderPlayerView(game, chooser, playerOne, playerTwo);
+
+        StringBuilder prompt = new StringBuilder();
+        prompt.AppendLine(choice.Prompt);
+        prompt.AppendLine("Available biomes:");
+        foreach (BiomeType biome in choice.SelectableBiomes)
+        {
+            prompt.AppendLine($"  {biome}");
+        }
+        if (choice.AllowsNoSelection)
+        {
+            prompt.Append("Type choose-biome <biome> or choose-biome none.");
+        }
+        else
+        {
+            prompt.Append("Type choose-biome <biome>.");
+        }
+
+        CommandReadResult read = await ReadCommandAsync(commandSource, observation, prompt.ToString(), "a pending biome choice", cancellationToken);
+        if (read.Stop != null)
+        {
+            return read.Stop;
+        }
+
+        string[] parts = read.Command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length != 2 || !parts[0].Equals("choose-biome", StringComparison.OrdinalIgnoreCase))
+        {
+            commandSource.ReceiveFeedback("Usage: choose-biome <biome|none>");
+            return null;
+        }
+
+        if (parts[1].Equals("none", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!choice.AllowsNoSelection || !game.SubmitPendingBiomeChoice(chooser, null))
+            {
+                commandSource.ReceiveFeedback("That choice was rejected.");
+            }
+            return null;
+        }
+
+        if (!TryParsePlayableBiome(parts[1], out BiomeType destination) || !choice.SelectableBiomes.Contains(destination))
+        {
+            commandSource.ReceiveFeedback("Choose one of the listed biomes.");
+            return null;
+        }
+
+        if (!game.SubmitPendingBiomeChoice(chooser, destination))
+        {
+            commandSource.ReceiveFeedback("Biome choice was rejected.");
+        }
+        return null;
+    }
     private async Task<MatchRunResult?> HandleBlockerDeclarationAsync(GameInstance game, PlayerState attackerPlayer, PlayerState defender, PlayerState playerOne, PlayerState playerTwo, CancellationToken cancellationToken)
     {
         IPlayerCommandSource commandSource = GetCommandSource(defender, playerOne, playerTwo);
         string observation = _statePrinter.RenderPlayerView(game, defender, playerOne, playerTwo);
-        string prompt = $"{_statePrinter.GetPlayerName(defender, playerOne, playerTwo)}: type {BlockCommandSyntax}, block-done, or quit.";
+        string prompt = $"{_statePrinter.GetPlayerName(defender, playerOne, playerTwo)}: type {BlockCommandSyntax}, block-clear, block-done, or quit.";
         CommandReadResult read = await ReadCommandAsync(commandSource, observation, prompt, "blocker declaration", cancellationToken);
         if (read.Stop != null)
         {
@@ -1089,11 +1167,27 @@ public sealed class GameCliRunner
         }
         string command = read.Command;
         string[] commandParts = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (commandParts.Length == 1 && commandParts[0].Equals("block-clear", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!game.ClearProposedBlocks(defender))
+            {
+                commandSource.ReceiveFeedback("Block choices could not be cleared.");
+            }
+            return null;
+        }
         if (commandParts.Length == 1 && commandParts[0].Equals("block-done", StringComparison.OrdinalIgnoreCase))
         {
-            if (!game.FinishBlockerDeclaration())
+            if (!game.CommitProposedBlocks(defender))
             {
-                commandSource.ReceiveFeedback("Blocker declaration cannot finish yet.");
+                if (game.CombatState.Blockers.Values.All(blockers => blockers.Count == 0))
+                {
+                    commandSource.ReceiveFeedback("Block choices were not committed. Fearsome needs zero or at least " +
+                        "two blockers unless a card permits one. Type block-clear to choose again.");
+                }
+                else
+                {
+                    commandSource.ReceiveFeedback("Blocker declaration could not finish after applying some block choices.");
+                }
             }
             return null;
         }
@@ -1169,7 +1263,7 @@ public sealed class GameCliRunner
             commandSource.ReceiveFeedback($"Usage: {BlockCommandSyntax}");
             return null;
         }
-        if (!game.DeclareBlocker(defender, attacker, blocker, grapplerTarget, tenontosaurusSources, payForTrilobite))
+        if (!game.ProposeBlock(defender, attacker, blocker, grapplerTarget, tenontosaurusSources, payForTrilobite))
         {
             commandSource.ReceiveFeedback("That block or optional ability choice was rejected.");
         }

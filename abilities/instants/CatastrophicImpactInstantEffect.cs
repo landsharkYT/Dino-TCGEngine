@@ -1,4 +1,4 @@
-public sealed class CatastrophicImpactInstantEffect : InstantEffect, ICardChoicePendingEffect
+public sealed class CatastrophicImpactInstantEffect : InstantEffect, ICardChoicePendingEffect, ITargetedPendingEffect
 {
     private const int MaximumBiomassCards = 2;
     private PlayerState? _targetController;

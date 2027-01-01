@@ -79,7 +79,7 @@ public sealed class BeachedStatusTests
     {
         GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out _);
         CardInstance dinosaur = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Plains);
-        Assert.True(dinosaur.UntapCard());
+        Assert.False(dinosaur.IsTapped());
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { dinosaur }));
         int health = dinosaur.GetCurrentHealth();
         string zone = dinosaur.GetCurrentZoneName();
@@ -102,7 +102,7 @@ public sealed class BeachedMovementTests
     {
         GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out _);
         CardInstance dinosaur = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Plains, aquatic: true);
-        Assert.True(dinosaur.UntapCard());
+        Assert.False(dinosaur.IsTapped());
         Assert.True(active.AddBiomass(3));
         int biomassBefore = active.GetCurrentBiomass();
 
@@ -131,9 +131,9 @@ public sealed class BeachedMovementTests
     [Fact]
     public void RunnerCanMoveBeachedDinosaurToWetlandsButNotToLand()
     {
-        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out _);
+        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out _, startingTurn: 2);
         CardInstance dinosaur = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Plains, aquatic: true, keywords: new[] { Keywords.Runner });
-        Assert.True(dinosaur.UntapCard());
+        Assert.False(dinosaur.IsTapped());
 
         Assert.False(game.UseRunner(active, dinosaur, BiomeType.Scorched_Earth));
         Assert.Equal(BiomeType.Plains, dinosaur.GetCurrentBiome());
@@ -152,7 +152,7 @@ public sealed class BeachedMovementTests
         CardInstance dinosaur = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Plains, aquatic: true);
         Assert.True(game.Board.MigrateCardByEffect(dinosaur, BiomeType.Wetlands));
         Assert.False(game.Board.IsBeached(dinosaur));
-        Assert.True(dinosaur.UntapCard());
+        Assert.False(dinosaur.IsTapped());
 
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { dinosaur }));
         Assert.Contains(dinosaur, game.CombatState.Attackers);
@@ -164,7 +164,7 @@ public sealed class BeachedMovementTests
         PlayerState controller = new PlayerState(new Deck());
         CardInstance aquatic = BeachedTestFixtures.Dinosaur(BeachedTestFixtures.NextInstanceId(), traits: new[] { Traits.Aquatic });
 
-        Assert.False(board.AddCardToBoard(controller, aquatic, BiomeType.Plains));
+        Assert.False(board.AddCardToBoard(controller, aquatic, BiomeType.Plains, 1));
         Assert.False(board.IsBeached(aquatic));
 
         CardInstance setupDinosaur = BeachedTestFixtures.PutDinosaurInPlay(board, controller, BiomeType.Plains, aquatic: true);

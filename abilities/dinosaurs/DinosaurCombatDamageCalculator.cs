@@ -10,6 +10,7 @@ public sealed class DinosaurCombatDamageCalculator
     private const string LiopleurodonAbilityKey = "liopleurodon-effect";
     private const string LivyatanAbilityKey = "livyatan-effect";
     private const string MachimosaurusAbilityKey = "machimosaurus-effect";
+    private const string MeganeuropsisAbilityKey = "meganeuropsis-effect";
     private const string RhamphorhynchusAbilityKey = "rhamphorhynchus-effect";
     private const string RhamphosuchusAbilityKey = "rhamphosuchus-effect";
     private const string SaurophaganaxAbilityKey = "saurophaganax-effect";
@@ -82,6 +83,10 @@ public sealed class DinosaurCombatDamageCalculator
                 continue;
             }
             attack -= 2;
+        }
+        if (blockers.Any(blocker => HasMeganeuropsisMatchup(source, blocker)))
+        {
+            attack += 1;
         }
         return Math.Max(0, attack);
     }
@@ -185,6 +190,10 @@ public sealed class DinosaurCombatDamageCalculator
         {
             return false;
         }
+        if (!sourceIsAttacking && HasMeganeuropsisMatchup(target, source))
+        {
+            return true;
+        }
         if (!sourceIsAttacking && HasAbilityKey(target, ElasmosaurusAbilityKey) && (source.HasTrait(Traits.Flying) || source.GetCurrentSize() <= 4))
         {
             return true;
@@ -236,6 +245,15 @@ public sealed class DinosaurCombatDamageCalculator
         }
 
         return combatState.TropeognathusBonusTargets.Add((source, target));
+    }
+    private bool HasMeganeuropsisMatchup(CardInstance attacker, CardInstance enemy)
+    {
+        if (!IsValidDinosaurPair(attacker, enemy) || !HasAbilityKey(attacker, MeganeuropsisAbilityKey))
+        {
+            return false;
+        }
+
+        return enemy.HasTrait(Traits.Flying) || enemy.GetCurrentSize() == 1;
     }
     private bool IsValidDinosaurPair(CardInstance source, CardInstance target)
     {

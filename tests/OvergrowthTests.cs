@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Xunit;
 
 public sealed class OvergrowthTests
@@ -49,6 +50,8 @@ public sealed class OvergrowthTests
         CardInstance biomassCard = AddBiomassRowCard(controller);
         Assert.True(controller.AddBiomass(4));
 
+        AgentObservation observation = game.GetAgentObservationFor(controller, AgentDecisionKind.TurnAction);
+        Assert.False(observation.You.PhenomenonBiomassBonusAvailableThisTurn);
         Assert.False(game.TapBiomassCard(controller, biomassCard, usePhenomenonBiomassBonus: true));
 
         Assert.False(biomassCard.IsTapped());
@@ -90,13 +93,22 @@ public sealed class OvergrowthTests
         CardInstance firstCard = AddBiomassRowCard(controller);
         CardInstance secondCard = AddBiomassRowCard(controller);
 
+        AgentObservation beforeTap = game.GetAgentObservationFor(controller, AgentDecisionKind.TurnAction);
+        Assert.False(beforeTap.You.PhenomenonBiomassBonusUsedThisTurn);
+        Assert.True(beforeTap.You.PhenomenonBiomassBonusAvailableThisTurn);
+
         Assert.True(game.TapBiomassCard(controller, firstCard, usePhenomenonBiomassBonus: true));
+        AgentObservation afterTap = game.GetAgentObservationFor(controller, AgentDecisionKind.TurnAction);
+        JsonElement observationJson = JsonSerializer.SerializeToElement(afterTap, AgentProtocolJson.CreateOptions());
+        JsonElement you = observationJson.GetProperty("you");
+        Assert.True(you.GetProperty("phenomenonBiomassBonusUsedThisTurn").GetBoolean());
+        Assert.False(you.GetProperty("phenomenonBiomassBonusAvailableThisTurn").GetBoolean());
         Assert.False(game.TapBiomassCard(controller, secondCard, usePhenomenonBiomassBonus: true));
 
         Assert.False(secondCard.IsTapped());
         Assert.Equal(2, controller.GetCurrentBiomass());
 
-        Assert.True(game.TapBiomassCard(controller, secondCard));
+        Assert.True(game.TapBiomassCard(controller, secondCard, usePhenomenonBiomassBonus: false));
 
         Assert.True(secondCard.IsTapped());
         Assert.Equal(3, controller.GetCurrentBiomass());
@@ -120,6 +132,51 @@ public sealed class OvergrowthTests
         Assert.True(game.TapBiomassCard(controller, biomassCard, usePhenomenonBiomassBonus: true));
 
         Assert.Equal(2, controller.GetCurrentBiomass());
+    }
+    [Fact]
+    public async Task AgentRunnerUsesPhenomenonBonusOnceThenTapsNormally()
+    {
+        GameInstance game = CreateGameWithOvergrowth(out PlayerState controller, out PlayerState opponent);
+
+        CardInstance firstCard = AddBiomassRowCard(controller);
+        CardInstance secondCard = AddBiomassRowCard(controller);
+        List<string> feedback = new List<string>();
+        int opponentRequests = 0;
+
+        DelegateAgentActionSource controllerAgent = new DelegateAgentActionSource(observation =>
+        {
+            foreach (AgentCardObservation card in observation.You.BiomassCards)
+            {
+                if (card.IsTapped || (card.BiomassProduction ?? 0) <= 0)
+                {
+                    continue;
+                }
+
+                return AgentActionSourceResult.FromAction(new AgentAction
+                {
+                    Type = AgentActionKind.TapBiomass,
+                    CardInstanceId = card.InstanceId,
+                    UsePhenomenonBiomassBonus = observation.You.PhenomenonBiomassBonusAvailableThisTurn
+                });
+            }
+
+            return AgentActionSourceResult.EndOfInput();
+        }, feedback.Add);
+
+        DelegateAgentActionSource opponentAgent = new DelegateAgentActionSource(observation =>
+        {
+            opponentRequests++;
+            return AgentActionSourceResult.EndOfInput();
+        }, message => Assert.Fail($"Unexpected opponent feedback: {message}"));
+
+        MatchRunResult result = await new AgentMatchRunner(controllerAgent, opponentAgent).RunAsync(game, controller, opponent);
+
+        Assert.Equal(MatchRunOutcome.Interrupted, result.Outcome);
+        Assert.Empty(feedback);
+        Assert.Equal(0, opponentRequests);
+        Assert.True(firstCard.IsTapped());
+        Assert.True(secondCard.IsTapped());
+        Assert.Equal(3, controller.GetCurrentBiomass());
     }
     private static GameInstance CreateGameWithOvergrowth(out PlayerState controller, out PlayerState opponent)
     {

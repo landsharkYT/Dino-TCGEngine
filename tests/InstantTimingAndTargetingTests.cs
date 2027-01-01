@@ -132,7 +132,7 @@ internal static partial class SmokeTests
     {
         var game = NewStartedGame(out var active, out _);
         var target = Instance(54130);
-        Check(target.DinoEnterPlay(BiomeType.Tundra), "The legal target should be in play.");
+        Check(target.DinoEnterPlay(BiomeType.Tundra, game.GetTurnCount), "The legal target should be in play.");
 
         var illegalCard = InstantCard(54131);
         PutInstantInHand(active, illegalCard);
@@ -155,7 +155,7 @@ internal static partial class SmokeTests
         PutInstantInHand(active, normal);
         Check(active.AddBiomass(4) && game.OpenResponseWindow(active), "The Prowler response fixture should open a response window.");
 
-        Check(game.PlayCard(active, prowler, BiomeType.Tundra) && prowler.IsInPlay() && prowler.IsTapped(), "A player with priority should play Prowler outside Main, and it should enter tapped.");
+        Check(game.PlayCard(active, prowler, BiomeType.Tundra) && prowler.IsInPlay() && !prowler.IsTapped() && !prowler.CanAttackOnTurn(game.GetTurnCount), "Prowler should enter untapped outside Main and be unable to attack that turn.");
         Check(!game.PlayCard(opponent, normal, BiomeType.Tundra), "The player without priority cannot play a normal dinosaur in the response window.");
 
         var normalGame = NewStartedGame(out var normalPlayer, out _);
@@ -185,25 +185,23 @@ internal static partial class SmokeTests
         Check(hasteRunner.GetCurrentBiome() == BiomeType.Wetlands, "The Haste Runner should move when its effect resolves.");
 
         var prowlerGame = NewStartedGame(out var prowlerPlayer, out _);
+        GameTestSetup.AdvanceEmptyTurns(prowlerGame, 3);
         AdvanceToMain(prowlerGame);
         var prowlerRunner = Instance(54151, keywords: new List<KeywordType>
         {
             Keywords.Runner,
             Keywords.Prowler
         });
-        PutInstantInHand(prowlerPlayer, prowlerRunner);
-        Check(prowlerPlayer.AddBiomass(2) && prowlerGame.PlayCard(prowlerPlayer, prowlerRunner, BiomeType.Tundra) && prowlerRunner.UntapCard(), "The Prowler Runner should enter play and be untapped for the test.");
-        GameTestSetup.CloseEmptyResponseWindow(prowlerGame);
+        Check(prowlerGame.Board.AddCardToBoard(prowlerPlayer, prowlerRunner, BiomeType.Tundra, prowlerGame.GetTurnCount - 1), "An established Prowler Runner should be in play for the priority timing test.");
         Check(GameTestSetup.AdvanceToCombat(prowlerGame) && prowlerGame.OpenResponseWindow(prowlerPlayer) && prowlerGame.UseRunner(prowlerPlayer, prowlerRunner, BiomeType.Wetlands), "Prowler should allow its dinosaur abilities during an Instant-speed priority window.");
         BeachedTestFixtures.ResolveTopEffect(prowlerGame);
         Check(prowlerRunner.GetCurrentBiome() == BiomeType.Wetlands, "The Prowler Runner should move when its effect resolves.");
 
         var normalGame = NewStartedGame(out var normalPlayer, out _);
+        GameTestSetup.AdvanceEmptyTurns(normalGame, 3);
         AdvanceToMain(normalGame);
         var normalRunner = Instance(54152, keywords: new List<KeywordType> { Keywords.Runner });
-        PutInstantInHand(normalPlayer, normalRunner);
-        Check(normalPlayer.AddBiomass(2) && normalGame.PlayCard(normalPlayer, normalRunner, BiomeType.Tundra) && normalRunner.UntapCard(), "The normal Runner should enter play and be untapped for the test.");
-        GameTestSetup.CloseEmptyResponseWindow(normalGame);
+        Check(normalGame.Board.AddCardToBoard(normalPlayer, normalRunner, BiomeType.Tundra, normalGame.GetTurnCount - 1), "An established normal Runner should be in play for the priority timing test.");
         Check(GameTestSetup.AdvanceToCombat(normalGame) && normalGame.OpenResponseWindow(normalPlayer) && !normalGame.UseRunner(normalPlayer, normalRunner, BiomeType.Wetlands), "A normal dinosaur ability should remain Main-phase-only.");
 
         var coldGame = NewStartedGame(out var coldPlayer, out _);
@@ -229,7 +227,7 @@ internal static partial class SmokeTests
         var friendlyTarget = Instance(54164, keywords: new List<KeywordType> { Keywords.Camo });
         var offBoardTarget = Instance(54165);
 
-        Check(board.AddCardToBoard(active, normalSource, BiomeType.Tundra) && board.AddCardToBoard(active, keenSource, BiomeType.Tundra) && board.AddCardToBoard(opponent, camoTarget, BiomeType.Tundra) && board.AddCardToBoard(opponent, normalTarget, BiomeType.Tundra) && board.AddCardToBoard(active, friendlyTarget, BiomeType.Tundra) && normalSource.UntapCard() && keenSource.UntapCard() && camoTarget.UntapCard() && normalTarget.UntapCard() && friendlyTarget.UntapCard(), "The Instant target-policy fixture should place all board cards in the same biome.");
+        Check(board.AddCardToBoard(active, normalSource, BiomeType.Tundra, game.GetTurnCount) && board.AddCardToBoard(active, keenSource, BiomeType.Tundra, game.GetTurnCount) && board.AddCardToBoard(opponent, camoTarget, BiomeType.Tundra, game.GetTurnCount) && board.AddCardToBoard(opponent, normalTarget, BiomeType.Tundra, game.GetTurnCount) && board.AddCardToBoard(active, friendlyTarget, BiomeType.Tundra, game.GetTurnCount) && !normalSource.IsTapped() && !keenSource.IsTapped() && !camoTarget.IsTapped() && !normalTarget.IsTapped() && !friendlyTarget.IsTapped(), "The Instant target-policy fixture should place all board cards in the same biome.");
 
         Check(!board.CanTargetCard(normalSource, camoTarget) && board.CanTargetCard(keenSource, camoTarget) && board.CanTargetCard(keenSource, normalTarget) && !board.CanTargetCard(keenSource, friendlyTarget) && !board.CanTargetCard(keenSource, offBoardTarget), "Instant targeting should preserve Camo, Keen Eyes, ownership, and board-membership restrictions.");
 

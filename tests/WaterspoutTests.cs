@@ -391,7 +391,7 @@ public sealed class WaterspoutTests
     private static CardInstance Place(GameInstance game, PlayerState player, BiomeType biome, bool aquatic = false, IEnumerable<KeywordType>? keywords = null, IEnumerable<string>? traits = null)
     {
         CardInstance card = Dinosaur(aquatic, keywords, traits);
-        Assert.True(game.Board.AddCardToBoard(player, card, biome));
+        Assert.True(game.Board.AddCardToBoard(player, card, biome, game.GetTurnCount));
         Assert.False(card.IsTapped());
         return card;
     }

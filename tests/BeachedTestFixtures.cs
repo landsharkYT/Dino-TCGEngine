@@ -17,7 +17,7 @@ internal static class BeachedTestFixtures
     public static CardInstance PutDinosaurInPlay(BoardState board, PlayerState controller, BiomeType biome, bool aquatic = false, int health = 5, int attack = 3, int defense = 2, IEnumerable<KeywordType>? keywords = null)
     {
         CardInstance dinosaur = Dinosaur(NextInstanceId(), health, attack, defense, keywords: keywords);
-        Assert.True(board.AddCardToBoard(controller, dinosaur, biome));
+        Assert.True(board.AddCardToBoard(controller, dinosaur, biome, 1));
         if (aquatic)
         {
             Assert.True(dinosaur.AddTrait(Traits.Aquatic));
@@ -44,9 +44,11 @@ internal static class BeachedTestFixtures
         opponent = active == first ? second : first;
         return game;
     }
-    public static GameInstance MainGame(out PlayerState active, out PlayerState opponent)
+    public static GameInstance MainGame(out PlayerState active, out PlayerState opponent, int startingTurn = 1)
     {
         GameInstance game = StartedGame(out active, out opponent);
+        GameTestSetup.AdvanceEmptyTurns(game, startingTurn);
+        (active, opponent) = (game.GetActivePlayer()!, game.GetNonActivePlayer()!);
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());
         Assert.True(game.AdvancePhase());
@@ -55,7 +57,7 @@ internal static class BeachedTestFixtures
     }
     public static GameInstance CombatGame(out PlayerState active, out PlayerState opponent)
     {
-        GameInstance game = MainGame(out active, out opponent);
+        GameInstance game = MainGame(out active, out opponent, startingTurn: 2);
         Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.Equal(GameInstance.GamePhases.Combat, game.GetCurrentPhase);
         return game;

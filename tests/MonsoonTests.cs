@@ -45,6 +45,7 @@ public sealed class MonsoonTests
         Assert.True(game.DeclareBlocker(defender, attacker, blocker));
         Assert.Equal(BiomeType.Plains, blocker.GetCurrentBiome());
         Assert.Contains(blocker, game.CombatState.Blockers[attacker]);
+        Assert.Empty(game.CombatState.LandBridgeBlockers);
 
         Assert.True(game.FinishBlockerDeclaration());
         GameTestSetup.CloseEmptyResponseWindow(game);
@@ -167,7 +168,7 @@ public sealed class MonsoonTests
         CardInstance aquaticFromDeck = BeachedTestFixtures.Dinosaur(BeachedTestFixtures.NextInstanceId(), traits: new[] { Traits.Aquatic });
         PlayMonsoon(game, active);
 
-        Assert.False(game.Board.AddCardToBoard(active, aquaticFromDeck, BiomeType.Plains));
+        Assert.False(game.Board.AddCardToBoard(active, aquaticFromDeck, BiomeType.Plains, game.GetTurnCount));
         Assert.Equal(CardZones.Deck, aquaticFromDeck.GetCurrentZoneName());
         Assert.DoesNotContain(aquaticFromDeck, game.Board.GetCardsInPlay());
         Assert.True(game.Board.IsBeached(existingLandDinosaur));
@@ -196,7 +197,7 @@ public sealed class MonsoonTests
             keywords.Add(Keywords.Amphibious);
         }
         CardInstance dinosaur = BeachedTestFixtures.Dinosaur(BeachedTestFixtures.NextInstanceId(), traits: traits, keywords: keywords);
-        Assert.True(game.Board.AddCardToBoard(owner, dinosaur, biome));
+        Assert.True(game.Board.AddCardToBoard(owner, dinosaur, biome, game.GetTurnCount));
         if (aquatic && biome != BiomeType.Wetlands)
         {
             // The dinosaur entered legally before gaining Aquatic on land.

@@ -53,9 +53,9 @@ internal static partial class SmokeTests
         var board = new BoardState();
         var player = new PlayerState(new Deck());
         var card = Instance(1101);
-        Check(board.AddCardToBoard(player, card, BiomeType.Tundra), "The repair lifecycle dinosaur should enter play.");
+        Check(board.AddCardToBoard(player, card, BiomeType.Tundra, 1), "The repair lifecycle dinosaur should enter play.");
         Check(card.ApplyArmorDamage(2) && card.GetCurrentDefense() == 0, "The dinosaur should receive armor damage in play.");
-        Check(board.SendCardToTarpits(card) && board.AddCardToBoard(player, card, BiomeType.Tundra), "The dinosaur should leave and re-enter play.");
+        Check(board.SendCardToTarpits(card) && board.AddCardToBoard(player, card, BiomeType.Tundra, 1), "The dinosaur should leave and re-enter play.");
         Check(card.GetCurrentDefense() == 2, "Leaving play should clear armor damage before the dinosaur returns.");
     }
     private static void RepairFriendlySameBiomeSmoke()

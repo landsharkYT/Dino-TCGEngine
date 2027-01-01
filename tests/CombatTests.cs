@@ -58,7 +58,7 @@ internal static partial class SmokeTests
         var hotBoard = new BoardState();
         var hotPlayer = new PlayerState(new Deck());
         var hotEctotherm = Instance(700, traits: new List<string> { Traits.Ectotherm });
-        Check(hotBoard.AddCardToBoard(hotPlayer, hotEctotherm, BiomeType.Scorched_Earth), "An Ectotherm should enter Scorched Earth for temperature testing.");
+        Check(hotBoard.AddCardToBoard(hotPlayer, hotEctotherm, BiomeType.Scorched_Earth, 1), "An Ectotherm should enter Scorched Earth for temperature testing.");
         Check(hotEctotherm.GetCurrentAttack() == 3, "An Ectotherm should retain its raw printed ATK.");
         Check(hotBoard.GetEffectiveAttack(hotEctotherm) == 5, "An Ectotherm should gain +2 effective ATK in a hot biome.");
         Check(hotBoard.GetBiomeTemperature(BiomeType.Scorched_Earth) == BiomeTemperature.Hot, "Scorched Earth should currently be hot.");
@@ -68,7 +68,7 @@ internal static partial class SmokeTests
         var board = new BoardState();
         var player = new PlayerState(new Deck());
         var ectotherm = Instance(704, traits: new List<string> { Traits.Ectotherm });
-        Check(board.AddCardToBoard(player, ectotherm, BiomeType.Scorched_Earth) && board.GetEffectiveAttack(ectotherm) == 5, "An Ectotherm should have effective ATK 5 in Scorched Earth.");
+        Check(board.AddCardToBoard(player, ectotherm, BiomeType.Scorched_Earth, 1) && board.GetEffectiveAttack(ectotherm) == 5, "An Ectotherm should have effective ATK 5 in Scorched Earth.");
         Check(ectotherm.Migrate(BiomeType.Plains) && board.GetEffectiveAttack(ectotherm) == 3, "An Ectotherm should lose its hot-biome bonus after migrating to Plains.");
     }
     private static void CombatTemperatureEdgeCasesSmoke()
@@ -76,17 +76,17 @@ internal static partial class SmokeTests
         var board = new BoardState();
         var player = new PlayerState(new Deck());
         var ectotherm = Instance(706, traits: new List<string> { Traits.Ectotherm });
-        Check(board.AddCardToBoard(player, ectotherm, BiomeType.Scorched_Earth) && board.GetEffectiveAttack(ectotherm) == 5 && board.GetEffectiveAttack(ectotherm) == 5, "Repeated effective-attack checks should not stack the hot-biome bonus.");
+        Check(board.AddCardToBoard(player, ectotherm, BiomeType.Scorched_Earth, 1) && board.GetEffectiveAttack(ectotherm) == 5 && board.GetEffectiveAttack(ectotherm) == 5, "Repeated effective-attack checks should not stack the hot-biome bonus.");
         Check(ectotherm.ModifyCurrentAttack(3) && ectotherm.GetCurrentAttack() == 6 && board.GetEffectiveAttack(ectotherm) == 8, "Explicit ATK modifiers should compose with the +2 hot-biome bonus.");
         Check(!ectotherm.Migrate(BiomeType.Tundra) && ectotherm.GetCurrentBiome() == BiomeType.Scorched_Earth && board.GetEffectiveAttack(ectotherm) == 8, "A failed migration should preserve the hot biome and effective ATK.");
 
         var ordinary = Instance(707);
-        Check(board.AddCardToBoard(player, ordinary, BiomeType.Scorched_Earth) && board.GetEffectiveAttack(ordinary) == 3, "A non-Ectotherm should receive no hot-biome ATK bonus.");
+        Check(board.AddCardToBoard(player, ordinary, BiomeType.Scorched_Earth, 1) && board.GetEffectiveAttack(ordinary) == 3, "A non-Ectotherm should receive no hot-biome ATK bonus.");
 
         var neutralBoard = new BoardState();
         var neutralPlayer = new PlayerState(new Deck());
         var neutralEctotherm = Instance(708, traits: new List<string> { Traits.Ectotherm });
-        Check(neutralBoard.AddCardToBoard(neutralPlayer, neutralEctotherm, BiomeType.Plains) && neutralBoard.GetEffectiveAttack(neutralEctotherm) == 3 && neutralEctotherm.Migrate(BiomeType.Scorched_Earth) && neutralBoard.GetEffectiveAttack(neutralEctotherm) == 5, "An Ectotherm should gain its bonus when migrating from neutral to hot.");
+        Check(neutralBoard.AddCardToBoard(neutralPlayer, neutralEctotherm, BiomeType.Plains, 1) && neutralBoard.GetEffectiveAttack(neutralEctotherm) == 3 && neutralEctotherm.Migrate(BiomeType.Scorched_Earth) && neutralBoard.GetEffectiveAttack(neutralEctotherm) == 5, "An Ectotherm should gain its bonus when migrating from neutral to hot.");
     }
     private static void CombatHotBiomeEffectiveDamageSmoke()
     {
@@ -94,7 +94,7 @@ internal static partial class SmokeTests
         var attackerPlayer = new PlayerState(new Deck());
         var defenderPlayer = new PlayerState(new Deck());
         var hotEctotherm = Instance(705, traits: new List<string> { Traits.Ectotherm });
-        Check(board.AddCardToBoard(attackerPlayer, hotEctotherm, BiomeType.Scorched_Earth), "The hot-biome attacker should enter play.");
+        Check(board.AddCardToBoard(attackerPlayer, hotEctotherm, BiomeType.Scorched_Earth, 1), "The hot-biome attacker should enter play.");
         var resolver = new CombatResolver(board);
         resolver.ResolveUnblockedAttack(defenderPlayer, hotEctotherm);
         Check(defenderPlayer.GetHealth() == 35, "Hot-biome combat damage should use effective ATK 5 instead of raw ATK 3.");
@@ -106,7 +106,7 @@ internal static partial class SmokeTests
         var defender = new PlayerState(new Deck());
         var attacker = Instance(709, traits: new List<string> { Traits.Ectotherm }, keywords: new List<KeywordType> { Keywords.DoubleStrike });
         var combatState = new CombatState();
-        Check(board.AddCardToBoard(player, attacker, BiomeType.Scorched_Earth), "The hot-biome Double Strike attacker should enter play.");
+        Check(board.AddCardToBoard(player, attacker, BiomeType.Scorched_Earth, 1), "The hot-biome Double Strike attacker should enter play.");
         combatState.BeginCombat();
         combatState.Attackers.Add(attacker);
         combatState.Blockers[attacker] = new List<CardInstance>();
@@ -123,7 +123,7 @@ internal static partial class SmokeTests
         var attacker = Instance(710, traits: new List<string> { Traits.Ectotherm });
         var blocker = Instance(711);
         var combatState = new CombatState();
-        Check(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Scorched_Earth) && board.AddCardToBoard(defenderPlayer, blocker, BiomeType.Scorched_Earth) && attacker.AddKeyword(Keywords.Stampede.Name, 1) && attacker.ModifyCurrentAttack(5), "The hot-biome Stampede combatants should enter play.");
+        Check(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Scorched_Earth, 1) && board.AddCardToBoard(defenderPlayer, blocker, BiomeType.Scorched_Earth, 1) && attacker.AddKeyword(Keywords.Stampede.Name, 1) && attacker.ModifyCurrentAttack(5), "The hot-biome Stampede combatants should enter play.");
         combatState.BeginCombat();
         combatState.Attackers.Add(attacker);
         combatState.Blockers[attacker] = new List<CardInstance> { blocker };
@@ -140,7 +140,7 @@ internal static partial class SmokeTests
         var attacker = Instance(712, traits: new List<string> { Traits.Ectotherm }, keywords: new List<KeywordType> { Keywords.Puncture });
         var blocker = Instance(713);
         var combatState = new CombatState();
-        Check(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Scorched_Earth) && board.AddCardToBoard(defenderPlayer, blocker, BiomeType.Scorched_Earth), "The hot-biome Puncture combatants should enter play.");
+        Check(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Scorched_Earth, 1) && board.AddCardToBoard(defenderPlayer, blocker, BiomeType.Scorched_Earth, 1), "The hot-biome Puncture combatants should enter play.");
         combatState.BeginCombat();
         combatState.Attackers.Add(attacker);
         combatState.Blockers[attacker] = new List<CardInstance> { blocker };
@@ -155,12 +155,12 @@ internal static partial class SmokeTests
         var wetlandsBoard = new BoardState();
         var wetlandsPlayer = new PlayerState(new Deck());
         var wetlandsEctotherm = Instance(701, traits: new List<string> { Traits.Ectotherm });
-        Check(wetlandsBoard.AddCardToBoard(wetlandsPlayer, wetlandsEctotherm, BiomeType.Wetlands) && wetlandsBoard.GetEffectiveAttack(wetlandsEctotherm) == 3, "An Ectotherm in Wetlands should receive no hot-biome ATK bonus.");
+        Check(wetlandsBoard.AddCardToBoard(wetlandsPlayer, wetlandsEctotherm, BiomeType.Wetlands, 1) && wetlandsBoard.GetEffectiveAttack(wetlandsEctotherm) == 3, "An Ectotherm in Wetlands should receive no hot-biome ATK bonus.");
 
         var plainsBoard = new BoardState();
         var plainsPlayer = new PlayerState(new Deck());
         var plainsEctotherm = Instance(702, traits: new List<string> { Traits.Ectotherm });
-        Check(plainsBoard.AddCardToBoard(plainsPlayer, plainsEctotherm, BiomeType.Plains) && plainsBoard.GetEffectiveAttack(plainsEctotherm) == 3, "An Ectotherm in Jungle/Plains should receive no hot-biome ATK bonus.");
+        Check(plainsBoard.AddCardToBoard(plainsPlayer, plainsEctotherm, BiomeType.Plains, 1) && plainsBoard.GetEffectiveAttack(plainsEctotherm) == 3, "An Ectotherm in Jungle/Plains should receive no hot-biome ATK bonus.");
     }
     private static void CombatEndothermSmoke()
     {
@@ -190,7 +190,7 @@ internal static partial class SmokeTests
         EndEmptyCombatTurn(game); AdvanceToMain(game); var secondBlocker = defenderPlayer.Hand.Peek();
         Check(defenderPlayer.AddBiomass(10) && game.PlayCard(defenderPlayer, secondBlocker, BiomeType.Tundra), "Second blocker should enter play.");
         GameTestSetup.CloseEmptyResponseWindow(game);
-        Check(secondBlocker.UntapCard(), "The second blocker should be untapped before the focused combat.");
+        Check(!secondBlocker.IsTapped(), "The second blocker should be untapped before the focused combat.");
         AdvanceToCombat(game); EndEmptyCombatTurn(game); AdvanceToMain(game); AdvanceToCombat(game);
         Check(game.DeclareAttackers(attackerPlayer, new List<CardInstance> { attacker }), "Fearsome attacker should be declared.");
         GameTestSetup.CloseEmptyResponseWindow(game);
@@ -207,7 +207,7 @@ internal static partial class SmokeTests
         Check(zeroDefenseBlocker.ModifyCurrentDefense(-2, false), "The second blocker should start at zero DEF.");
         Check(defenderPlayer.AddBiomass(10) && game.PlayCard(defenderPlayer, zeroDefenseBlocker, BiomeType.Tundra), "The zero-DEF blocker should enter play.");
         GameTestSetup.CloseEmptyResponseWindow(game);
-        Check(zeroDefenseBlocker.UntapCard(), "The zero-DEF blocker should be untapped before the focused combat.");
+        Check(!zeroDefenseBlocker.IsTapped(), "The zero-DEF blocker should be untapped before the focused combat.");
         AdvanceToCombat(game);
         EndEmptyCombatTurn(game);
         AdvanceToMain(game);
@@ -223,7 +223,9 @@ internal static partial class SmokeTests
         Check(zeroDefenseBlocker.GetCurrentDefense() == 0, "Crush 1 should not reduce DEF below zero.");
         Check(firstBlocker.GetCurrentHealth() == 3, "Combat damage should use the reduced DEF.");
 
-        Check(game.AdvancePhase() && game.AdvancePhase() && game.AdvancePhase(), "The combat turn should end.");
+        Check(game.AdvancePhase() && game.AdvancePhase(), "The combat turn should reach Cleanup.");
+        GameTestSetup.DiscardDownToNine(game);
+        Check(game.AdvancePhase(), "The combat turn should end.");
         Check(game.AdvancePhase(), "The next Untap phase should resolve.");
         Check(firstBlocker.GetCurrentDefense() == 1, "Reduced DEF should persist after the turn and ResolveUntap.");
     }
@@ -515,7 +517,7 @@ internal static partial class SmokeTests
         var secondBlocker = defenderPlayer.Hand.Peek();
         Check(defenderPlayer.AddBiomass(10) && game.PlayCard(defenderPlayer, secondBlocker, BiomeType.Tundra), "The second blocker should enter play.");
         GameTestSetup.CloseEmptyResponseWindow(game);
-        Check(secondBlocker.UntapCard() && secondBlocker.ModifyCurrentAttack(-3), "The second blocker should be untapped and deal no combat damage.");
+        Check(!secondBlocker.IsTapped() && secondBlocker.ModifyCurrentAttack(-3), "The second blocker should be untapped and deal no combat damage.");
         AdvanceToCombat(game);
         EndEmptyCombatTurn(game);
         AdvanceToMain(game);
@@ -616,7 +618,7 @@ internal static partial class SmokeTests
     {
         var combatState = CreateDirectCombatState(out var board, out var resolver, out _, out var defenderPlayer, out var attacker, out var firstBlocker, out var secondBlocker);
         firstBlocker = new CardInstance(Dino(health: 1, defense: 0), 1010);
-        Check(board.AddCardToBoard(defenderPlayer, firstBlocker, BiomeType.Tundra), "The replacement first blocker should enter play.");
+        Check(board.AddCardToBoard(defenderPlayer, firstBlocker, BiomeType.Tundra, 1), "The replacement first blocker should enter play.");
         combatState.Blockers[attacker][0] = firstBlocker;
         Check(attacker.AddKeyword(Keywords.DoubleStrike.Name, 1) && attacker.AddKeyword(Keywords.Fearsome.Name, 1) && attacker.ModifyCurrentAttack(1), "The attacker should have Double Strike, Fearsome and 4 ATK.");
 
@@ -737,7 +739,7 @@ internal static partial class SmokeTests
         var secondBlocker = defenderPlayer.Hand.Peek();
         Check(defenderPlayer.AddBiomass(10) && game.PlayCard(defenderPlayer, secondBlocker, BiomeType.Tundra), "The second blocker should enter play.");
         GameTestSetup.CloseEmptyResponseWindow(game);
-        Check(secondBlocker.UntapCard(), "The second blocker should be untapped before the focused combat.");
+        Check(!secondBlocker.IsTapped(), "The second blocker should be untapped before the focused combat.");
         AdvanceToCombat(game);
         EndEmptyCombatTurn(game);
         AdvanceToMain(game);
@@ -758,7 +760,8 @@ internal static partial class SmokeTests
         var game = CreateCombatGame(out _, out _, out var attacker, out _);
         Check(game.GetCurrentPhase == GameInstance.GamePhases.Combat && !attacker.IsTapped(), "A next-turn attacker should be untapped in Combat.");
         var entryGame = NewStartedGame(out var entryPlayer, out _); AdvanceToMain(entryGame); var entry = entryPlayer.Hand.Peek();
-        Check(entryPlayer.AddBiomass(10) && entryGame.PlayCard(entryPlayer, entry, BiomeType.Tundra) && entry.IsTapped(), "Non-Haste cards should enter tapped.");
+        Check(entryPlayer.AddBiomass(10) && entryGame.PlayCard(entryPlayer, entry, BiomeType.Tundra) && !entry.IsTapped(), "Non-Haste cards should enter untapped.");
+        Check(entry.TapCard() && entry.UntapCard() && entry.ResetForTurn() && !entry.CanAttackOnTurn(entryGame.GetTurnCount), "Untapping and resetting the card should preserve its entry-turn attack restriction.");
         GameTestSetup.CloseEmptyResponseWindow(entryGame);
         AdvanceToCombat(entryGame);
         Check(!entryGame.DeclareAttackers(entryPlayer, new List<CardInstance> { entry }), "Non-Haste cards should not attack on entry turn.");

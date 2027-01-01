@@ -20,9 +20,14 @@ internal static partial class SmokeTests
         var card = UnearthedCard(62000, extraKeywords: new List<KeywordType> { Keywords.SwallowWhole });
         var target = SizedDinosaur(62001, 2);
         var board = GameBoard(game);
-        Check(PutInTarpits(player, card) && player.AddBiomass(4) && board.AddCardToBoard(opponent, target, BiomeType.Plains), "The Unearthed dinosaur should be in Tarpits with a funded play and an opposing target in Plains.");
-        Check(!game.PlayUnearthed(player, card, BiomeType.Plains) && !game.PlayUnearthed(player, card, BiomeType.Tundra, target) && player.Tarpits.Contains(card) && card.GetUnearthedCounter() == 0 && player.GetCurrentBiomass() == 4 && target.IsInPlay(), "Missing and wrong-biome targets should leave Tarpits, Biomass, and the Unearthed counter unchanged.");
-        Check(game.PlayUnearthed(player, card, BiomeType.Plains, target) && opponent.Tarpits.Contains(target), "An Unearthed dinosaur should resolve Swallow Whole against its chosen target on entry.");
+        Check(PutInTarpits(player, card) && player.AddBiomass(4) && board.AddCardToBoard(opponent, target, BiomeType.Plains, game.GetTurnCount), "The Unearthed dinosaur should be in Tarpits with a funded play and an opposing target in Plains.");
+        Check(!game.PlayUnearthed(player, card, BiomeType.Plains, target) && player.Tarpits.Contains(card) && card.GetUnearthedCounter() == 0 && player.GetCurrentBiomass() == 4, "A pre-entry Swallow Whole target should be rejected without changing state.");
+
+        Check(game.PlayUnearthed(player, card, BiomeType.Plains) && card.IsInPlay() && target.IsInPlay(), "Unearthed should put the dinosaur in play before target selection.");
+
+        Check(ChooseSwallowTarget(game, player, target), "Swallow Whole should offer the target after Unearthed entry.");
+        AdaptationAbilityTestFixtures.ResolveTopEffect(game);
+        Check(opponent.Tarpits.Contains(target), "Swallow Whole should remove the target after both players pass.");
         Check(card.IsInPlay() && card.GetCurrentBiome() == BiomeType.Plains && board.GetCardsInPlay().Contains(card) && !player.Tarpits.Contains(card) && board.GetController(card) == player && card.GetUnearthedCounter() == 1 && player.GetCurrentBiomass() == 0, "Unearthed should enter the chosen biome, leave Tarpits, join CardsInPlay, and set its controller.");
         Check(card.GetUnearthedPlayCost() == 6, "After its first Unearthed play, the next surcharge should be printed cost plus 4.");
     }
@@ -106,7 +111,7 @@ internal static partial class SmokeTests
         AdvanceToMain(game);
         var normal = UnearthedCard(62060);
         var haste = UnearthedCard(62061, extraKeywords: new List<KeywordType> { Keywords.Haste });
-        Check(PutInTarpits(player, normal) && player.AddBiomass(4) && game.PlayUnearthed(player, normal, BiomeType.Wetlands) && normal.IsTapped() && normal.GetCurrentBiome() == BiomeType.Wetlands, "Unearthed should follow normal entry behavior and tap non-Haste Dinosaurs.");
+        Check(PutInTarpits(player, normal) && player.AddBiomass(4) && game.PlayUnearthed(player, normal, BiomeType.Wetlands) && !normal.IsTapped() && normal.GetCurrentBiome() == BiomeType.Wetlands && !normal.CanAttackOnTurn(game.GetTurnCount), "A dinosaur played with Unearthed should enter untapped and be unable to attack that turn without Haste.");
         GameTestSetup.CloseEmptyResponseWindow(game);
         Check(GameBoard(game).SendCardToTarpits(normal) && PutInTarpits(player, haste) && player.AddBiomass(4) && game.PlayUnearthed(player, haste, BiomeType.Wetlands) && !haste.IsTapped(), "A Haste Unearthed Dinosaur should enter untapped.");
         Check(GameBoard(game).GetCardsInPlay().Count(card => card == haste) == 1, "Unearthed should not add a card to CardsInPlay more than once.");

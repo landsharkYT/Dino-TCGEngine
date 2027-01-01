@@ -1,0 +1,118 @@
+{
+  "formatVersion": 1,
+  "name": "Tundra Ice Age Tempo Control",
+  "cards": [
+    {
+      "cardGuid": "08a20b95-cabf-4c39-bf40-0717593d3536",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "0992335d-c376-4e78-b8c2-9e5164b72b95",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "0febec18-8a03-40fa-9df1-884701296141",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "1156ac53-48d4-4425-8e7f-5c6584a265b2",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "1c1b0522-431b-425b-82c9-4c857b8f99b3",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "2cac2cf2-4fb4-41c4-b338-5f66b9f4e339",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "2e949319-13f4-4daa-b9e3-8012ac16e146",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "3d146fb0-6e51-40cb-bf7c-3d886d181f6b",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "47ec12a7-a6cc-4fcf-86b1-0b88c8679150",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "4848ad6c-eb08-48e7-bbfe-8e7a7c85ca9e",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "49a049dc-1207-43d4-8611-ca00bf2726e4",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "4b365cfc-2b8b-4577-adca-1ff50275a909",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "5f335b94-c851-43db-b821-5480d9d2c2ec",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "65a1e7e7-2476-446c-9197-f457280c178e",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "6f1f7678-0815-402b-9a40-a45695744e61",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "71b31ac8-8240-4c91-b567-7cccca34b23c",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "7dfecb6c-4ff8-4c37-a350-9bc1a3877167",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "93932898-ccf9-4232-885d-21827bc237da",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "9d142f22-f613-442a-82a3-b9fefca11ebc",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "b5bf00a3-7d80-4a35-8dea-e4c94d62f484",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "b836bcbf-61d8-4477-9503-7a73932bd2e2",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "bdee560e-1856-4a73-b2b2-fc03a834a8b3",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "c3640fa1-cb87-4191-ab2d-de7ea69ae16d",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "e08fb8ab-ba02-4264-a415-1f3268bff70b",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "e5af79e3-a45d-428d-9f86-a5331129a102",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "eac39c4e-9b2d-404b-8dbe-1620ccd834c2",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "f1640fa9-045c-4eee-bc9c-75884935812d",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "f63c96c3-025f-4d42-a769-29317e7ae0e8",
+      "quantity": 2
+    }
+  ]
+}

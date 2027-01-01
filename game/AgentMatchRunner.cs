@@ -56,7 +56,19 @@ public sealed class AgentMatchRunner
                 }
                 if (answer.Action == null || !game.SubmitAgentAction(actor, answer.Action))
                 {
-                    source.ReceiveFeedback("Action was rejected.");
+                    if (answer.Action?.Type == AgentActionKind.FinishBlockerDeclaration &&
+                        decision == AgentDecisionKind.BlockerDeclaration &&
+                        game.CombatState.Blockers.Values.All(blockers => blockers.Count == 0))
+                    {
+                        source.ReceiveFeedback("Blocker set rejected without committing it. " +
+                            "A Fearsome attacker needs zero or at least two blockers, " +
+                            "unless a card permits a lone blocker. " +
+                            "Use clearProposedBlocks to choose again.");
+                    }
+                    else
+                    {
+                        source.ReceiveFeedback("Action was rejected.");
+                    }
                     consecutiveRejections++;
                     if (consecutiveRejections >= 32)
                     {
@@ -145,20 +157,32 @@ public sealed class AgentMatchRunner
     private static bool TryGetDecision(GameInstance game, PlayerState playerOne, PlayerState playerTwo, out PlayerState? actor, out AgentDecisionKind decision)
     {
         decision = AgentDecisionKind.TurnAction;
+        if (game.GetPendingCardChoice(playerOne) != null)
+        {
+            actor = playerOne;
+            decision = AgentDecisionKind.PendingCardChoice;
+            return true;
+        }
+        if (game.GetPendingCardChoice(playerTwo) != null)
+        {
+            actor = playerTwo;
+            decision = AgentDecisionKind.PendingCardChoice;
+            return true;
+        }
+        if (game.GetPendingBiomeChoice(playerOne) != null)
+        {
+            actor = playerOne;
+            decision = AgentDecisionKind.PendingBiomeChoice;
+            return true;
+        }
+        if (game.GetPendingBiomeChoice(playerTwo) != null)
+        {
+            actor = playerTwo;
+            decision = AgentDecisionKind.PendingBiomeChoice;
+            return true;
+        }
         if (game.IsResponseWindowOpen())
         {
-            if (game.GetPendingCardChoice(playerOne) != null)
-            {
-                actor = playerOne;
-                decision = AgentDecisionKind.PendingCardChoice;
-                return true;
-            }
-            if (game.GetPendingCardChoice(playerTwo) != null)
-            {
-                actor = playerTwo;
-                decision = AgentDecisionKind.PendingCardChoice;
-                return true;
-            }
             actor = game.GetPriorityPlayer();
             decision = AgentDecisionKind.ResponsePriority;
             return actor != null;

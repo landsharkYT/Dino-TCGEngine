@@ -34,6 +34,11 @@ public sealed class OverpopulationInstantEffect : InstantEffect
         }
         foreach (var hostEntry in hostsWithAdaptations)
         {
+            if (!game.Board.CanDestroyAttachedAdaptations(hostEntry.Host))
+            {
+                return false;
+            }
+
             foreach (CardInstance attachedCard in hostEntry.Host.GetAttachedCards())
             {
                 if (attachedCard.GetCardType() != CardType.Adaptation)

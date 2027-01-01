@@ -181,6 +181,54 @@ public sealed class AgentMatchRunnerTests
         Assert.Equal("Action was rejected.", Assert.Single(feedback));
         Assert.Empty(answers);
     }
+    [Fact]
+    public async Task DefenderClearsRejectedBlockerSetAndCommitsAgain()
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame(GameInstance.GamePhases.Combat);
+        GameInstance game = fixture.Game;
+        CardInstance attacker = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains, keywords: new[] { Keywords.Fearsome });
+        CardInstance blocker = GameEngineCliHarness.InPlay(fixture, fixture.Opponent, BiomeType.Plains);
+        Assert.True(game.DeclareAttackers(fixture.Active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
+
+        AgentAction block = new AgentAction { Type = AgentActionKind.DeclareBlocker, AttackerInstanceId = attacker.GetInstanceID(), BlockerInstanceId = blocker.GetInstanceID() };
+        AgentAction finish = new AgentAction { Type = AgentActionKind.FinishBlockerDeclaration };
+        AgentAction clear = new AgentAction { Type = AgentActionKind.ClearProposedBlocks };
+        Assert.False(game.SubmitAgentAction(fixture.Active, clear));
+        Queue<AgentAction> actions = new Queue<AgentAction>(new[] { block, finish, clear, finish });
+        List<AgentAttackerObservation> attackerViews = new List<AgentAttackerObservation>();
+        List<string> feedback = new List<string>();
+        DelegateAgentActionSource defender = new DelegateAgentActionSource(observation =>
+        {
+            Assert.Equal(AgentDecisionKind.BlockerDeclaration, observation.Decision);
+            Assert.False(blocker.IsTapped());
+            attackerViews.Add(Assert.Single(observation.Combat!.Attackers));
+            return AgentActionSourceResult.FromAction(actions.Dequeue());
+        }, feedback.Add);
+        DelegateAgentActionSource active = new DelegateAgentActionSource(observation =>
+        {
+            Assert.Equal(AgentDecisionKind.ResponsePriority, observation.Decision);
+            Assert.Equal(GameInstance.CombatStep.Damage, observation.Combat!.Step);
+            return AgentActionSourceResult.EndOfInput();
+        }, message => Assert.Fail($"Unexpected attacker feedback: {message}"));
+        IAgentActionSource first = active;
+        IAgentActionSource second = defender;
+        if (fixture.Active == fixture.Second)
+        {
+            (first, second) = (second, first);
+        }
+
+        MatchRunResult result = await new AgentMatchRunner(first, second).RunAsync(game, fixture.First, fixture.Second);
+
+        Assert.Equal(MatchRunOutcome.Interrupted, result.Outcome);
+        Assert.Empty(actions);
+        Assert.Contains("Use clearProposedBlocks to choose again.", Assert.Single(feedback));
+        Assert.All(attackerViews, view => Assert.Empty(view.AssignedBlockerInstanceIds));
+        Assert.Empty(attackerViews[0].ProposedBlockerInstanceIds);
+        Assert.Equal(blocker.GetInstanceID(), Assert.Single(attackerViews[1].ProposedBlockerInstanceIds));
+        Assert.Equal(blocker.GetInstanceID(), Assert.Single(attackerViews[2].ProposedBlockerInstanceIds));
+        Assert.Empty(attackerViews[3].ProposedBlockerInstanceIds);
+    }
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

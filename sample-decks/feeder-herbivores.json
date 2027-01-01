@@ -1,0 +1,122 @@
+{
+  "formatVersion": 1,
+  "name": "Feeder Herbivores",
+  "cards": [
+    {
+      "cardGuid": "0698a8ca-b3dc-4d86-84c3-c7c14e0bd593",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "0855d6db-499e-4f3d-89bd-861e967e0129",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "08a20b95-cabf-4c39-bf40-0717593d3536",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "1149516d-a6c3-441a-906c-650544f71305",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "13b79517-3525-42dc-a894-572c7327e372",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "14098dd2-573a-4def-8af4-1fe8d0447c40",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "1c12954b-350d-4748-9a00-3a58bc492df4",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "1c1b0522-431b-425b-82c9-4c857b8f99b3",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "2ed2bd80-f5d1-4f13-9517-52b84876fb45",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "4b365cfc-2b8b-4577-adca-1ff50275a909",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "50582585-9c75-471c-ba2b-547c50767dbb",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "65a1e7e7-2476-446c-9197-f457280c178e",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "6bfe05cd-b510-4c10-8a01-d9ef25ac3edd",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "7d6e854a-0650-4991-b289-68cd459aeffc",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "7dfecb6c-4ff8-4c37-a350-9bc1a3877167",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "8588d4c1-e3a5-4981-bfeb-0ff9079830c5",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "88e28656-5557-4296-b996-59291a86c2c3",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "98de19c7-1ce7-447e-bfca-fd3e9d1da9f0",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "a795b186-26e5-4871-9f80-c352ab7fa485",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "a9a2ed51-b580-485b-bff2-4ea5170630bd",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "acd155eb-4bc8-4f4a-8e37-34bda71e032f",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "be13eb7b-c16d-4073-8619-dcd24944af0e",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "c2b90436-fd4e-4f41-9191-312d2d22ad1b",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "d12a3e0d-fc26-42d2-a362-0bb8376fcd20",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "dcda1e9c-5a24-4498-8bdf-146675dc309e",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "e53a6d11-f2d5-41a4-8d40-3a87ad343f51",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "eac39c4e-9b2d-404b-8dbe-1620ccd834c2",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "f04d1127-b8dc-4ea8-9559-fabe4828699f",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "fb158c61-4b64-4680-afa5-f78e90c6c726",
+      "quantity": 1
+    }
+  ]
+}

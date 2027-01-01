@@ -1,5 +1,7 @@
 public static class AdaptationPassiveEffects
 {
+    private const string BombusAbilityKey = "bombus-cerdanyensis-effect";
+
     public static int GetStatBonus(CardInstance host, TemporaryStat stat)
     {
         if (host == null)
@@ -95,7 +97,21 @@ public static class AdaptationPassiveEffects
                 }
             }
         }
+        if (keyword.Equals(Keywords.Feeder.Name, StringComparison.OrdinalIgnoreCase) && CountAttachedAbilityKey(host, BombusAbilityKey) > 0)
+        {
+            highestLevel = Math.Max(highestLevel, 1);
+        }
         return highestLevel;
+    }
+    public static int GetBombusFeederBonus(CardInstance host)
+    {
+        int bombusCount = CountAttachedAbilityKey(host, BombusAbilityKey);
+        if (bombusCount == 0)
+        {
+            return 0;
+        }
+
+        return host.HasFeederFromNonBombusSource() ? bombusCount : bombusCount - 1;
     }
     public static bool HasGrantedTrait(CardInstance host, string trait)
     {
@@ -163,5 +179,28 @@ public static class AdaptationPassiveEffects
             }
         }
         return false;
+    }
+    public static int CountAttachedAbilityKey(CardInstance host, string abilityKey)
+    {
+        if (host == null || string.IsNullOrWhiteSpace(abilityKey))
+        {
+            return 0;
+        }
+
+        int count = 0;
+        foreach (CardInstance adaptation in host.GetAttachedCards())
+        {
+            if (adaptation.GetCardType() != CardType.Adaptation || adaptation.GetCurrentZoneName() != CardZones.Attached)
+            {
+                continue;
+            }
+
+            if (adaptation.GetCurrentAbilityKeys().Contains(abilityKey, StringComparer.OrdinalIgnoreCase))
+            {
+                count++;
+            }
+        }
+
+        return count;
     }
 }

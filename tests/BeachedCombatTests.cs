@@ -7,7 +7,7 @@ public sealed class BeachedCombatTests
     {
         GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out _);
         CardInstance attacker = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Plains, aquatic: true);
-        Assert.True(attacker.UntapCard());
+        Assert.False(attacker.IsTapped());
 
         Assert.False(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
         Assert.False(attacker.IsTapped());
@@ -33,8 +33,8 @@ public sealed class BeachedCombatTests
         {
             Assert.True(blocker.AddTrait(Traits.Flying));
         }
-        Assert.True(attacker.UntapCard());
-        Assert.True(blocker.UntapCard());
+        Assert.False(attacker.IsTapped());
+        Assert.False(blocker.IsTapped());
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
         GameTestSetup.CloseEmptyResponseWindow(game);
 
@@ -51,8 +51,8 @@ public sealed class BeachedCombatTests
         GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState defender);
         CardInstance attacker = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Plains);
         CardInstance blocker = BeachedTestFixtures.PutDinosaurInPlay(game.Board, defender, BiomeType.Plains, aquatic: true);
-        Assert.True(attacker.UntapCard());
-        Assert.True(blocker.UntapCard());
+        Assert.False(attacker.IsTapped());
+        Assert.False(blocker.IsTapped());
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
         GameTestSetup.CloseEmptyResponseWindow(game);
 
@@ -65,8 +65,8 @@ public sealed class BeachedCombatTests
         GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState defender);
         CardInstance attacker = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Plains, aquatic: true, keywords: new[] { Keywords.Amphibious });
         CardInstance blocker = BeachedTestFixtures.PutDinosaurInPlay(game.Board, defender, BiomeType.Plains, aquatic: true, keywords: new[] { Keywords.Amphibious });
-        Assert.True(attacker.UntapCard());
-        Assert.True(blocker.UntapCard());
+        Assert.False(attacker.IsTapped());
+        Assert.False(blocker.IsTapped());
         Assert.False(game.Board.IsBeached(attacker));
         Assert.False(game.Board.IsBeached(blocker));
 
@@ -79,7 +79,7 @@ public sealed class BeachedCombatTests
     {
         GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState defender);
         CardInstance attacker = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Plains);
-        Assert.True(attacker.UntapCard());
+        Assert.False(attacker.IsTapped());
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
         GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(attacker.AddTrait(Traits.Aquatic));
@@ -101,8 +101,8 @@ public sealed class BeachedCombatTests
         CardInstance attacker = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Plains);
         Assert.True(attacker.AddTrait(Traits.Flying));
         CardInstance blocker = BeachedTestFixtures.PutDinosaurInPlay(game.Board, defender, BiomeType.Plains, keywords: new[] { Keywords.Reach });
-        Assert.True(attacker.UntapCard());
-        Assert.True(blocker.UntapCard());
+        Assert.False(attacker.IsTapped());
+        Assert.False(blocker.IsTapped());
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
         GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareBlocker(defender, attacker, blocker));
@@ -125,8 +125,8 @@ public sealed class BeachedCombatTests
         GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState defender);
         CardInstance attacker = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Plains);
         CardInstance blocker = BeachedTestFixtures.PutDinosaurInPlay(game.Board, defender, BiomeType.Plains);
-        Assert.True(attacker.UntapCard());
-        Assert.True(blocker.UntapCard());
+        Assert.False(attacker.IsTapped());
+        Assert.False(blocker.IsTapped());
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
         GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareBlocker(defender, attacker, blocker));
@@ -147,7 +147,7 @@ public sealed class BeachedCombatTests
     {
         GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState defender);
         CardInstance attacker = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Plains);
-        Assert.True(attacker.UntapCard());
+        Assert.False(attacker.IsTapped());
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
         GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(attacker.AddTrait(Traits.Aquatic));
@@ -177,8 +177,8 @@ public sealed class BeachedCombatTests
         CardInstance attacker = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Plains, keywords: attackerKeywords);
         Assert.True(attacker.AddTrait(Traits.Flying));
         CardInstance blocker = BeachedTestFixtures.PutDinosaurInPlay(game.Board, defender, BiomeType.Plains, keywords: new[] { Keywords.Reach });
-        Assert.True(attacker.UntapCard());
-        Assert.True(blocker.UntapCard());
+        Assert.False(attacker.IsTapped());
+        Assert.False(blocker.IsTapped());
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
         GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareBlocker(defender, attacker, blocker));
@@ -202,9 +202,9 @@ public sealed class BeachedCombatTests
         Assert.True(attacker.AddKeyword(Keywords.Fearsome.Name, 1));
         CardInstance removedBlocker = BeachedTestFixtures.PutDinosaurInPlay(game.Board, defender, BiomeType.Plains, keywords: new[] { Keywords.Reach });
         CardInstance remainingBlocker = BeachedTestFixtures.PutDinosaurInPlay(game.Board, defender, BiomeType.Plains, keywords: new[] { Keywords.Reach });
-        Assert.True(attacker.UntapCard());
-        Assert.True(removedBlocker.UntapCard());
-        Assert.True(remainingBlocker.UntapCard());
+        Assert.False(attacker.IsTapped());
+        Assert.False(removedBlocker.IsTapped());
+        Assert.False(remainingBlocker.IsTapped());
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
         GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(game.DeclareBlocker(defender, attacker, removedBlocker));
@@ -229,8 +229,8 @@ public sealed class BeachedCombatTests
         PlayerState defenderPlayer = new PlayerState(new Deck());
         CardInstance attacker = BeachedTestFixtures.PutDinosaurInPlay(board, attackerPlayer, BiomeType.Plains, attack: 6, keywords: new[] { Keywords.DoubleStrike });
         CardInstance blocker = BeachedTestFixtures.PutDinosaurInPlay(board, defenderPlayer, BiomeType.Plains);
-        Assert.True(attacker.UntapCard());
-        Assert.True(blocker.UntapCard());
+        Assert.False(attacker.IsTapped());
+        Assert.False(blocker.IsTapped());
         CombatResolver resolver = new CombatResolver(board);
         CombatState combat = new CombatState();
         combat.BeginCombat();
@@ -264,8 +264,8 @@ public sealed class BeachedCombatTests
         CardInstance blocker = BeachedTestFixtures.PutDinosaurInPlay(board, defenderPlayer, BiomeType.Plains, attack: 6, keywords: new[] { Keywords.DoubleStrike });
         Assert.True(attacker.AddTrait(Traits.Flying));
         Assert.True(blocker.AddTrait(Traits.Flying));
-        Assert.True(attacker.UntapCard());
-        Assert.True(blocker.UntapCard());
+        Assert.False(attacker.IsTapped());
+        Assert.False(blocker.IsTapped());
         CombatResolver resolver = new CombatResolver(board);
         CombatState combat = new CombatState();
         combat.BeginCombat();
@@ -294,7 +294,7 @@ public sealed class BeachedCombatTests
     {
         GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out _);
         CardInstance attacker = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Plains);
-        Assert.True(attacker.UntapCard());
+        Assert.False(attacker.IsTapped());
         Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
         GameTestSetup.CloseEmptyResponseWindow(game);
         Assert.True(attacker.AddTrait(Traits.Aquatic));

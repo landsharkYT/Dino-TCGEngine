@@ -73,7 +73,7 @@ public sealed class SpinosaurusPhenomenonTests
             AbilityKeys = abilityKeys
         };
         CardInstance dinosaur = new CardInstance(data, id);
-        Assert.True(board.AddCardToBoard(player, dinosaur, biome));
+        Assert.True(board.AddCardToBoard(player, dinosaur, biome, 1));
         Assert.True(dinosaur.AddTrait(Traits.Aquatic));
         return dinosaur;
     }

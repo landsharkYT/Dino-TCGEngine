@@ -146,7 +146,7 @@ public sealed class ShatterArmorAndThickSkullTests
     {
         Scenario scenario = ReadyScenario("thick-skull-effect");
         CardInstance other = CreateDinosaur(172001);
-        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, other, BiomeType.Tundra));
+        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, other, BiomeType.Tundra, scenario.Game.GetTurnCount));
         Assert.True(other.AddTemporaryStatModifier(TemporaryStat.Defense, -1, scenario.Game.GetTurnCount, TemporaryStatModifierDuration.EndOfTurn, scenario.Game.GetTurnCount + 1));
 
         PlayAndResolve(scenario);
@@ -244,12 +244,12 @@ public sealed class ShatterArmorAndThickSkullTests
         BoardState board = new BoardState();
         PlayerState player = new PlayerState(new Deck());
         CardInstance card = CreateDinosaur(172005);
-        Assert.True(board.AddCardToBoard(player, card, BiomeType.Tundra));
+        Assert.True(board.AddCardToBoard(player, card, BiomeType.Tundra, 1));
         Assert.True(card.ApplyArmorDamage(2));
         Assert.Equal(0, card.GetCurrentDefense());
 
         Assert.True(board.SendCardToTarpits(card));
-        Assert.True(board.AddCardToBoard(player, card, BiomeType.Tundra));
+        Assert.True(board.AddCardToBoard(player, card, BiomeType.Tundra, 1));
 
         Assert.Equal(2, card.GetCurrentDefense());
     }
@@ -266,7 +266,7 @@ public sealed class ShatterArmorAndThickSkullTests
         PlayerState active = game.GetActivePlayer()!;
         PlayerState opponent = active == first ? second : first;
         CardInstance target = CreateDinosaur(172100);
-        Assert.True(game.Board.AddCardToBoard(active, target, BiomeType.Tundra));
+        Assert.True(game.Board.AddCardToBoard(active, target, BiomeType.Tundra, game.GetTurnCount));
 
         CardInstance instant = CreateInstant(172101, abilityKey);
         Assert.True(instant.SendToHand());

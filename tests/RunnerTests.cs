@@ -4,10 +4,10 @@ internal static partial class SmokeTests
     {
         var game = NewStartedGame(out var active, out var opponent);
         AdvanceToMain(game);
-        var runner = Instance(400, keywords: new List<KeywordType> { Keywords.Runner });
+        var runner = Instance(400, keywords: new List<KeywordType> { Keywords.Runner, Keywords.Haste });
         runner.SendToHand();
         active.Hand.Push(runner);
-        Check(active.AddBiomass(10) && game.PlayCard(active, runner, BiomeType.Tundra) && runner.UntapCard(), "The active player's Runner should enter play and be untapped for the action tests.");
+        Check(active.AddBiomass(10) && game.PlayCard(active, runner, BiomeType.Tundra) && !runner.IsTapped(), "The active player's Runner should enter play and be untapped for the action tests.");
         GameTestSetup.CloseEmptyResponseWindow(game);
 
         Check(game.UseRunner(active, runner, BiomeType.Wetlands), "The active player should be able to use Runner during Main.");
@@ -24,19 +24,16 @@ internal static partial class SmokeTests
         var outsideMainGame = NewStartedGame(out var outsideMainPlayer, out _);
         AdvanceToMain(outsideMainGame);
         var outsideMainRunner = Instance(401, keywords: new List<KeywordType> { Keywords.Runner });
-        outsideMainRunner.SendToHand();
-        outsideMainPlayer.Hand.Push(outsideMainRunner);
-        Check(outsideMainPlayer.AddBiomass(10) && outsideMainGame.PlayCard(outsideMainPlayer, outsideMainRunner, BiomeType.Tundra) && outsideMainRunner.UntapCard(), "The Runner should be prepared before leaving Main.");
-        GameTestSetup.CloseEmptyResponseWindow(outsideMainGame);
+        Check(outsideMainGame.Board.AddCardToBoard(outsideMainPlayer, outsideMainRunner, BiomeType.Tundra, outsideMainGame.GetTurnCount), "An established Runner should be in play before leaving Main.");
         Check(GameTestSetup.AdvanceToCombat(outsideMainGame), "The game should enter Combat.");
         Check(!outsideMainGame.UseRunner(outsideMainPlayer, outsideMainRunner, BiomeType.Wetlands), "Runner should be rejected outside Main.");
 
         var normalMigrationGame = NewStartedGame(out var normalPlayer, out _);
         AdvanceToMain(normalMigrationGame);
-        var normalRunner = Instance(402, keywords: new List<KeywordType> { Keywords.Runner });
+        var normalRunner = Instance(402, keywords: new List<KeywordType> { Keywords.Runner, Keywords.Haste });
         normalRunner.SendToHand();
         normalPlayer.Hand.Push(normalRunner);
-        Check(normalPlayer.AddBiomass(10) && normalMigrationGame.PlayCard(normalPlayer, normalRunner, BiomeType.Tundra) && normalRunner.UntapCard(), "The Runner should enter play untapped for the migration test.");
+        Check(normalPlayer.AddBiomass(10) && normalMigrationGame.PlayCard(normalPlayer, normalRunner, BiomeType.Tundra) && !normalRunner.IsTapped(), "The Runner should enter play untapped for the migration test.");
         GameTestSetup.CloseEmptyResponseWindow(normalMigrationGame);
         Check(normalMigrationGame.MigrateCard(normalPlayer, normalRunner, BiomeType.Wetlands), "Normal migration should move the Runner first.");
         GameTestSetup.CloseEmptyResponseWindow(normalMigrationGame);
@@ -51,7 +48,7 @@ internal static partial class SmokeTests
         var opponent = new PlayerState(new Deck());
         var runner = Instance(410, keywords: new List<KeywordType> { Keywords.Runner });
 
-        Check(board.AddCardToBoard(controller, runner, BiomeType.Tundra) && runner.UntapCard(), "The boardState Runner should enter play under its controller.");
+        Check(board.AddCardToBoard(controller, runner, BiomeType.Tundra, 1) && !runner.IsTapped(), "The boardState Runner should enter play under its controller.");
         Check(board.MigrateWithRunner(controller, runner, BiomeType.Wetlands), "The controller should be able to use Runner through boardState.");
         Check(runner.GetCurrentBiome() == BiomeType.Wetlands, "A successful boardState Runner migration should change biome.");
 
@@ -59,11 +56,11 @@ internal static partial class SmokeTests
         Check(runner.GetCurrentBiome() == BiomeType.Wetlands, "An opponent's rejected Runner use should not change biome.");
 
         var unregisteredRunner = Instance(411, keywords: new List<KeywordType> { Keywords.Runner });
-        Check(unregisteredRunner.DinoEnterPlay(BiomeType.Tundra) && unregisteredRunner.UntapCard() && !board.MigrateWithRunner(controller, unregisteredRunner, BiomeType.Wetlands), "A Runner that is not on the board should be rejected.");
+        Check(unregisteredRunner.DinoEnterPlay(BiomeType.Tundra, 1) && !unregisteredRunner.IsTapped() && !board.MigrateWithRunner(controller, unregisteredRunner, BiomeType.Wetlands), "A Runner that is not on the board should be rejected.");
         Check(unregisteredRunner.GetCurrentBiome() == BiomeType.Tundra, "An unregistered Runner rejection should preserve biome.");
 
         var failedRunner = Instance(412, keywords: new List<KeywordType> { Keywords.Runner });
-        Check(board.AddCardToBoard(controller, failedRunner, BiomeType.Tundra) && failedRunner.UntapCard() && !board.MigrateWithRunner(controller, failedRunner, BiomeType.Plains), "boardState should reject a non-adjacent Runner destination.");
+        Check(board.AddCardToBoard(controller, failedRunner, BiomeType.Tundra, 1) && !failedRunner.IsTapped() && !board.MigrateWithRunner(controller, failedRunner, BiomeType.Plains), "boardState should reject a non-adjacent Runner destination.");
         Check(failedRunner.GetCurrentBiome() == BiomeType.Tundra && !failedRunner.IsTapped(), "A failed boardState Runner migration should preserve biome and tap state.");
     }
 }

@@ -9,7 +9,7 @@ internal static partial class SmokeTests
     }
     private static void PutKeenEyesCard(BoardState board, PlayerState owner, CardInstance card, BiomeType biome)
     {
-        Check(board.AddCardToBoard(owner, card, biome) && card.UntapCard(), "Keen Eyes fixture cards should enter play untapped.");
+        Check(board.AddCardToBoard(owner, card, biome, 1) && !card.IsTapped(), "Keen Eyes fixture cards should enter play untapped.");
     }
     private static void KeenEyesTargetingSmoke()
     {

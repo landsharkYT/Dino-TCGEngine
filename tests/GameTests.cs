@@ -36,9 +36,10 @@ internal static partial class SmokeTests
         var aquatic = Instance(940, traits: new List<string> { Traits.Aquatic });
         aquatic.SendToHand();
         player.Hand.Push(aquatic);
+        int handBefore = player.Hand.Size();
         Check(player.AddBiomass(10), "The player should have enough biomass for the rejected play.");
         Check(!game.PlayCard(player, aquatic, BiomeType.Tundra), "GameInstance should reject Aquatic play outside Wetlands.");
-        Check(player.Hand.Size() == 8 && player.Hand.Peek() == aquatic && player.GetCurrentBiomass() == 10 && aquatic.GetCurrentZoneName() == "hand", "Rejected Aquatic play should return the card to hand and refund biomass.");
+        Check(player.Hand.Size() == handBefore && player.Hand.Peek() == aquatic && player.GetCurrentBiomass() == 10 && aquatic.GetCurrentZoneName() == "hand", "Rejected Aquatic play should return the card to hand and refund biomass.");
     }
     private static void FeederTimingAndLifecycleSmoke()
     {
@@ -72,7 +73,7 @@ internal static partial class SmokeTests
 
         Check(GameTestSetup.AdvanceToCombat(game) && game.GetCurrentPhase == GameInstance.GamePhases.Combat, "The Feeder controller should be able to leave Main normally.");
         Check(active.GetCurrentBiomass() == 2, "Leaving Main should not grant a second Feeder trigger in the same turn.");
-        Check(DeclareAttackersAndPassPriority(game, active, new List<CardInstance>()) && FinishBlockersAndPassPriority(game) && game.ResolveCombat() && game.AdvancePhase() && game.AdvancePhase() && game.AdvancePhase(), "The Feeder controller's second turn should complete through Cleanup.");
+        EndEmptyCombatTurn(game);
         Check(active.GetCurrentBiomass() == 0, "Unspent Feeder biomass should disappear during Cleanup.");
     }
 }

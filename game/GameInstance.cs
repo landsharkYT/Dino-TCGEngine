@@ -21,9 +21,13 @@ public class GameInstance
     private readonly DinosaurMigrationAbilityResolver _dinosaurMigrationAbilityResolver;
     private bool _isResolvingPendingEffect;
     private bool _combatStartPending;
+    private bool _upkeepWaitingForArchimylacris;
+    private bool _escapeReflexQueuedAtCombatEnd;
     private readonly CardAbilityEffectFactory _cardAbilityEffectFactory;
     private int _toxicSporesEffectsPending;
     private readonly object _stateLock = new object();
+    private readonly List<PublicCardReveal> _publicCardReveals = new();
+    private readonly HashSet<BiomeType> _attackBiomesThisTurn = new();
     private readonly HashSet<PlayerState> _openingPlayersPending = new HashSet<PlayerState>();
     private readonly HashSet<PlayerState> _playersAwaitingBottomCard = new HashSet<PlayerState>();
     public enum GamePhases
@@ -98,6 +102,21 @@ public class GameInstance
             return views.AsReadOnly();
         }
     }
+    public IReadOnlyList<PublicCardReveal> GetPublicCardReveals()
+    {
+        lock (_stateLock)
+        {
+            return _publicCardReveals.ToList().AsReadOnly();
+        }
+    }
+    internal void RecordPublicCardReveal(PlayerState player, CardInstance card)
+    {
+        lock (_stateLock)
+        {
+            int playerNumber = player == _player1 ? 1 : 2;
+            _publicCardReveals.Add(new PublicCardReveal(_turnCount, playerNumber, card.GetInstanceID(), card.GetCardName()));
+        }
+    }
     internal bool IsTopPendingEffectTargeting(CardInstance? target)
     {
         if (target == null)
@@ -123,18 +142,88 @@ public class GameInstance
     internal TriggeredAbilityResolver TriggeredAbilities => _triggeredAbilityResolver;
     internal CardAbilityEffectFactory CardAbilityEffects => _cardAbilityEffectFactory;
 
+    internal CardInstance? SummonDinosaurToken(PlayerState controller, BiomeType biome, Func<long, CardInstance> createToken)
+    {
+        lock (_stateLock)
+        {
+            if (_status != GameStatus.active ||
+                (controller != _player1 && controller != _player2) ||
+                createToken == null ||
+                !Biome.IsPlayableBiome(biome) ||
+                _turnCount < 1)
+            {
+                return null;
+            }
+
+            long instanceID = _idGenerator.GetNextID();
+            CardInstance token = createToken(instanceID);
+
+            if (token == null ||
+                !token.IsToken() ||
+                token.GetCardType() != CardType.Dino ||
+                token.GetInstanceID() != instanceID)
+            {
+                return null;
+            }
+
+            if (!_board.AddCardToBoard(controller, token, biome, _turnCount))
+            {
+                return null;
+            }
+
+            _cardActionResolver.ResolveCardEntryEffects(controller, token, null);
+            return token;
+        }
+    }
     internal bool HasFreePelagornisMigration(CardInstance card, BiomeType destination)
     {
         return _dinosaurMigrationAbilityResolver.HasFreeWetlandsMigration(card, destination);
     }
-    internal void ResolveSuccessfulDinosaurMigration(CardInstance card, BiomeType previousBiome, BiomeType destinationBiome)
+    internal bool MigrateForMatriarch(PlayerState player, CardInstance card, BiomeType destination)
+    {
+        return _isResolvingPendingEffect && _cardActionResolver.MigrateForMatriarch(player, card, destination);
+    }
+    internal void ResolveSuccessfulDinosaurMigration(CardInstance card, BiomeType previousBiome, BiomeType destinationBiome, bool wasNormalMigration = false)
     {
         _dinosaurMigrationAbilityResolver.ResolveSuccessfulMigration(card, previousBiome, destinationBiome, _turnCount);
+        _triggeredAbilityResolver.QueueHaidomyrmexMigrationTriggers(card, destinationBiome);
+        List<PendingEffect> mazothairosEffects = _triggeredAbilityResolver.CreateMazothairosActionEffects(card);
+        if (mazothairosEffects.Count > 0)
+        {
+            AddTriggeredEffects(mazothairosEffects, queueBehindPendingChoice: true);
+        }
         PlayerState? controller = _board.GetController(card);
         if (controller != null)
         {
             _triggeredAbilityResolver.QueuePurussaurusEntryTriggers(card, controller, destinationBiome);
         }
+        if (wasNormalMigration)
+        {
+            QueueFollowTheMatriarchEffects(card, previousBiome, destinationBiome);
+        }
+    }
+    private void QueueFollowTheMatriarchEffects(CardInstance host, BiomeType previousBiome, BiomeType destinationBiome)
+    {
+        PlayerState? controller = _board.GetController(host);
+        if (controller == null || !_board.IsCardInPlay(host))
+        {
+            return;
+        }
+
+        List<PendingEffect> effects = new();
+        foreach (CardInstance adaptation in host.GetAttachedCards())
+        {
+            if (adaptation.GetCardType() != CardType.Adaptation ||
+                adaptation.GetCurrentZoneName() != CardZones.Attached ||
+                !adaptation.GetCurrentAbilityKeys().Contains("follow-the-matriarch-effect", StringComparer.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            effects.Add(new FollowTheMatriarchMigrationEffect(adaptation, host, controller, previousBiome, destinationBiome));
+        }
+
+        AddTriggeredEffects(effects, queueBehindPendingChoice: true);
     }
     private bool DrawToHandHelper(PlayerState player, int num)
     {
@@ -375,32 +464,33 @@ public class GameInstance
     }
     private bool DrawCard()
     {
-        if(_status != GameStatus.active)
+        if (_status != GameStatus.active || _activePlayer == null)
         {
             return false;
         }
-        if(_activePlayer == null)
+        if (_currentPhase != GamePhases.Draw)
         {
             return false;
         }
-        if(_currentPhase != GamePhases.Draw)
+        int cardsToDraw = 2;
+        if (_turnCount == 1)
         {
-            return false;
+            cardsToDraw = 1;
         }
-        if(_turnCount == 1) // First player skips the draw phase of their first turn.
+        for (int draw = 0; draw < cardsToDraw; draw++)
         {
-            return true;
-        }
-        if (!_activePlayer.DrawCard())
-        {
-            PlayerState? winner = GetNonActivePlayer();
-            if(winner == null)
+            if (!_activePlayer.DrawCard())
             {
+                PlayerState? winner = GetNonActivePlayer();
+                if (winner == null)
+                {
+                    return false;
+                }
+                SetWinner(winner);
                 return false;
             }
-            SetWinner(winner);
-            return false;
         }
+
         return true;
     }
     internal bool ResolveEffectDraw(PlayerState player)
@@ -461,14 +551,19 @@ public class GameInstance
                 {
                     continue;
                 }
-                HashSet<string> handledAbilityKeys =  new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                PlayerState? adaptationOwner = _board.GetController(adaptation);
+                if (adaptationOwner == null)
+                {
+                    return false;
+                }
+                HashSet<string> handledAbilityKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (string abilityKey in adaptation.GetCurrentAbilityKeys())
                 {
                     if (!handledAbilityKeys.Add(abilityKey))
                     {
                         continue;
                     }
-                    if (!BuiltInAdaptationEffectRegistry.TryCreateUpkeepEffect(abilityKey, adaptation, host, player, out PendingEffect? effect))
+                    if (!BuiltInAdaptationEffectRegistry.TryCreateUpkeepEffect(abilityKey, adaptation, host, adaptationOwner, out PendingEffect? effect))
                     {
                         continue;
                     }
@@ -476,13 +571,121 @@ public class GameInstance
                     {
                         return false;
                     }
-                    if (!AddPendingEffect(effect, player))
+                    if (!AddPendingEffect(effect, adaptationOwner))
                     {
                         return false;
                     }
                 }
             }
         }
+        return true;
+    }
+    private bool QueueRiverbankErosionUpkeepEffects(PlayerState upkeepPlayer)
+    {
+        if (upkeepPlayer.Deck.Size() < 2)
+        {
+            return true;
+        }
+
+        foreach (CardInstance host in _board.CardsInPlay)
+        {
+            if (host.GetCardType() != CardType.Dino || !host.IsInPlay())
+            {
+                continue;
+            }
+
+            foreach (CardInstance adaptation in host.GetAttachedCards())
+            {
+                if (adaptation.GetCardType() != CardType.Adaptation ||
+                    adaptation.GetCurrentZoneName() != CardZones.Attached ||
+                    !adaptation.GetCurrentAbilityKeys().Contains("riverbank-erosion-effect", StringComparer.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                if (!AddPendingEffect(new RiverbankErosionUpkeepEffect(adaptation, upkeepPlayer), upkeepPlayer))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+    private bool QueueAdaptationMainEffects(PlayerState player)
+    {
+        List<PendingEffect> effects = new();
+
+        foreach (CardInstance host in _board.GetCardsControlledBy(player))
+        {
+            if (host.GetCardType() != CardType.Dino || !host.IsInPlay())
+            {
+                continue;
+            }
+
+            foreach (CardInstance adaptation in host.GetAttachedCards())
+            {
+                if (adaptation.GetCardType() != CardType.Adaptation || adaptation.GetCurrentZoneName() != CardZones.Attached)
+                {
+                    continue;
+                }
+
+                if (adaptation.GetCurrentAbilityKeys().Contains("carrion-cache-effect", StringComparer.OrdinalIgnoreCase))
+                {
+                    effects.Add(new CarrionCacheMainEffect(adaptation, host, player));
+                }
+            }
+        }
+
+        return AddTriggeredEffects(effects);
+    }
+    internal void RecordDeclaredAttackBiomes(IReadOnlyList<CardInstance> attackers)
+    {
+        foreach (CardInstance attacker in attackers)
+        {
+            _attackBiomesThisTurn.Add(attacker.GetCurrentBiome());
+        }
+    }
+    private bool QueueEndOfTurnEffects(PlayerState player)
+    {
+        List<PendingEffect> effects = new();
+
+        foreach (CardInstance host in _board.GetCardsControlledBy(player))
+        {
+            if (host.GetCardType() != CardType.Dino || !host.IsInPlay() || !host.DidAttackThisTurn())
+            {
+                continue;
+            }
+
+            foreach (CardInstance adaptation in host.GetAttachedCards())
+            {
+                if (adaptation.GetCardType() != CardType.Adaptation ||
+                    adaptation.GetCurrentZoneName() != CardZones.Attached ||
+                    !adaptation.GetCurrentAbilityKeys().Contains("second-wind-effect", StringComparer.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                effects.Add(new SecondWindEndTurnEffect(adaptation, host, player));
+            }
+        }
+
+        if (_attackBiomesThisTurn.Count >= 3 && _board.HasCurrentPhenomenonAbility("open-range-effect"))
+        {
+            effects.Add(new OpenRangeEndTurnEffect(_board.CurrentPhenomenon, player));
+        }
+
+        foreach ((CardInstance adaptation, PlayerState owner) in _board.GetScheduledShedSkinReturns())
+        {
+            effects.Add(new ShedSkinEndTurnEffect(adaptation, owner));
+        }
+
+        if (!AddTriggeredEffects(effects))
+        {
+            return false;
+        }
+
+        _board.ClearScheduledShedSkinReturns();
         return true;
     }
     private bool AdvancePhaseInternal()
@@ -513,6 +716,10 @@ public class GameInstance
                 {
                     return false;
                 }
+                if (!QueueRiverbankErosionUpkeepEffects(_activePlayer))
+                {
+                    return false;
+                }
                 if (!QueuePhenomenonUpkeepEffects(_activePlayer))
                 {
                     return false;
@@ -523,14 +730,28 @@ public class GameInstance
                 }
                 break;
             case GamePhases.Upkeep:
+                if (_upkeepWaitingForArchimylacris)
+                {
+                    _upkeepWaitingForArchimylacris = false;
+                    _currentPhase = GamePhases.Draw;
+                    break;
+                }
                 if(_activePlayer == null)
                 {
                     return false;
                 }
-                _board.ResolveNesting(_activePlayer, _idGenerator);
+                _board.ResolveNesting(_activePlayer, _idGenerator, _turnCount);
                 _board.ResolveSymbiosisUpkeep(_activePlayer);
                 _board.ResolveUpkeep(_activePlayer);
-                _board.CollectCardsSentToTarpits();
+                if (!_board.CollectCardsSentToTarpits() || !FlushArchimylacrisEffects())
+                {
+                    return false;
+                }
+                if (_responseWindow.IsOpen)
+                {
+                    _upkeepWaitingForArchimylacris = true;
+                    return true;
+                }
                 _currentPhase = GamePhases.Draw;
                 break;
             case GamePhases.Draw:
@@ -544,6 +765,10 @@ public class GameInstance
                     return false;
                 }
                 _board.ResolveFeeder(_activePlayer);
+                if (!QueueAdaptationMainEffects(_activePlayer))
+                {
+                    return false;
+                }
                 break;
             case GamePhases.Main:
                 if (_activePlayer == null)
@@ -562,6 +787,27 @@ public class GameInstance
                 {
                     return false;
                 }
+                if (!_escapeReflexQueuedAtCombatEnd)
+                {
+                    List<PendingEffect> escapeReflexEffects = new();
+
+                    foreach ((CardInstance adaptation, CardInstance host, PlayerState controller) in AdaptationCombatEffects.FindEscapeReflexTriggers(_board, _combatState))
+                    {
+                        escapeReflexEffects.Add(new EscapeReflexEndCombatEffect(adaptation, host, controller));
+                    }
+
+                    if (!AddTriggeredEffects(escapeReflexEffects))
+                    {
+                        return false;
+                    }
+
+                    _escapeReflexQueuedAtCombatEnd = true;
+
+                    if (escapeReflexEffects.Count > 0)
+                    {
+                        return true;
+                    }
+                }
                 if (!ResolveToxicSporesAtCombatEnd())
                 {
                     return false;
@@ -578,12 +824,25 @@ public class GameInstance
                 _currentPhase = GamePhases.End;
                 break;
             case GamePhases.End:
+                if (_activePlayer == null)
+                {
+                    return false;
+                }
+
                 _currentPhase = GamePhases.Cleanup;
+                if (!QueueEndOfTurnEffects(_activePlayer))
+                {
+                    return false;
+                }
                 break;
             case GamePhases.Cleanup:
                 return EndTurn();
             default:
                 return false;
+        }
+        if (!FlushArchimylacrisEffects())
+        {
+            return false;
         }
         CheckWinCondition();
         if(_status != GameStatus.active)
@@ -634,7 +893,16 @@ public class GameInstance
         {
             return false;
         }
+        if (!FlushArchimylacrisEffects())
+        {
+            return false;
+        }
+        if (_responseWindow.IsOpen)
+        {
+            return true;
+        }
         _activePlayer.ResetTurnState();
+        _attackBiomesThisTurn.Clear();
         if (_activePlayer == _player1)
         {
             _activePlayer = _player2;
@@ -647,7 +915,7 @@ public class GameInstance
         _currentPhase = GamePhases.Untap;
         return true;    
     }
-    public bool PlayCard(PlayerState player, CardInstance card, BiomeType biome, CardInstance? target = null) //target is for targetting keywords like swallow whole, devestate, intimidate
+    public bool PlayCard(PlayerState player, CardInstance card, BiomeType biome, CardInstance? target = null)
     {
         lock (_stateLock)
         {
@@ -658,6 +926,10 @@ public class GameInstance
     }
     private bool FinishCardPlayPriority(PlayerState player, bool played, bool windowWasOpen)
     {
+        if (played && _status == GameStatus.active && !FlushArchimylacrisEffects())
+        {
+            return false;
+        }
         if (!played || _status != GameStatus.active || _isResolvingPendingEffect)
         {
             return played;
@@ -822,14 +1094,35 @@ public class GameInstance
             return _combatCoordinator.DeclareAttackers(player, selectedAttackers, devastateTarget, grapplerTargets, hunterTargets);
         }
     }
-    public bool DeclareBlocker(PlayerState defender, CardInstance attacker, CardInstance blocker, CardInstance? grapplerTarget = null, IReadOnlyList<CardInstance>? tenontosaurusSources = null, bool payForTrilobite = false)
+    internal bool DeclareBlocker(PlayerState defender, CardInstance attacker, CardInstance blocker, CardInstance? grapplerTarget = null, IReadOnlyList<CardInstance>? tenontosaurusSources = null, bool payForTrilobite = false)
     {
         lock (_stateLock)
         {
             return _combatCoordinator.DeclareBlocker(defender, attacker, blocker, grapplerTarget, tenontosaurusSources, payForTrilobite);
         }
     }
-    public bool FinishBlockerDeclaration()
+    public bool ProposeBlock(PlayerState defender, CardInstance attacker, CardInstance blocker, CardInstance? grapplerTarget = null, IReadOnlyList<CardInstance>? tenontosaurusSources = null, bool payForTrilobite = false)
+    {
+        lock (_stateLock)
+        {
+            return _combatCoordinator.ProposeBlock(defender, attacker, blocker, grapplerTarget, tenontosaurusSources, payForTrilobite);
+        }
+    }
+    public bool ClearProposedBlocks(PlayerState defender)
+    {
+        lock (_stateLock)
+        {
+            return _combatCoordinator.ClearProposedBlocks(defender);
+        }
+    }
+    public bool CommitProposedBlocks(PlayerState defender)
+    {
+        lock (_stateLock)
+        {
+            return _combatCoordinator.CommitProposedBlocks(defender);
+        }
+    }
+    internal bool FinishBlockerDeclaration()
     {
         lock (_stateLock)
         {
@@ -847,7 +1140,7 @@ public class GameInstance
     {
         lock (_stateLock)
         {
-            if (HasPendingCardChoiceInternal())
+            if (HasPendingChoiceInternal())
             {
                 return false;
             }
@@ -934,7 +1227,7 @@ public class GameInstance
     {
         return _responseWindow.PriorityPlayer;
     }
-    private PlayerState? GetOpponent(PlayerState player)
+    internal PlayerState? GetOpponent(PlayerState player)
     {
         if(player == _player1)
         {
@@ -967,7 +1260,7 @@ public class GameInstance
             {
                 return false;
             }
-            if (HasPendingCardChoiceInternal())
+            if (HasPendingChoiceInternal())
             {
                 return false;
             }
@@ -1014,7 +1307,7 @@ public class GameInstance
             {
                 return false;
             }
-            if (_isResolvingPendingEffect || !HasPendingCardChoiceInternal())
+            if (_isResolvingPendingEffect || !HasPendingChoiceInternal())
             {
                 return _responseWindow.AddEffects(triggeredEffects, _activePlayer);
             }
@@ -1052,7 +1345,7 @@ public class GameInstance
             {
                 return false;
             }
-            if (HasPendingCardChoiceInternal())
+            if (HasPendingChoiceInternal())
             {
                 return false;
             }
@@ -1133,7 +1426,7 @@ public class GameInstance
             {
                 return false;
             }
-            if (HasPendingCardChoiceInternal())
+            if (HasPendingChoiceInternal())
             {
                 return false;
             }
@@ -1142,6 +1435,10 @@ public class GameInstance
                 return false;
             }
             if(card.GetCardType() != CardType.Instant)
+            {
+                return false;
+            }
+            if (!_board.CanPlayCardUnderCurrentPhenomenon(card))
             {
                 return false;
             }
@@ -1200,8 +1497,26 @@ public class GameInstance
             return true;
         }
         _currentPhase = GamePhases.Combat;
+        _escapeReflexQueuedAtCombatEnd = false;
         _combatState.BeginCombat();
         return true;
+    }
+    internal bool FlushArchimylacrisEffects()
+    {
+        IReadOnlyList<PendingEffect> effects = _board.TakeArchimylacrisEffects();
+        if (effects.Count == 0)
+        {
+            return true;
+        }
+
+        List<PendingEffect> orderedEffects = effects.OrderByDescending(effect => effect.Controller == _activePlayer).ToList();
+        if (AddTriggeredEffects(orderedEffects, queueBehindPendingChoice: true))
+        {
+            return true;
+        }
+
+        _board.QueueArchimylacrisEffects(effects);
+        return false;
     }
     private bool ResolveTopPendingEffect()
     {
@@ -1225,12 +1540,15 @@ public class GameInstance
         if (!effectResolved)
         {
             _responseWindow.PushEffect(effect);
-            if (effect is ICardChoicePendingEffect choiceEffect &&
-                choiceEffect.PendingChoice != null)
+            if (HasPendingChoiceInternal())
             {
                 _responseWindow.ResetPasses();
                 return true;
             }
+            return false;
+        }
+        if (!FlushArchimylacrisEffects())
+        {
             return false;
         }
         CheckWinCondition();
@@ -1253,6 +1571,11 @@ public class GameInstance
             {
                 return null;
             }
+            PendingCardChoice? combatChoice = _combatCoordinator.GetPendingTailAutotomyChoice(player);
+            if (combatChoice != null)
+            {
+                return combatChoice;
+            }
             if (_responseWindow.PeekEffect() is not ICardChoicePendingEffect choiceEffect)
             {
                 return null;
@@ -1269,7 +1592,15 @@ public class GameInstance
     {
         lock (_stateLock)
         {
-            if (_status != GameStatus.active || player == null || !_responseWindow.IsOpen)
+            if (_status != GameStatus.active || player == null)
+            {
+                return false;
+            }
+            if (_combatCoordinator.GetPendingTailAutotomyChoice(player) != null)
+            {
+                return _combatCoordinator.SubmitTailAutotomyChoice(player, selectedCard);
+            }
+            if (!_responseWindow.IsOpen)
             {
                 return false;
             }
@@ -1289,9 +1620,60 @@ public class GameInstance
             return ResolveTopPendingEffect();
         }
     }
-    private bool HasPendingCardChoiceInternal()
+    public PendingBiomeChoice? GetPendingBiomeChoice(PlayerState player)
     {
-        return _responseWindow.PeekEffect() is ICardChoicePendingEffect choiceEffect && choiceEffect.PendingChoice != null;
+        lock (_stateLock)
+        {
+            if (player == null || _responseWindow.PeekEffect() is not IBiomeChoicePendingEffect effect)
+            {
+                return null;
+            }
+
+            PendingBiomeChoice? choice = effect.PendingBiomeChoice;
+            if (choice == null || choice.Controller != player)
+            {
+                return null;
+            }
+
+            return choice;
+        }
+    }
+    public bool SubmitPendingBiomeChoice(PlayerState player, BiomeType? destination)
+    {
+        lock (_stateLock)
+        {
+            if (_status != GameStatus.active ||
+                player == null ||
+                !_responseWindow.IsOpen ||
+                _responseWindow.PeekEffect() is not IBiomeChoicePendingEffect effect)
+            {
+                return false;
+            }
+
+            PendingBiomeChoice? choice = effect.PendingBiomeChoice;
+            if (choice == null || choice.Controller != player)
+            {
+                return false;
+            }
+
+            if (!effect.SubmitBiomeChoice(destination))
+            {
+                return false;
+            }
+
+            return ResolveTopPendingEffect();
+        }
+    }
+    private bool HasPendingChoiceInternal()
+    {
+        PendingEffect? effect = _responseWindow.PeekEffect();
+
+        if (effect is ICardChoicePendingEffect cardChoice && cardChoice.PendingChoice != null)
+        {
+            return true;
+        }
+
+        return effect is IBiomeChoicePendingEffect biomeChoice && biomeChoice.PendingBiomeChoice != null;
     }
     internal bool ShuffleDeck(PlayerState player)
     {
@@ -1408,7 +1790,7 @@ public class GameInstance
             {
                 continue;
             }
-            if (!BuiltInPhenomenonEffectRegistry.TryCreateUpkeepEffect(abilityKey, phenomenon, player, out PendingEffect? effect))
+            if (!BuiltInPhenomenonEffectRegistry.TryCreateUpkeepEffect(abilityKey, phenomenon, player, _board, out PendingEffect? effect))
             {
                 continue;
             }

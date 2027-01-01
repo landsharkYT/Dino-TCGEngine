@@ -158,7 +158,7 @@ public sealed class GameEngineAgentObservationTests
     [Fact]
     public async Task DinosaurObservationShowsEffectiveStatsWithPassiveBonuses()
     {
-        CliGame fixture = GameEngineCliHarness.CreateGame();
+        CliGame fixture = GameEngineCliHarness.CreateGame(startingTurn: 2);
         CardInstance dinosaur = GameEngineCliHarness.InPlay(fixture, fixture.Active, BiomeType.Plains, keywords: new[] { Keywords.Territorial });
         RecordingSource active = new RecordingSource(() => "quit");
 
@@ -167,6 +167,43 @@ public sealed class GameEngineAgentObservationTests
         string observation = Assert.Single(active.Requests).Observation;
         Assert.Contains($"ATK {dinosaur.GetCurrentAttack() + 2} | DEF {dinosaur.GetCurrentDefense() + 1}", observation);
         Assert.Contains("    Status: none", observation);
+    }
+    [Fact]
+    public void ObservationsSeparateSummoningSicknessFromTimedAttackRestrictions()
+    {
+        CliGame fixture = GameEngineCliHarness.CreateGame();
+        GameInstance game = fixture.Game;
+        int turn = game.GetTurnCount;
+        CardInstance dinosaur = GameEngineCliHarness.Dinosaur();
+        Assert.True(game.Board.AddCardToBoard(fixture.Active, dinosaur, BiomeType.Plains, turn));
+
+        GameStatePrinter printer = new GameStatePrinter();
+        string view = printer.RenderPlayerView(game, fixture.Active, fixture.First, fixture.Second);
+        Assert.Contains("Summoning sickness: can block, cannot attack or pay tap costs this turn", view);
+        Assert.DoesNotContain("Cannot attack through turn", view);
+
+        AgentObservation observation = game.GetAgentObservationFor(fixture.Active, AgentDecisionKind.TurnAction);
+        AgentCardObservation card = Assert.Single(observation.CardsInPlay);
+        Assert.False(card.CanAttackThisTurn);
+        Assert.False(card.CanPayTapCostThisTurn);
+        Assert.True(card.CanBlockThisTurn);
+        AgentStatusObservation sickness = Assert.Single(card.Statuses);
+        Assert.Equal("summoning-sickness", sickness.Code);
+        Assert.Equal(turn, sickness.UntilTurn);
+
+        Assert.True(dinosaur.ExtendCannotAttackUntilTurn(turn + 1));
+        Assert.True(dinosaur.AddKeyword(Keywords.Haste.Name, Keywords.Haste.Level));
+        view = printer.RenderPlayerView(game, fixture.Active, fixture.First, fixture.Second);
+        Assert.DoesNotContain("Summoning sickness", view);
+        Assert.Contains($"Cannot attack through turn {turn + 1}", view);
+
+        observation = game.GetAgentObservationFor(fixture.Active, AgentDecisionKind.TurnAction);
+        card = Assert.Single(observation.CardsInPlay);
+        Assert.False(card.CanAttackThisTurn);
+        Assert.True(card.CanPayTapCostThisTurn);
+        AgentStatusObservation restriction = Assert.Single(card.Statuses);
+        Assert.Equal("cannot-attack", restriction.Code);
+        Assert.Equal(turn + 1, restriction.UntilTurn);
     }
     [Fact]
     public async Task DinosaurObservationShowsRestrictionsAndStoredModifiers()

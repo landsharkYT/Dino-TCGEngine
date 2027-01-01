@@ -30,7 +30,7 @@ public sealed class MappedStarvationTests
         CardInstance target =
             CreateDinosaur(83001, biomassCost: 5);
 
-        Assert.True(game.Board.AddCardToBoard(activePlayer, target, BiomeType.Tundra));
+        Assert.True(game.Board.AddCardToBoard(activePlayer, target, BiomeType.Tundra, game.GetTurnCount));
 
         CardInstance starvation =
             CreateStarvationCard(83002);
@@ -461,7 +461,7 @@ public sealed class MappedStarvationTests
 
         PlayerState targetController = targetOpponent ? opponent : active;
         CardInstance target = CreateDinosaur(83001, targetCost, targetKeywords: targetKeywords);
-        Assert.True(game.Board.AddCardToBoard(targetController, target, BiomeType.Tundra));
+        Assert.True(game.Board.AddCardToBoard(targetController, target, BiomeType.Tundra, game.GetTurnCount));
 
         AddBiomassRowCards(active, activeRowCards, 85000);
         AddBiomassRowCards(opponent, opponentRowCards, 86000);

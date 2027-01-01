@@ -31,7 +31,7 @@ internal static partial class SmokeTests
         AdvanceToCombat(game); EndEmptyCombatTurn(game); AdvanceToMain(game);
         Check(defenderPlayer.AddBiomass(10) && game.PlayCard(defenderPlayer, blocker, BiomeType.Tundra), "Combat setup should play blocker.");
         GameTestSetup.CloseEmptyResponseWindow(game);
-        Check(blocker.UntapCard(), "Combat setup should untap the blocker before the focused combat.");
+        Check(!blocker.IsTapped(), "Combat setup should untap the blocker before the focused combat.");
         AdvanceToCombat(game); EndEmptyCombatTurn(game); AdvanceToMain(game); AdvanceToCombat(game); return game;
     }
     private static CombatState CreateDirectCombatState(out BoardState board, out CombatResolver resolver, out PlayerState attackerPlayer, out PlayerState defenderPlayer, out CardInstance attacker, out CardInstance firstBlocker, out CardInstance secondBlocker)
@@ -43,9 +43,9 @@ internal static partial class SmokeTests
         attacker = Instance(1001);
         firstBlocker = Instance(1002);
         secondBlocker = Instance(1003);
-        Check(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Tundra), "The direct combat attacker should enter play.");
-        Check(board.AddCardToBoard(defenderPlayer, firstBlocker, BiomeType.Tundra), "The first direct combat blocker should enter play.");
-        Check(board.AddCardToBoard(defenderPlayer, secondBlocker, BiomeType.Tundra), "The second direct combat blocker should enter play.");
+        Check(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Tundra, 1), "The direct combat attacker should enter play.");
+        Check(board.AddCardToBoard(defenderPlayer, firstBlocker, BiomeType.Tundra, 1), "The first direct combat blocker should enter play.");
+        Check(board.AddCardToBoard(defenderPlayer, secondBlocker, BiomeType.Tundra, 1), "The second direct combat blocker should enter play.");
         var combatState = new CombatState();
         combatState.BeginCombat();
         combatState.Attackers.Add(attacker);
@@ -86,6 +86,8 @@ internal static partial class SmokeTests
         Check(game.GetCurrentPhase == GameInstance.GamePhases.Combat, "Empty combat should begin in Combat.");
         var active = game.GetActivePlayer()!;
         Check(DeclareAttackersAndPassPriority(game, active, new List<CardInstance>()) && FinishBlockersAndPassPriority(game) && game.ResolveCombat(), "Empty combat should resolve.");
-        Check(game.AdvancePhase() && game.AdvancePhase() && game.AdvancePhase(), "Empty combat should end the turn.");
+        Check(game.AdvancePhase() && game.AdvancePhase(), "Empty combat should reach Cleanup.");
+        GameTestSetup.DiscardDownToNine(game);
+        Check(game.AdvancePhase(), "Empty combat should end the turn.");
     }
 }

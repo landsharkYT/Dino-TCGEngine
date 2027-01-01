@@ -1,3 +1,5 @@
+internal sealed record PreparedCombatHit(CardInstance Source, CardInstance Target, int Damage, PlayerState? SourceController, PlayerState? TargetController, int LockingJawsCount);
+
 public class CombatResolver
 {
     private const string ShunosaurusAbilityKey = "shunosaurus-effect";
@@ -98,6 +100,25 @@ public class CombatResolver
         }
         return true;
     }
+    private static bool IsLandBiome(BiomeType biome)
+    {
+        return biome == BiomeType.Tundra || biome == BiomeType.Plains || biome == BiomeType.Scorched_Earth;
+    }
+    private bool IsCrossBiomeBlock(CardInstance blocker, CardInstance attacker)
+    {
+        return GetCombatBiome(blocker) != GetCombatBiome(attacker);
+    }
+    private bool CanUseLandBridges(CardInstance blocker, CardInstance attacker)
+    {
+        if (!_board.HasCurrentPhenomenonAbility(BuiltInPhenomenonEffectRegistry.LandBridgesAbilityKey))
+        {
+            return false;
+        }
+
+        BiomeType blockerBiome = blocker.GetCurrentBiome();
+        BiomeType attackerBiome = attacker.GetCurrentBiome();
+        return blocker.GetCurrentSize() >= 3 && IsLandBiome(blockerBiome) && IsLandBiome(attackerBiome) && Biome.AreAdjacent(blockerBiome, attackerBiome);
+    }
     private bool CanPassBasicBlockingChecks(CardInstance blocker, CardInstance attacker, PlayerState? activePlayer)
     {
         if(activePlayer == null)
@@ -120,7 +141,7 @@ public class CombatResolver
         {
             return false;
         }
-        if (GetCombatBiome(blocker) != GetCombatBiome(attacker))
+        if (IsCrossBiomeBlock(blocker, attacker) && !CanUseLandBridges(blocker, attacker))
         {
             return false;
         }
@@ -168,6 +189,12 @@ public class CombatResolver
         {
             return true;
         }
+        if (attackerIsAquatic &&
+            attackerBiome == BiomeType.Wetlands &&
+            AdaptationPassiveEffects.CountAttachedAbilityKey(blocker, "webbed-feet-effect") > 0)
+        {
+            return true;
+        }
         return false;
     }
     private bool CanPassApexRestriction(CardInstance blocker, CardInstance attacker)
@@ -180,7 +207,9 @@ public class CombatResolver
         {
             return true;
         }
-        return blocker.GetCurrentSize() >= attacker.GetCurrentSize();
+        int bracedStanceCount = AdaptationPassiveEffects.CountAttachedAbilityKey(blocker, "braced-stance-effect");
+        int sizeForApexBlocking = blocker.GetCurrentSize() + (2 * bracedStanceCount);
+        return sizeForApexBlocking >= attacker.GetCurrentSize();
     }
     private bool IsInPlay(CardInstance card)
     {
@@ -201,7 +230,7 @@ public class CombatResolver
         {
             return false;
         }
-        if (GetCombatBiome(blocker) != GetCombatBiome(attacker))
+        if (IsCrossBiomeBlock(blocker, attacker) && !combatState.LandBridgeBlockers.Contains(blocker))
         {
             return false;
         }
@@ -426,7 +455,11 @@ public class CombatResolver
     {
         return DeclareAttackers(player, selectedAttackers, activePlayer, combatState, 1, devestateTargets, grapplerTargets, null);
     }
-    public bool DeclareBlocker(PlayerState defender, PlayerState? nonActivePlayer, PlayerState? activePlayer, CardInstance attacker, CardInstance blocker, CombatState combatState, int currentTurn, CardInstance? grapplerTarget = null)
+    internal bool DeclareBlocker(PlayerState defender, PlayerState? nonActivePlayer, PlayerState? activePlayer, CardInstance attacker, CardInstance blocker, CombatState combatState, int currentTurn, CardInstance? grapplerTarget = null)
+    {
+        return DeclareBlocker(defender, nonActivePlayer, activePlayer, attacker, blocker, combatState, currentTurn, grapplerTarget, false);
+    }
+    internal bool DeclareBlocker(PlayerState defender, PlayerState? nonActivePlayer, PlayerState? activePlayer, CardInstance attacker, CardInstance blocker, CombatState combatState, int currentTurn, CardInstance? grapplerTarget, bool deferCorrosiveSpit)
     {
         if(defender == null || nonActivePlayer == null || attacker == null || blocker == null)
         {
@@ -448,6 +481,11 @@ public class CombatResolver
         {
             return false;
         }
+        bool usesLandBridge = IsCrossBiomeBlock(blocker, attacker);
+        if (usesLandBridge && combatState.LandBridgeBlockers.Count > 0)
+        {
+            return false;
+        }
         if(combatState.Blockers.Values.Any(existingBlockers => existingBlockers.Contains(blocker)))
         {
             return false;
@@ -460,12 +498,16 @@ public class CombatResolver
         {
             return false;
         }
-        if(!ResolveCorrosiveSpit(attacker, blocker))
+        if (!deferCorrosiveSpit && !ResolveCorrosiveSpit(attacker, blocker))
         {
             return false;
         }
         blocker.BreakCamo();
         combatState.Blockers[attacker].Add(blocker);
+        if (usesLandBridge)
+        {
+            combatState.LandBridgeBlockers.Add(blocker);
+        }
         blocker.TapCard();
         if(blocker.HasKeyword(Keywords.Grappler.Name) && grapplerTarget != null)
         {
@@ -492,7 +534,7 @@ public class CombatResolver
         }
         return blockers.Contains(hunterTarget);
     }
-    public bool FinishBlockerDeclaration(CombatState combatState, PlayerState? activePlayer, int currentTurn)
+    internal bool FinishBlockerDeclaration(CombatState combatState, PlayerState? activePlayer, int currentTurn)
     {
         if(!CanFinishBlockerDeclaration(combatState, activePlayer, currentTurn))
         {
@@ -522,6 +564,63 @@ public class CombatResolver
                 return false;
             }
         }
+        return true;
+    }
+    public bool CanFinishProposedBlocks(PlayerState defender, PlayerState? activePlayer, CombatState combatState, IReadOnlyList<ProposedBlock> proposals, int currentTurn)
+    {
+        if (defender == null || activePlayer == null || combatState == null || proposals == null)
+        {
+            return false;
+        }
+
+        Dictionary<CardInstance, List<CardInstance>> blockersByAttacker = new();
+        foreach (CardInstance attacker in combatState.Attackers)
+        {
+            blockersByAttacker.Add(attacker, new List<CardInstance>());
+        }
+
+        HashSet<CardInstance> usedBlockers = new();
+        int landBridgeBlockCount = combatState.LandBridgeBlockers.Count;
+        foreach (ProposedBlock proposal in proposals)
+        {
+            if (proposal == null ||
+                proposal.Attacker == null ||
+                proposal.Blocker == null ||
+                !blockersByAttacker.TryGetValue(proposal.Attacker, out List<CardInstance>? blockers) ||
+                !usedBlockers.Add(proposal.Blocker) ||
+                _board.GetController(proposal.Blocker) != defender ||
+                !CanBlock(proposal.Blocker, proposal.Attacker, activePlayer, currentTurn))
+            {
+                return false;
+            }
+
+            if (blockers.Count > 0 && !proposal.Attacker.HasKeyword(Keywords.Fearsome.Name))
+            {
+                return false;
+            }
+
+            if (IsCrossBiomeBlock(proposal.Blocker, proposal.Attacker))
+            {
+                landBridgeBlockCount++;
+                if (landBridgeBlockCount > 1)
+                {
+                    return false;
+                }
+            }
+
+            blockers.Add(proposal.Blocker);
+        }
+
+        foreach (CardInstance attacker in combatState.Attackers)
+        {
+            List<CardInstance> blockers = blockersByAttacker[attacker];
+            if (!HasEnoughBlockersForFearsome(attacker, blockers) ||
+                !HunterRequirementIsSatisfied(attacker, blockers, combatState, activePlayer, currentTurn))
+            {
+                return false;
+            }
+        }
+
         return true;
     }
     private bool HasEnoughBlockersForFearsome(CardInstance attacker, List<CardInstance> blockers)
@@ -614,8 +713,14 @@ public class CombatResolver
     private int GetBlockerDamage(CardInstance blocker, CardInstance attacker, CombatState combatState)
     {
         int damageBonus = _dinosaurCombatDamageCalculator.GetCombatDamageBonus(blocker, attacker, false, combatState);
-        int attackerDefense = _dinosaurCombatDamageCalculator.GetDefenseForCombatDamage(blocker, attacker, false);
         int blockerAttack = _dinosaurCombatDamageCalculator.GetCombatAttackAgainst(blocker, attacker);
+
+        int attackerDefense = _dinosaurCombatDamageCalculator.GetDefenseForCombatDamage(blocker, attacker, false);
+        if (blocker.HasKeyword(Keywords.Puncture.Name))
+        {
+            attackerDefense = 0;
+        }
+
         return Math.Max(0, blockerAttack + damageBonus - attackerDefense);
     }
     public void ResolveDamageAgainstBlocker(CardInstance attacker, CardInstance blocker, bool hasPuncture, ref int remainingAttack, List<(CardInstance source, CardInstance target, int damage)> pendingDamage, CombatState combatState)
@@ -634,6 +739,10 @@ public class CombatResolver
         }
         int remainingAttack = _dinosaurCombatDamageCalculator.GetCombatAttackAgainstBlockers(attacker, assignedBlockers);
         bool hasPuncture = ResolveCombatPuncture(attacker);
+        if (hasPuncture)
+        {
+            combatState.PunctureAttackers.Add(attacker);
+        }
         ApplyCrushToBlockers(attacker, assignedBlockers);
         foreach(CardInstance blocker in assignedBlockers)
         {
@@ -729,51 +838,112 @@ public class CombatResolver
             }
         return hasPuncture;
     }
+    private int ApplyProtectiveRibs(CardInstance source, CardInstance target, int damage, CombatState combatState)
+    {
+        if (!combatState.Attackers.Contains(source))
+        {
+            return damage;
+        }
+        if (!combatState.Blockers.TryGetValue(source, out List<CardInstance>? blockers) || !blockers.Contains(target))
+        {
+            return damage;
+        }
+
+        bool hasPuncture = source.HasKeyword(Keywords.Puncture.Name) || combatState.PunctureAttackers.Contains(source);
+        if (!hasPuncture)
+        {
+            return damage;
+        }
+
+        int ribsCount = AdaptationPassiveEffects.CountAttachedAbilityKey(target, "protective-ribs-effect");
+        return Math.Max(0, damage - ribsCount);
+    }
     public List<PendingEffect> ApplyPendingCombatDamage(List<(CardInstance source, CardInstance target, int damage)> pendingDamage, CombatState combatState)
     {
         return ApplyPendingCombatDamage(pendingDamage, combatState, -1, null);
     }
     public List<PendingEffect> ApplyPendingCombatDamage(List<(CardInstance source, CardInstance target, int damage)> pendingDamage, CombatState combatState, int currentTurn, PlayerState? activePlayer)
     {
-        List<PendingEffect> triggeredEffects = new List<PendingEffect>();
-        // Check prevention and capture controllers while both sides of each simultaneous hit are still in play.
-        List<(CardInstance source, CardInstance target, int damage, PlayerState? sourceController, PlayerState? targetController)> hitsWithControllers = pendingDamage
-            .Where(hit => !_dinosaurCombatDamageCalculator.PreventsCombatDamage(hit.source, hit.target, combatState.Attackers.Contains(hit.source)))
-            .Select(hit => (hit.source, hit.target, hit.damage, _board.GetController(hit.source), _board.GetController(hit.target)))
-            .ToList();
-        List<(CardInstance source, CardInstance target)> gorgeEvents = new List<(CardInstance source, CardInstance target)>();
-        foreach ((CardInstance source, CardInstance target, int damage, PlayerState? sourceController, PlayerState? targetController) in hitsWithControllers)
+        List<PreparedCombatHit> preparedHits = PrepareCombatDamage(pendingDamage, combatState);
+        return ApplyPreparedCombatDamage(preparedHits, combatState, currentTurn, activePlayer);
+    }
+    internal List<PreparedCombatHit> PrepareCombatDamage(List<(CardInstance source, CardInstance target, int damage)> pendingDamage, CombatState combatState)
+    {
+        List<PreparedCombatHit> preparedHits = new List<PreparedCombatHit>();
+
+        // Capture prevention and controllers before any simultaneous hit changes the board.
+        foreach ((CardInstance source, CardInstance target, int damage) in pendingDamage)
         {
-            bool reducedHealth = ApplyCombatDamageEvent(source, target, damage);
+            if (_dinosaurCombatDamageCalculator.PreventsCombatDamage(source, target, combatState.Attackers.Contains(source)))
+            {
+                continue;
+            }
+
+            int remainingDamage = ApplyProtectiveRibs(source, target, damage, combatState);
+            remainingDamage = combatState.ConsumeCombatDamagePrevention(target, remainingDamage);
+            if (remainingDamage <= 0)
+            {
+                continue;
+            }
+
+            int lockingJawsCount = AdaptationPassiveEffects.CountAttachedAbilityKey(source, "locking-jaws-effect");
+            preparedHits.Add(new PreparedCombatHit(source, target, remainingDamage, _board.GetController(source), _board.GetController(target), lockingJawsCount));
+        }
+
+        return preparedHits;
+    }
+    internal List<PendingEffect> ApplyPreparedCombatDamage(IReadOnlyList<PreparedCombatHit> preparedHits, CombatState combatState, int currentTurn, PlayerState? activePlayer)
+    {
+        List<PendingEffect> triggeredEffects = new List<PendingEffect>();
+        List<(CardInstance source, CardInstance target)> gorgeEvents = new List<(CardInstance source, CardInstance target)>();
+
+        foreach (PreparedCombatHit hit in preparedHits)
+        {
+            bool reducedHealth = ApplyCombatDamageEvent(hit.Source, hit.Target, hit.Damage);
             if (!reducedHealth)
             {
                 continue;
             }
-            CombatDamageDealtEvent damageEvent = new CombatDamageDealtEvent
+            if (hit.LockingJawsCount > 0 && hit.Target.IsInPlay() && hit.Target.GetCurrentHealth() > 0 &&
+                hit.SourceController != null && hit.TargetController != null && hit.SourceController != hit.TargetController &&
+                activePlayer != null && currentTurn > 0)
+            {
+                int expiresAfterTurn = currentTurn + (hit.TargetController == activePlayer ? 2 : 1);
+                for (int index = 0; index < hit.LockingJawsCount; index++)
                 {
-                    Source = source,
-                    Target = target,
-                    Controller = sourceController,
-                    TargetController = targetController,
-                    Damage = damage,
-                    ReducedHealth = reducedHealth,
-                    Combat = combatState
-                };
+                    hit.Target.AddNormalMigrationPenaltyUntilTurn(expiresAfterTurn);
+                }
+            }
+
+            CombatDamageDealtEvent damageEvent = new CombatDamageDealtEvent
+            {
+                Source = hit.Source,
+                Target = hit.Target,
+                Controller = hit.SourceController,
+                TargetController = hit.TargetController,
+                Damage = hit.Damage,
+                ReducedHealth = reducedHealth,
+                Combat = combatState
+            };
+
             _combatTriggeredAbilities.Resolve(damageEvent, currentTurn, activePlayer);
-            PendingEffect? gorgonopsEffect = _combatTriggeredAbilities.CreateGorgonopsKillEffect(source, target, sourceController, targetController);
+            PendingEffect? gorgonopsEffect = _combatTriggeredAbilities.CreateGorgonopsKillEffect(hit.Source, hit.Target, hit.SourceController, hit.TargetController);
+
             if (gorgonopsEffect != null)
             {
                 triggeredEffects.Add(gorgonopsEffect);
             }
-            if (target.IsInTarpits())
+            if (hit.Target.IsInTarpits())
             {
-                gorgeEvents.Add((source, target));
+                gorgeEvents.Add((hit.Source, hit.Target));
             }
         }
+
         foreach ((CardInstance source, CardInstance target) in gorgeEvents)
         {
             _combatTriggeredAbilities.ResolveGorgeTrigger(source, target);
         }
+
         return triggeredEffects;
     }
     private bool HasDoubleStrike(CardInstance card)
@@ -902,7 +1072,7 @@ public class CombatResolver
         }
         return pendingDamage;
     }
-    private bool ResolveCorrosiveSpit(CardInstance attacker, CardInstance blocker)
+    internal bool ResolveCorrosiveSpit(CardInstance attacker, CardInstance blocker)
     {
         if (attacker.HasKeyword(Keywords.CorrosiveSpit.Name))
         {

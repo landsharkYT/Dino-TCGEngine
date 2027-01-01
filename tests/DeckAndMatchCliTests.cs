@@ -284,9 +284,9 @@ public sealed class DeckAndMatchCliTests
         Assert.Equal(60, constraints.GetProperty("requiredCards").GetInt32());
         JsonElement maximumCopies = constraints.GetProperty("maximumCopies");
         Assert.Equal(4, maximumCopies.GetProperty("dinosaur").GetInt32());
-        Assert.Equal(1, maximumCopies.GetProperty("instant").GetInt32());
-        Assert.Equal(1, maximumCopies.GetProperty("adaptation").GetInt32());
-        Assert.Equal(1, maximumCopies.GetProperty("phenomenon").GetInt32());
+        Assert.Equal(2, maximumCopies.GetProperty("instant").GetInt32());
+        Assert.Equal(2, maximumCopies.GetProperty("adaptation").GetInt32());
+        Assert.Equal(2, maximumCopies.GetProperty("phenomenon").GetInt32());
         JsonElement[] cards = context.GetProperty("cards").EnumerateArray().ToArray();
         Assert.Equal(15, cards.Length);
         Assert.Equal(mappedCard, cards[0].GetProperty("cardGuid").GetGuid());

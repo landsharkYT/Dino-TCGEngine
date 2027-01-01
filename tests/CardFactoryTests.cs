@@ -49,12 +49,14 @@ internal static partial class SmokeTests
     }
     private static void CardFactoryCreatesEffectCardsSmoke()
     {
-        var instant = CardFactory.Create(new DatabaseCardDefinition { Name = "Instant", CardType = "instant", BiomassCost = 1 }, 71001, TestCardIDs.FromInt(322), 11);
-        var adaptation = CardFactory.Create(new DatabaseCardDefinition { Name = "Adaptation", CardType = "adaptation", BiomassCost = 2 }, 71002, TestCardIDs.FromInt(323), 12);
-        var phenomenon = CardFactory.Create(new DatabaseCardDefinition { Name = "Phenomenon", CardType = "phenomenon", BiomassCost = 3 }, 71003, TestCardIDs.FromInt(324), 13);
+        var features = new List<DatabaseFeatureDefinition> { Feature(" Swarm ") };
+        var instant = CardFactory.Create(new DatabaseCardDefinition { Name = "Instant", CardType = "instant", BiomassCost = 1, Features = features }, 71001, TestCardIDs.FromInt(322), 11);
+        var adaptation = CardFactory.Create(new DatabaseCardDefinition { Name = "Adaptation", CardType = "adaptation", BiomassCost = 2, Features = features }, 71002, TestCardIDs.FromInt(323), 12);
+        var phenomenon = CardFactory.Create(new DatabaseCardDefinition { Name = "Phenomenon", CardType = "phenomenon", BiomassCost = 3, Features = features }, 71003, TestCardIDs.FromInt(324), 13);
 
         Check(instant.GetCardType() == CardType.Instant && adaptation.GetCardType() == CardType.Adaptation && phenomenon.GetCardType() == CardType.Phenomenon, "The factory should create Instant, Adaptation, and Phenomenon EffectCardData instances.");
         Check(instant.GetCurrentAbilityID() == 11 && adaptation.GetCurrentAbilityID() == 12 && phenomenon.GetCurrentAbilityID() == 13, "Effect cards should preserve their supplied ability IDs.");
+        Check(instant.HasTrait(Traits.Swarm) && adaptation.HasTrait(Traits.Swarm) && phenomenon.HasTrait(Traits.Swarm), "Effect cards should preserve the normalized Swarm trait.");
     }
     private static void CardFactoryValidationSmoke()
     {
@@ -74,9 +76,7 @@ internal static partial class SmokeTests
                     Feature("thick-hide"),
                     Feature("venomous", 2),
                     Feature("crush", 5)
-                }),
-            71020,
-            TestCardIDs.FromInt(340));
+                }), 71020, TestCardIDs.FromInt(340));
 
         Check(card.HasTrait(Traits.Carnivore) && card.HasKeyword(Keywords.ThickHide.Name) && card.GetKeywordLevel(Keywords.Venomous.Name) == 2 && card.GetKeywordLevel(Keywords.Crush.Name) == 5, "The factory should preserve traits, normalize feature slugs, and preserve explicit keyword levels.");
 

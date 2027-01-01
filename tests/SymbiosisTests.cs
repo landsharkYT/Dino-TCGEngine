@@ -27,7 +27,7 @@ internal static partial class SmokeTests
         var phenomenon = new CardInstance(new EffectCardData("Symbiosis Phenomenon", TestCardIDs.FromInt(52007), 0, 1, CardType.Phenomenon), 52007);
         var nonSymbiote = Instance(52008);
 
-        Check(board.AddCardToBoard(owner, symbiote, BiomeType.Tundra) && board.AddCardToBoard(owner, validHost, BiomeType.Tundra) && board.AddCardToBoard(owner, smallHost, BiomeType.Tundra) && board.AddCardToBoard(owner, otherBiomeHost, BiomeType.Wetlands) && board.AddCardToBoard(opponent, opposingHost, BiomeType.Tundra) && board.AddCardToBoard(owner, normalDinosaur, BiomeType.Tundra), "Symbiosis entry fixtures should enter play under their intended controllers and biomes.");
+        Check(board.AddCardToBoard(owner, symbiote, BiomeType.Tundra, 1) && board.AddCardToBoard(owner, validHost, BiomeType.Tundra, 1) && board.AddCardToBoard(owner, smallHost, BiomeType.Tundra, 1) && board.AddCardToBoard(owner, otherBiomeHost, BiomeType.Wetlands, 1) && board.AddCardToBoard(opponent, opposingHost, BiomeType.Tundra, 1) && board.AddCardToBoard(owner, normalDinosaur, BiomeType.Tundra, 1), "Symbiosis entry fixtures should enter play under their intended controllers and biomes.");
 
         Check(board.CanChooseSymbiosisHost(owner, symbiote, validHost, BiomeType.Tundra) && board.ResolveSymbiosisEntry(owner, symbiote, validHost) && board.GetSymbiosisHost(symbiote) == validHost, "A Symbiosis dinosaur should accept one same-controller, same-biome Size 3 host.");
 
@@ -41,7 +41,7 @@ internal static partial class SmokeTests
         var owner = new PlayerState(new Deck());
         var symbiote = SymbiosisDinosaur(52010);
         var host = SymbiosisHost(52011);
-        Check(board.AddCardToBoard(owner, symbiote, BiomeType.Tundra) && board.AddCardToBoard(owner, host, BiomeType.Tundra) && host.UntapCard() && host.ModifyCurrentHealthWithoutDeathResolution(-4, false) && host.ApplyArmorDamage(1) && host.AddCounter("Poison", 1) && board.ResolveSymbiosisEntry(owner, symbiote, host), "Selecting a valid host should resolve Symbiosis entry healing.");
+        Check(board.AddCardToBoard(owner, symbiote, BiomeType.Tundra, 1) && board.AddCardToBoard(owner, host, BiomeType.Tundra, 1) && !host.IsTapped() && host.ModifyCurrentHealthWithoutDeathResolution(-4, false) && host.ApplyArmorDamage(1) && host.AddCounter("Poison", 1) && board.ResolveSymbiosisEntry(owner, symbiote, host), "Selecting a valid host should resolve Symbiosis entry healing.");
         Check(host.GetCurrentHealth() == 5 && symbiote.GetCurrentHealth() == 6 && host.GetCurrentDefense() == 1 && host.HasCounter("Poison") && !host.IsTapped(), "Initial Symbiosis healing should heal only the host, cap at maximum, and preserve armor, counters, and tap state.");
     }
     private static void SymbiosisGamePlaySmoke()
@@ -52,7 +52,7 @@ internal static partial class SmokeTests
         var host = SymbiosisHost(52020);
         var symbiote = SymbiosisDinosaur(52021);
         var invalid = SymbiosisHost(52022, 2);
-        Check(board.AddCardToBoard(player, host, BiomeType.Tundra), "The hand-play Symbiosis host should enter play first.");
+        Check(board.AddCardToBoard(player, host, BiomeType.Tundra, game.GetTurnCount), "The hand-play Symbiosis host should enter play first.");
         PutSymbiosisCardInHand(player, symbiote);
         Check(player.AddBiomass(2), "The hand-play Symbiosis fixture should receive payment Biomass.");
         Check(player.Hand.Contains(symbiote), "The hand-play Symbiosis card should be in its owner's hand.");
@@ -67,7 +67,7 @@ internal static partial class SmokeTests
 
         var rejected = SymbiosisDinosaur(52024);
         PutSymbiosisCardInHand(player, rejected);
-        Check(board.AddCardToBoard(opponent, invalid, BiomeType.Tundra), "The invalid Symbiosis host should enter under the opposing controller.");
+        Check(board.AddCardToBoard(opponent, invalid, BiomeType.Tundra, game.GetTurnCount), "The invalid Symbiosis host should enter under the opposing controller.");
         Check(!game.PlayCard(player, rejected, BiomeType.Tundra, invalid), "An invalid supplied host should reject play before removing the card or Biomass.");
         Check(player.Hand.Contains(rejected) && rejected.GetCurrentZoneName() == CardZones.Hand && player.GetCurrentBiomass() == 2, "An invalid supplied host should leave the card and Biomass unchanged.");
 
@@ -82,7 +82,7 @@ internal static partial class SmokeTests
         var host = SymbiosisHost(52030);
         var symbiote = SymbiosisDinosaur(52031);
         symbiote.AddKeyword(Keywords.DoubleBiomass.Name, 1);
-        Check(board.AddCardToBoard(player, host, BiomeType.Tundra), "The Biomass replay host should enter play.");
+        Check(board.AddCardToBoard(player, host, BiomeType.Tundra, game.GetTurnCount), "The Biomass replay host should enter play.");
         PutSymbiosisCardInHand(player, symbiote);
         Check(player.AddCardToBiomass(symbiote) && symbiote.IsFaceUp(), "The Symbiosis dinosaur should be placed face-up in the Biomass Row.");
         AdvanceToCombat(game);
@@ -100,7 +100,7 @@ internal static partial class SmokeTests
         var opponent = new PlayerState(new Deck());
         var symbiote = SymbiosisDinosaur(52040);
         var host = SymbiosisHost(52041);
-        Check(board.AddCardToBoard(owner, symbiote, BiomeType.Tundra) && board.AddCardToBoard(owner, host, BiomeType.Tundra) && host.ModifyCurrentHealthWithoutDeathResolution(-4, false) && host.AddCounter("Bleed", 1) && host.AddCounter("Poison", 1) && host.ApplyArmorDamage(1) && board.ResolveSymbiosisEntry(owner, symbiote, host) && host.ModifyCurrentHealthWithoutDeathResolution(-2, false) && board.ResolveSymbiosisUpkeep(owner), "A valid same-biome relationship should heal during its controller's Upkeep.");
+        Check(board.AddCardToBoard(owner, symbiote, BiomeType.Tundra, 1) && board.AddCardToBoard(owner, host, BiomeType.Tundra, 1) && host.ModifyCurrentHealthWithoutDeathResolution(-4, false) && host.AddCounter("Bleed", 1) && host.AddCounter("Poison", 1) && host.ApplyArmorDamage(1) && board.ResolveSymbiosisEntry(owner, symbiote, host) && host.ModifyCurrentHealthWithoutDeathResolution(-2, false) && board.ResolveSymbiosisUpkeep(owner), "A valid same-biome relationship should heal during its controller's Upkeep.");
         Check(host.GetCurrentHealth() == 6 && host.HasCounter("Bleed") && host.HasCounter("Poison") && host.GetCurrentDefense() == 1, "Upkeep Symbiosis healing should affect only host HP and preserve counters and armor damage.");
         Check(!board.ResolveSymbiosisUpkeep(opponent), "The opposing player's Upkeep should not heal another player's Symbiosis relationship.");
         Check(host.ModifyCurrentHealthWithoutDeathResolution(-2, false) && symbiote.Migrate(BiomeType.Wetlands) && !board.ResolveSymbiosisUpkeep(owner) && symbiote.ResetForTurn() && symbiote.Migrate(BiomeType.Tundra) && board.ResolveSymbiosisUpkeep(owner), "Healing should pause across biomes and resume when both cards return to the same biome.");
@@ -113,7 +113,7 @@ internal static partial class SmokeTests
         var host = SymbiosisHost(52051);
         var replacement = SymbiosisHost(52052);
         var wrongController = SymbiosisHost(52053);
-        Check(board.AddCardToBoard(owner, symbiote, BiomeType.Tundra) && board.AddCardToBoard(owner, host, BiomeType.Tundra) && board.AddCardToBoard(owner, replacement, BiomeType.Tundra) && board.AddCardToBoard(new PlayerState(new Deck()), wrongController, BiomeType.Tundra) && board.ResolveSymbiosisEntry(owner, symbiote, host) && board.SendCardToTarpits(host), "The original Symbiosis host should be removable from play.");
+        Check(board.AddCardToBoard(owner, symbiote, BiomeType.Tundra, 1) && board.AddCardToBoard(owner, host, BiomeType.Tundra, 1) && board.AddCardToBoard(owner, replacement, BiomeType.Tundra, 1) && board.AddCardToBoard(new PlayerState(new Deck()), wrongController, BiomeType.Tundra, 1) && board.ResolveSymbiosisEntry(owner, symbiote, host) && board.SendCardToTarpits(host), "The original Symbiosis host should be removable from play.");
         Check(board.GetSymbiosisHost(symbiote) == replacement && host.IsInTarpits() && replacement.GetCurrentHealth() == 6, "A departing host should immediately select an eligible same-controller replacement without healing it.");
         Check(!board.ResolveSymbiosisUpkeep(owner) || replacement.GetCurrentHealth() == 6, "A replacement should not be healed by the reassignment itself.");
     }
@@ -123,7 +123,7 @@ internal static partial class SmokeTests
         var owner = new PlayerState(new Deck());
         var symbiote = SymbiosisDinosaur(52060);
         var host = SymbiosisHost(52061);
-        Check(board.AddCardToBoard(owner, symbiote, BiomeType.Tundra) && board.AddCardToBoard(owner, host, BiomeType.Tundra) && board.ResolveSymbiosisEntry(owner, symbiote, host) && host.Migrate(BiomeType.Wetlands) && board.GetSymbiosisHost(symbiote) == host && !board.ResolveSymbiosisUpkeep(owner) && symbiote.Migrate(BiomeType.Wetlands) && board.ResolveSymbiosisUpkeep(owner), "Moving either member should pause healing without removing the relationship, and healing should resume when they reunite.");
+        Check(board.AddCardToBoard(owner, symbiote, BiomeType.Tundra, 1) && board.AddCardToBoard(owner, host, BiomeType.Tundra, 1) && board.ResolveSymbiosisEntry(owner, symbiote, host) && host.Migrate(BiomeType.Wetlands) && board.GetSymbiosisHost(symbiote) == host && !board.ResolveSymbiosisUpkeep(owner) && symbiote.Migrate(BiomeType.Wetlands) && board.ResolveSymbiosisUpkeep(owner), "Moving either member should pause healing without removing the relationship, and healing should resume when they reunite.");
     }
     private static void SymbiosisCleanupAndMultiplicitySmoke()
     {
@@ -133,7 +133,7 @@ internal static partial class SmokeTests
         var secondSymbiote = SymbiosisDinosaur(52071);
         var host = SymbiosisHost(52072);
         var replacement = SymbiosisHost(52073);
-        Check(board.AddCardToBoard(owner, symbiote, BiomeType.Tundra) && board.AddCardToBoard(owner, secondSymbiote, BiomeType.Tundra) && board.AddCardToBoard(owner, host, BiomeType.Tundra) && board.AddCardToBoard(owner, replacement, BiomeType.Tundra) && board.ResolveSymbiosisEntry(owner, symbiote, host) && board.ResolveSymbiosisEntry(owner, secondSymbiote, host) && board.SendCardToTarpits(symbiote), "Multiple Symbiosis dinosaurs should be able to share a host and one relationship should be removable independently.");
+        Check(board.AddCardToBoard(owner, symbiote, BiomeType.Tundra, 1) && board.AddCardToBoard(owner, secondSymbiote, BiomeType.Tundra, 1) && board.AddCardToBoard(owner, host, BiomeType.Tundra, 1) && board.AddCardToBoard(owner, replacement, BiomeType.Tundra, 1) && board.ResolveSymbiosisEntry(owner, symbiote, host) && board.ResolveSymbiosisEntry(owner, secondSymbiote, host) && board.SendCardToTarpits(symbiote), "Multiple Symbiosis dinosaurs should be able to share a host and one relationship should be removable independently.");
         Check(board.GetSymbiosisHost(symbiote) == null && board.GetSymbiosisHost(secondSymbiote) == host, "Removing one Symbiosis dinosaur should not affect an unrelated relationship using the same host.");
         Check(board.SendCardToTarpits(host) && board.GetSymbiosisHost(secondSymbiote) == replacement, "Removing a shared host should reassign each remaining Symbiosis relationship independently.");
         Check(board.SendCardToTarpits(secondSymbiote) && board.GetSymbiosisHost(secondSymbiote) == null && board.SendCardToTarpits(replacement) && !board.SendCardToTarpits(replacement), "Symbiosis cleanup should clear mappings and repeated removal should remain safe.");
@@ -145,7 +145,7 @@ internal static partial class SmokeTests
         var exileSymbiote = SymbiosisDinosaur(52080);
         var exileHost = SymbiosisHost(52081);
         var exileReplacement = SymbiosisHost(52082);
-        Check(exileBoard.AddCardToBoard(exileOwner, exileSymbiote, BiomeType.Tundra) && exileBoard.AddCardToBoard(exileOwner, exileHost, BiomeType.Tundra) && exileBoard.AddCardToBoard(exileOwner, exileReplacement, BiomeType.Tundra) && exileBoard.ResolveSymbiosisEntry(exileOwner, exileSymbiote, exileHost) && exileHost.SendToExile() && exileBoard.RemoveCardFromBoard(exileHost), "An original Symbiosis host should be removable to Exile.");
+        Check(exileBoard.AddCardToBoard(exileOwner, exileSymbiote, BiomeType.Tundra, 1) && exileBoard.AddCardToBoard(exileOwner, exileHost, BiomeType.Tundra, 1) && exileBoard.AddCardToBoard(exileOwner, exileReplacement, BiomeType.Tundra, 1) && exileBoard.ResolveSymbiosisEntry(exileOwner, exileSymbiote, exileHost) && exileHost.SendToExile() && exileBoard.RemoveCardFromBoard(exileHost), "An original Symbiosis host should be removable to Exile.");
         Check(exileBoard.GetSymbiosisHost(exileSymbiote) == exileReplacement, "Exiling a host should immediately select an eligible replacement.");
 
         var handBoard = new BoardState();
@@ -153,7 +153,7 @@ internal static partial class SmokeTests
         var handSymbiote = SymbiosisDinosaur(52083);
         var handHost = SymbiosisHost(52084);
         var handReplacement = SymbiosisHost(52085);
-        Check(handBoard.AddCardToBoard(handOwner, handSymbiote, BiomeType.Tundra) && handBoard.AddCardToBoard(handOwner, handHost, BiomeType.Tundra) && handBoard.AddCardToBoard(handOwner, handReplacement, BiomeType.Tundra) && handBoard.ResolveSymbiosisEntry(handOwner, handSymbiote, handHost) && handHost.SendToHand() && handBoard.RemoveCardFromBoard(handHost), "An original Symbiosis host should be removable to Hand.");
+        Check(handBoard.AddCardToBoard(handOwner, handSymbiote, BiomeType.Tundra, 1) && handBoard.AddCardToBoard(handOwner, handHost, BiomeType.Tundra, 1) && handBoard.AddCardToBoard(handOwner, handReplacement, BiomeType.Tundra, 1) && handBoard.ResolveSymbiosisEntry(handOwner, handSymbiote, handHost) && handHost.SendToHand() && handBoard.RemoveCardFromBoard(handHost), "An original Symbiosis host should be removable to Hand.");
         Check(handBoard.GetSymbiosisHost(handSymbiote) == handReplacement, "Returning a host to Hand should immediately select an eligible replacement.");
     }
     private static void SymbiosisHostlessAndReentrySmoke()
@@ -162,7 +162,7 @@ internal static partial class SmokeTests
         var owner = new PlayerState(new Deck());
         var symbiote = SymbiosisDinosaur(52090);
         var host = SymbiosisHost(52091);
-        Check(board.AddCardToBoard(owner, symbiote, BiomeType.Tundra) && board.ResolveSymbiosisUpkeep(owner) == false && board.AddCardToBoard(owner, host, BiomeType.Tundra) && board.ResolveSymbiosisUpkeep(owner) == false, "A hostless Symbiosis dinosaur should not repeatedly search for a later host during Upkeep.");
-        Check(board.SendCardToTarpits(symbiote) && board.GetSymbiosisHost(symbiote) == null && board.AddCardToBoard(owner, symbiote, BiomeType.Tundra) && board.GetSymbiosisHost(symbiote) == null, "A Symbiosis dinosaur returning to play should not retain an old host relationship.");
+        Check(board.AddCardToBoard(owner, symbiote, BiomeType.Tundra, 1) && board.ResolveSymbiosisUpkeep(owner) == false && board.AddCardToBoard(owner, host, BiomeType.Tundra, 1) && board.ResolveSymbiosisUpkeep(owner) == false, "A hostless Symbiosis dinosaur should not repeatedly search for a later host during Upkeep.");
+        Check(board.SendCardToTarpits(symbiote) && board.GetSymbiosisHost(symbiote) == null && board.AddCardToBoard(owner, symbiote, BiomeType.Tundra, 1) && board.GetSymbiosisHost(symbiote) == null, "A Symbiosis dinosaur returning to play should not retain an old host relationship.");
     }
 }

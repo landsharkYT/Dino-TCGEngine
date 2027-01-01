@@ -41,24 +41,24 @@ public sealed class RulesAuditTests
         Assert.True(game.AdvancePhase());
     }
     [Fact]
-    public void FirstTurnSkipsDrawAndLaterTurnsDrawExactlyOne()
+    public void FirstTurnDrawsOneAndLaterTurnsDrawTwo()
     {
         var game = Started(out var first, out var second);
         AdvanceToMain(game);
-        Assert.Equal(7, first.Hand.Size());
-        Assert.Equal(53, first.Deck.Size());
+        Assert.Equal(8, first.Hand.Size());
+        Assert.Equal(52, first.Deck.Size());
         EndTurn(game);
         Assert.Same(second, game.GetActivePlayer());
         Assert.Equal(2, game.GetTurnCount);
         AdvanceToMain(game);
-        Assert.Equal(8, second.Hand.Size());
-        Assert.Equal(52, second.Deck.Size());
+        Assert.Equal(9, second.Hand.Size());
+        Assert.Equal(51, second.Deck.Size());
         EndTurn(game);
         Assert.Same(first, game.GetActivePlayer());
         Assert.Equal(3, game.GetTurnCount);
         AdvanceToMain(game);
-        Assert.Equal(8, first.Hand.Size());
-        Assert.Equal(52, first.Deck.Size());
+        Assert.Equal(10, first.Hand.Size());
+        Assert.Equal(50, first.Deck.Size());
     }
     [Fact]
     public void RequiredDrawFromEmptyDeckEndsGameAndRejectsFurtherCommands()
@@ -120,7 +120,7 @@ public sealed class RulesAuditTests
     {
         var game = Started(out var active, out var opponent);
         AdvanceToMain(game);
-        Assert.True(active.DrawCards(4));
+        Assert.True(active.DrawCards(3));
         Assert.Equal(11, active.Hand.Size());
         Assert.True(opponent.DrawCards(3));
         CardInstance firstDiscard = active.Hand.Peek();
@@ -166,7 +166,7 @@ public sealed class RulesAuditTests
     {
         var game = Started(out var active, out _);
         var source = Card(900);
-        Assert.True(game.Board.AddCardToBoard(active, source, BiomeType.Plains));
+        Assert.True(game.Board.AddCardToBoard(active, source, BiomeType.Plains, game.GetTurnCount));
         int calls = 0;
         Assert.True(game.AddPendingEffect(new CallbackEffect(source, active, _ => { calls++; return true; }), active));
         Assert.True(game.Board.SendCardToTarpits(source));
@@ -322,7 +322,7 @@ public sealed class RulesAuditTests
         var board = new BoardState();
         var owner = new PlayerState(new Deck());
         var card = Card(920);
-        Assert.True(board.AddCardToBoard(owner, card, BiomeType.Plains));
+        Assert.True(board.AddCardToBoard(owner, card, BiomeType.Plains, 1));
         var snapshot = board.GetCardsInPlay();
         Assert.True(board.SendCardToTarpits(card));
         Assert.Single(snapshot);
@@ -378,8 +378,8 @@ public sealed class RulesAuditTests
         Assert.True(active.AddBiomass(10));
         Assert.True(game.PlayCard(active, attacker, BiomeType.Plains));
         GameTestSetup.CloseEmptyResponseWindow(game);
-        Assert.True(game.Board.AddCardToBoard(defender, blocker, BiomeType.Plains));
-        Assert.True(blocker.UntapCard());
+        Assert.True(game.Board.AddCardToBoard(defender, blocker, BiomeType.Plains, game.GetTurnCount));
+        Assert.False(blocker.IsTapped());
         Assert.True(GameTestSetup.AdvanceToCombat(game));
         Assert.True(game.DeclareAttackers(active, new() { attacker }));
         GameTestSetup.CloseEmptyResponseWindow(game);
@@ -400,7 +400,7 @@ public sealed class RulesAuditTests
         var board = new BoardState();
         var owner = new PlayerState(new Deck());
         var card = Card(906, Keywords.Regeneration);
-        Assert.True(board.AddCardToBoard(owner, card, BiomeType.Plains));
+        Assert.True(board.AddCardToBoard(owner, card, BiomeType.Plains, 1));
         if (thickHide) Assert.True(card.AddKeyword(Keywords.ThickHide.Name, 1));
         Assert.True(card.ApplyArmorDamage(1));
         Assert.True(card.AddCounter("poison", 2));
@@ -439,11 +439,11 @@ public sealed class RulesAuditTests
         if (puncture) Assert.True(attacker.AddKeyword(Keywords.Puncture.Name, 1));
         var first = Card(911);
         var second = Card(912);
-        Assert.True(board.AddCardToBoard(attacking, attacker, BiomeType.Plains));
-        Assert.True(board.AddCardToBoard(defending, first, BiomeType.Plains));
-        Assert.True(board.AddCardToBoard(defending, second, BiomeType.Plains));
-        Assert.True(first.UntapCard());
-        Assert.True(second.UntapCard());
+        Assert.True(board.AddCardToBoard(attacking, attacker, BiomeType.Plains, 1));
+        Assert.True(board.AddCardToBoard(defending, first, BiomeType.Plains, 1));
+        Assert.True(board.AddCardToBoard(defending, second, BiomeType.Plains, 1));
+        Assert.False(first.IsTapped());
+        Assert.False(second.IsTapped());
         var resolver = new CombatResolver(board);
         var state = new CombatState();
         state.BeginCombat();

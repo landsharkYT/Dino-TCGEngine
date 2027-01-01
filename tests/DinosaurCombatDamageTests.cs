@@ -3,6 +3,71 @@ using Xunit;
 public sealed class DinosaurCombatDamageTests
 {
     [Theory]
+    [InlineData("anurognathus-effect", false)]
+    [InlineData("archaeopteryx-effect", false)]
+    [InlineData("beelzubufo-effect", false)]
+    [InlineData("beelzubufo-effect", true)]
+    public void CombatDamageDestroysSwarmAdaptationsUnlessTargetHasThickHide(string abilityKey, bool thickHide)
+    {
+        GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState defender);
+        CardInstance attacker = AddDinosaur(game, active, new[] { abilityKey }, attack: 3);
+        KeywordType[] targetKeywords = thickHide ? new[] { Keywords.ThickHide } : Array.Empty<KeywordType>();
+        CardInstance target = AddDinosaur(game, defender, Array.Empty<string>(), targetKeywords, health: 12, attack: 0, defense: 0);
+        CardInstance ordinary = AdaptationAbilityTestFixtures.Attach(game, defender, target);
+
+        long id = BeachedTestFixtures.NextInstanceId();
+        EffectCardData swarmData = new EffectCardData("Swarm test Adaptation", TestCardIDs.FromInt((int)id), 1, -1, CardType.Adaptation)
+        {
+            Traits = new[] { Traits.Swarm }
+        };
+        CardInstance swarm = new CardInstance(swarmData, id);
+        Assert.True(swarm.SendToHand());
+        Assert.True(defender.Hand.Push(swarm));
+        Assert.True(game.Board.AttachAdaptation(defender, target, swarm));
+
+        DeclareBlockedAttack(game, active, defender, attacker, target);
+        Assert.True(game.ResolveCombat());
+
+        Assert.Equal(9, target.GetCurrentHealth());
+        Assert.True(game.Board.IsCardInPlay(target));
+        Assert.Contains(ordinary, target.GetAttachedCards());
+        Assert.Same(defender, game.Board.GetController(ordinary));
+        if (thickHide)
+        {
+            Assert.Contains(swarm, target.GetAttachedCards());
+            Assert.Same(defender, game.Board.GetController(swarm));
+            Assert.DoesNotContain(swarm, defender.Tarpits.GetCards());
+            return;
+        }
+
+        Assert.Same(ordinary, Assert.Single(target.GetAttachedCards()));
+        Assert.Equal(CardZones.Tarpits, swarm.GetCurrentZoneName());
+        Assert.Contains(swarm, defender.Tarpits.GetCards());
+        Assert.DoesNotContain(swarm, active.Tarpits.GetCards());
+        Assert.Null(game.Board.GetController(swarm));
+    }
+    [Theory]
+    [InlineData(false, 12)]
+    [InlineData(true, 11)]
+    public void BlockingPunctureIgnoresAttackerDefense(bool blockerHasPuncture, int expectedAttackerHealth)
+    {
+        GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState defender);
+        CardInstance attacker = AddDinosaur(game, active, Array.Empty<string>(), health: 12, attack: 1, defense: 1);
+
+        KeywordType[] blockerKeywords = Array.Empty<KeywordType>();
+        if (blockerHasPuncture)
+        {
+            blockerKeywords = new[] { Keywords.Puncture };
+        }
+
+        CardInstance blocker = AddDinosaur(game, defender, Array.Empty<string>(), blockerKeywords, health: 12, attack: 1, defense: 2);
+        DeclareBlockedAttack(game, active, defender, attacker, blocker);
+
+        Assert.True(game.ResolveCombat());
+        Assert.Equal(expectedAttackerHealth, attacker.GetCurrentHealth());
+        Assert.Equal(12, blocker.GetCurrentHealth());
+    }
+    [Theory]
     [InlineData("irritator-effect", 3, 4, 6)]
     [InlineData("irritator-effect", 4, 4, 1)]
     [InlineData("livyatan-effect", 7, 4, 5)]
@@ -131,6 +196,50 @@ public sealed class DinosaurCombatDamageTests
         Assert.Equal(expectedDamage > 0, elasmosaurus.HasCounter(Counters.Poison.Name));
         Assert.Equal(blockerHealth == 1, defender.Tarpits.Contains(blocker));
     }
+    [Theory]
+    [InlineData(2, true, 4, 0)]
+    [InlineData(1, false, 4, 0)]
+    [InlineData(2, false, 3, 3)]
+    public void AttackingMeganeuropsisGainsAttackAndPreventsDamageFromQualifyingBlockers(int blockerSize, bool flying, int damageToBlocker, int damageToAttacker)
+    {
+        GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState defender);
+        CardInstance attacker = AddDinosaur(game, active, new[] { "meganeuropsis-effect" });
+        CardInstance blocker = AddDinosaur(game, defender, Array.Empty<string>(), attack: 5, defense: 0, size: blockerSize);
+        if (flying)
+        {
+            Assert.True(blocker.AddTrait(Traits.Flying));
+        }
+        DeclareBlockedAttack(game, active, defender, attacker, blocker);
+
+        Assert.True(game.ResolveCombat());
+
+        Assert.Equal(12 - damageToBlocker, blocker.GetCurrentHealth());
+        Assert.Equal(12 - damageToAttacker, attacker.GetCurrentHealth());
+    }
+    [Theory]
+    [InlineData(2, 7)]
+    [InlineData(1, 10)]
+    public void MeganeuropsisGainsOneAttackAgainstMultipleBlockersAndStillTakesSpikedDamage(int secondBlockerSize, int expectedAttackerHealth)
+    {
+        GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState defender);
+        CardInstance attacker = AddDinosaur(game, active, new[] { "meganeuropsis-effect" }, new[] { Keywords.Fearsome });
+        CardInstance firstBlocker = AddDinosaur(game, defender, Array.Empty<string>(), new[] { Keywords.Spiked }, attack: 5, defense: 0, size: 1);
+        CardInstance secondBlocker = AddDinosaur(game, defender, Array.Empty<string>(), attack: 5, defense: 0, size: secondBlockerSize);
+        Assert.True(game.DeclareAttackers(active, new List<CardInstance> { attacker }));
+        GameTestSetup.CloseEmptyResponseWindow(game);
+        Assert.True(game.ProposeBlock(defender, attacker, firstBlocker));
+        Assert.True(game.ProposeBlock(defender, attacker, secondBlocker));
+        Assert.True(game.CommitProposedBlocks(defender));
+        BeachedTestFixtures.ResolveTopEffect(game);
+        Assert.Equal(10, attacker.GetCurrentHealth());
+        GameTestSetup.CloseEmptyResponseWindow(game);
+
+        Assert.True(game.ResolveCombat());
+
+        Assert.Equal(8, firstBlocker.GetCurrentHealth());
+        Assert.Equal(12, secondBlocker.GetCurrentHealth());
+        Assert.Equal(expectedAttackerHealth, attacker.GetCurrentHealth());
+    }
     [Fact]
     public void BlockingElasmosaurusTakesDamageFromASmallFlyingAttacker()
     {
@@ -195,11 +304,15 @@ public sealed class DinosaurCombatDamageTests
         Assert.Equal(12 - expectedDamage, attacker.GetCurrentHealth());
     }
     [Theory]
-    [InlineData(true, false, 3)]
-    [InlineData(false, false, 3)]
-    [InlineData(true, true, 2)]
-    [InlineData(false, true, 2)]
-    public void PulmonoscorpiusWeakensEnemiesThroughTheirNextTurnEvenWithThickHide(bool pulmonoscorpiusAttacks, bool doubleStrike, int weakenedAttack)
+    [InlineData(true, false, false, 3)]
+    [InlineData(false, false, false, 3)]
+    [InlineData(true, true, false, 2)]
+    [InlineData(false, true, false, 2)]
+    [InlineData(true, false, true, 4)]
+    [InlineData(false, false, true, 4)]
+    [InlineData(true, true, true, 4)]
+    [InlineData(false, true, true, 4)]
+    public void PulmonoscorpiusDamageTriggersRespectThickHide(bool pulmonoscorpiusAttacks, bool doubleStrike, bool thickHide, int expectedAttack)
     {
         GameInstance game = BeachedTestFixtures.CombatGame(out PlayerState active, out PlayerState defender);
         PlayerState sourceController = active;
@@ -211,7 +324,11 @@ public sealed class DinosaurCombatDamageTests
             turnsUntilOpponentsTurn = 2;
         }
         CardInstance pulmonoscorpius = AddDinosaur(game, sourceController, new[] { "pulmonoscorpius-effect" }, new[] { Keywords.Venomous }, attack: 5);
-        CardInstance target = AddDinosaur(game, targetController, Array.Empty<string>(), new[] { Keywords.ThickHide }, attack: 4);
+        CardInstance target = AddDinosaur(game, targetController, Array.Empty<string>(), attack: 4);
+        if (thickHide)
+        {
+            Assert.True(target.AddKeyword(Keywords.ThickHide.Name, 1));
+        }
         if (doubleStrike)
         {
             Assert.True(pulmonoscorpius.AddKeyword(Keywords.DoubleStrike.Name, 1));
@@ -226,8 +343,8 @@ public sealed class DinosaurCombatDamageTests
 
         Assert.True(game.ResolveCombat());
         Assert.Equal(9, target.GetCurrentHealth());
-        Assert.Equal(weakenedAttack, target.GetCurrentAttack());
-        Assert.False(target.HasCounter(Counters.Poison.Name));
+        Assert.Equal(expectedAttack, target.GetCurrentAttack());
+        Assert.Equal(!thickHide, target.HasCounter(Counters.Poison.Name));
 
         for (int turnsFinished = 0; turnsFinished <= turnsUntilOpponentsTurn; turnsFinished++)
         {
@@ -245,7 +362,8 @@ public sealed class DinosaurCombatDamageTests
             }
             Assert.True(game.AdvancePhase());
             Assert.True(game.AdvancePhase());
-            Assert.Equal(weakenedAttack, target.GetCurrentAttack());
+            Assert.Equal(expectedAttack, target.GetCurrentAttack());
+            GameTestSetup.DiscardDownToNine(game);
             Assert.True(game.AdvancePhase());
         }
         Assert.Same(sourceController, game.GetActivePlayer());
@@ -331,7 +449,7 @@ public sealed class DinosaurCombatDamageTests
             AbilityKeys = abilityKeys
         };
         CardInstance card = new CardInstance(data, instanceID);
-        Assert.True(game.Board.AddCardToBoard(controller, card, biome));
+        Assert.True(game.Board.AddCardToBoard(controller, card, biome, Math.Max(1, game.GetTurnCount - 1)));
         return card;
     }
 }

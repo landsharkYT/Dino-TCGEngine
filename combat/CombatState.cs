@@ -12,6 +12,7 @@ public record CombatDamageAssignment
     public int TotalDamage { get; init; }
 }
 
+public sealed record ProposedBlock(CardInstance Attacker, CardInstance Blocker, CardInstance? GrapplerTarget, IReadOnlyList<CardInstance> TenontosaurusSources, bool PayForTrilobite);
 
 public class CombatState
 {
@@ -26,7 +27,10 @@ public class CombatState
     public HashSet<(CardInstance Source, string AbilityKey)> TriggeredBlockAbilities { get; } = new HashSet<(CardInstance Source, string AbilityKey)>();
     public Dictionary<CardInstance, BiomeType> CombatBiomes { get;} = new Dictionary<CardInstance, BiomeType>();
     public List<PendingEffect> PendingBlockDeclarationEffects { get; } = new List<PendingEffect>();
+    public List<ProposedBlock> ProposedBlocks { get; } = new List<ProposedBlock>();
+    public HashSet<CardInstance> LandBridgeBlockers { get; } = new();
     private readonly HashSet<CardInstance> _removedFromCombat = new HashSet<CardInstance>();
+    private readonly Dictionary<CardInstance, int> _combatDamagePreventionRemaining = new();
 
     public CombatState()
     {
@@ -43,7 +47,10 @@ public class CombatState
         TropeognathusBonusTargets.Clear();
         TriggeredBlockAbilities.Clear();
         PendingBlockDeclarationEffects.Clear();
+        ProposedBlocks.Clear();
+        LandBridgeBlockers.Clear();
         _removedFromCombat.Clear();
+        _combatDamagePreventionRemaining.Clear();
     }
     public void BeginDamageStep()
     {
@@ -72,11 +79,51 @@ public class CombatState
         TropeognathusBonusTargets.Clear();
         TriggeredBlockAbilities.Clear();
         PendingBlockDeclarationEffects.Clear();
+        ProposedBlocks.Clear();
+        LandBridgeBlockers.Clear();
         _removedFromCombat.Clear();
+        _combatDamagePreventionRemaining.Clear();
     }
     public void BeginBlockerDeclaration()
     {
         Step = GameInstance.CombatStep.DeclareBlockers;
+    }
+    public bool AddCombatDamagePrevention(CardInstance target, int amount)
+    {
+        if (target == null || amount <= 0)
+        {
+            return false;
+        }
+
+        _combatDamagePreventionRemaining.TryGetValue(target, out int current);
+        _combatDamagePreventionRemaining[target] = current + amount;
+        return true;
+    }
+    public int ConsumeCombatDamagePrevention(CardInstance target, int damage)
+    {
+        if (damage <= 0 || !_combatDamagePreventionRemaining.TryGetValue(target, out int remaining))
+        {
+            return damage;
+        }
+
+        int prevented = Math.Min(damage, remaining);
+        remaining -= prevented;
+
+        if (remaining == 0)
+        {
+            _combatDamagePreventionRemaining.Remove(target);
+        }
+        else
+        {
+            _combatDamagePreventionRemaining[target] = remaining;
+        }
+
+        return damage - prevented;
+    }
+    public int GetCombatDamagePrevention(CardInstance target)
+    {
+        _combatDamagePreventionRemaining.TryGetValue(target, out int remaining);
+        return remaining;
     }
     public bool MarkRemovedFromCombat(CardInstance card)
     {

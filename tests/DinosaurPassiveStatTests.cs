@@ -137,7 +137,7 @@ public sealed class DinosaurPassiveStatTests
             AbilityKeys = abilityKeys ?? Array.Empty<string>()
         };
         CardInstance card = new CardInstance(data, instanceID);
-        Assert.True(board.AddCardToBoard(player, card, biome));
+        Assert.True(board.AddCardToBoard(player, card, biome, 1));
         return card;
     }
 }

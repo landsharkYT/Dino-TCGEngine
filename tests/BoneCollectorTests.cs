@@ -11,7 +11,7 @@ internal static partial class SmokeTests
     private static CardInstance AddBoneCollector(BoardState board, PlayerState player, long id)
     {
         var collector = Instance(id, keywords: new List<KeywordType> { Keywords.BoneCollector });
-        Check(board.AddCardToBoard(player, collector, BiomeType.Tundra), "The Bone Collector should enter play.");
+        Check(board.AddCardToBoard(player, collector, BiomeType.Tundra, 1), "The Bone Collector should enter play.");
         return collector;
     }
     private static void BoneCollectorThresholdSmoke()
@@ -39,7 +39,7 @@ internal static partial class SmokeTests
         Check(collector.GetCurrentDefense() == 2 && board.GetEffectiveDefense(collector) == 5, "Bone Collector should add effective DEF without mutating raw current DEF.");
 
         var ordinary = Instance(1400);
-        Check(board.AddCardToBoard(controller, ordinary, BiomeType.Tundra) && board.GetBoneCollectorBonus(ordinary) == 0 && board.GetEffectiveDefense(ordinary) == ordinary.GetCurrentDefense(), "A dinosaur without Bone Collector should receive no bonus.");
+        Check(board.AddCardToBoard(controller, ordinary, BiomeType.Tundra, 1) && board.GetBoneCollectorBonus(ordinary) == 0 && board.GetEffectiveDefense(ordinary) == ordinary.GetCurrentDefense(), "A dinosaur without Bone Collector should receive no bonus.");
     }
     private static void BoneCollectorDynamicDefenseSmoke()
     {
@@ -100,7 +100,7 @@ internal static partial class SmokeTests
         var attacker = Instance(2000);
         var blocker = AddBoneCollector(board, defenderPlayer, 2001);
         AddTarpitCards(defenderPlayer, 2, 2010);
-        Check(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Tundra) && attacker.ModifyCurrentAttack(1), "The attacker should be prepared with 4 ATK.");
+        Check(board.AddCardToBoard(attackerPlayer, attacker, BiomeType.Tundra, 1) && attacker.ModifyCurrentAttack(1), "The attacker should be prepared with 4 ATK.");
 
         var combat = new CombatState();
         combat.BeginCombat();

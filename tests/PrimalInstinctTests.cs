@@ -201,11 +201,11 @@ public sealed class PrimalInstinctTests
 
         if (controlDinosaur)
         {
-            Assert.True(game.Board.AddCardToBoard(active, CreateDinosaur(131700), BiomeType.Tundra));
+            Assert.True(game.Board.AddCardToBoard(active, CreateDinosaur(131700), BiomeType.Tundra, game.GetTurnCount));
         }
         if (opponentControlsDinosaur)
         {
-            Assert.True(game.Board.AddCardToBoard(opponent, CreateDinosaur(131701), BiomeType.Tundra));
+            Assert.True(game.Board.AddCardToBoard(opponent, CreateDinosaur(131701), BiomeType.Tundra, game.GetTurnCount));
         }
 
         CardInstance instant = CreatePrimalInstant(131400);

@@ -59,8 +59,7 @@ public sealed class CardSpecificAbilityResolverTests
     {
         (GameInstance game, _) = GameFixture();
 
-        Assert.Throws<ArgumentException>(() => new CardSpecificAbilityResolver(
-            game,
+        Assert.Throws<ArgumentException>(() => new CardSpecificAbilityResolver(game,
             new ICardAbilityHandler[]
             {
                 new CountingHandler("repair", true),

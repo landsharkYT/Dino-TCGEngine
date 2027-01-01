@@ -596,7 +596,7 @@ public sealed class DinosaurActivatedAbilityTests
             AbilityKeys = new[] { abilityKey }
         };
         CardInstance card = new CardInstance(data, instanceID);
-        Assert.True(fixture.Game.Board.AddCardToBoard(fixture.Active, card, biome));
+        Assert.True(fixture.Game.Board.AddCardToBoard(fixture.Active, card, biome, fixture.Game.GetTurnCount));
         return card;
     }
     private static void FinishTurnFromMain(GameInstance game)

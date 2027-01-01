@@ -27,7 +27,7 @@ public sealed class DinosaurMigrationAbilityTests
     [Fact]
     public void RunnerMigrationDamagesSmallEnemiesAndReducesEnemyAttackInTheDestination()
     {
-        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out PlayerState opponent);
+        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out PlayerState opponent, startingTurn: 2);
         CardInstance runner = AddDinosaur(game, active, BiomeType.Tundra, new[] { "hibbertopterus-scouleri-effect", "ichthyovenator-effect" }, new[] { Keywords.Runner });
         CardInstance lethalTarget = AddDinosaur(game, opponent, BiomeType.Wetlands, health: 1);
         CardInstance smallEnemy = AddDinosaur(game, opponent, BiomeType.Wetlands);
@@ -35,7 +35,7 @@ public sealed class DinosaurMigrationAbilityTests
         CardInstance ally = AddDinosaur(game, active, BiomeType.Wetlands);
         CardInstance otherBiomeEnemy = AddDinosaur(game, opponent, BiomeType.Tundra);
 
-        Assert.True(runner.UntapCard());
+        Assert.False(runner.IsTapped());
         Assert.True(game.UseRunner(active, runner, BiomeType.Wetlands));
         BeachedTestFixtures.ResolveTopEffect(game);
         GameTestSetup.CloseEmptyResponseWindow(game);
@@ -91,7 +91,7 @@ public sealed class DinosaurMigrationAbilityTests
             AbilityKeys = abilityKeys ?? Array.Empty<string>()
         };
         CardInstance card = new CardInstance(data, instanceID);
-        Assert.True(game.Board.AddCardToBoard(controller, card, biome));
+        Assert.True(game.Board.AddCardToBoard(controller, card, biome, Math.Max(1, game.GetTurnCount - 1)));
         return card;
     }
     private static void FinishTurn(GameInstance game, PlayerState active)

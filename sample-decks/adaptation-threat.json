@@ -1,0 +1,94 @@
+{
+  "formatVersion": 1,
+  "name": "Adaptation Threat",
+  "cards": [
+    {
+      "cardGuid": "0992335d-c376-4e78-b8c2-9e5164b72b95",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "1c12954b-350d-4748-9a00-3a58bc492df4",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "307d970a-a0cb-4571-a543-abb54873bae3",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "35cae9d7-2c20-4a96-aa45-27419856eede",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "37fa9d8b-5d04-44ac-b5b6-12a060b9b71e",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "4b365cfc-2b8b-4577-adca-1ff50275a909",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "50582585-9c75-471c-ba2b-547c50767dbb",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "568bfdc6-9a60-4913-91e1-4231258c0226",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "62b71645-11ea-449b-baab-c2dbf31184f6",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "6bfe05cd-b510-4c10-8a01-d9ef25ac3edd",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "6e97a90c-3313-4a42-afe9-037f08d2535a",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "7d6e854a-0650-4991-b289-68cd459aeffc",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "7dfecb6c-4ff8-4c37-a350-9bc1a3877167",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "84fbd3b0-2922-473e-bb76-8961fe2550b3",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "90f9f6ea-3971-4ded-a42d-46087b78be7f",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "a795b186-26e5-4871-9f80-c352ab7fa485",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "b7a5988d-296b-4797-9dee-039ed579e8b2",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "d042d2ca-5d7a-4727-9e4a-27af5e045860",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "d12a3e0d-fc26-42d2-a362-0bb8376fcd20",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "d3a2b866-0d58-4813-90cb-ae32268cfa97",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "f04d1127-b8dc-4ea8-9559-fabe4828699f",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "fee93f63-073d-4904-84ee-622d4c94508a",
+      "quantity": 4
+    }
+  ]
+}

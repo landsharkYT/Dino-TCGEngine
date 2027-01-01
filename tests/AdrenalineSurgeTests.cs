@@ -19,7 +19,7 @@ public sealed class AdrenalineSurgeTests
     public void AdrenalineSurgeUntapsTappedTarget()
     {
         AdrenalineScenario scenario = ReadyScenario();
-        Assert.True(scenario.Target.IsTapped());
+        Assert.True(scenario.Target.TapCard());
 
         PlayAndResolve(scenario);
 
@@ -29,7 +29,7 @@ public sealed class AdrenalineSurgeTests
     public void AdrenalineSurgeWorksOnUntappedTarget()
     {
         AdrenalineScenario scenario = ReadyScenario();
-        Assert.True(scenario.Target.UntapCard());
+        Assert.False(scenario.Target.IsTapped());
 
         PlayAndResolve(scenario);
 
@@ -181,7 +181,7 @@ public sealed class AdrenalineSurgeTests
         AdvanceToMain(game);
         PlayerState targetController = targetOpponent ? opponent : active;
         CardInstance target = CreateDinosaur(107020, targetKeywords);
-        Assert.True(game.Board.AddCardToBoard(targetController, target, BiomeType.Tundra));
+        Assert.True(game.Board.AddCardToBoard(targetController, target, BiomeType.Tundra, game.GetTurnCount));
 
         CardInstance instant = CreateAdrenaline(107021);
         Assert.True(instant.SendToHand());
@@ -218,8 +218,7 @@ public sealed class AdrenalineSurgeTests
                 {
                     "adrenaline-surge-effect"
                 }
-            },
-            instanceID);
+            }, instanceID);
     }
     private static CardInstance CreateInstant(long instanceID)
     {

@@ -1,0 +1,94 @@
+{
+  "formatVersion": 1,
+  "name": "Nesting Tokens",
+  "cards": [
+    {
+      "cardGuid": "0767b573-346d-4f70-9ade-9e3908bad937",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "0992335d-c376-4e78-b8c2-9e5164b72b95",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "1149516d-a6c3-441a-906c-650544f71305",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "11c2f758-ebd0-4f93-9134-7ac0c538d22c",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "2ed2bd80-f5d1-4f13-9517-52b84876fb45",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "3bb07f36-fd4a-487e-8bc9-fe8d37d3ad07",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "50582585-9c75-471c-ba2b-547c50767dbb",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "5e3bdef1-afad-45dd-b073-d3b2faaa5859",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "7ad918b4-3fd9-4952-b53e-cdabeb0bdc64",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "7dfecb6c-4ff8-4c37-a350-9bc1a3877167",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "98de19c7-1ce7-447e-bfca-fd3e9d1da9f0",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "9d142f22-f613-442a-82a3-b9fefca11ebc",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "a795b186-26e5-4871-9f80-c352ab7fa485",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "acd155eb-4bc8-4f4a-8e37-34bda71e032f",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "b032ef83-33e8-43f7-adc2-4167e66be8ee",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "be13eb7b-c16d-4073-8619-dcd24944af0e",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "d042d2ca-5d7a-4727-9e4a-27af5e045860",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "dcda1e9c-5a24-4498-8bdf-146675dc309e",
+      "quantity": 3
+    },
+    {
+      "cardGuid": "eac39c4e-9b2d-404b-8dbe-1620ccd834c2",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "f04d1127-b8dc-4ea8-9559-fabe4828699f",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "f3a46aa6-3c81-44d0-91cf-0750f5be8ef5",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "f442cc35-6195-4b48-a1a7-4209f6241a5a",
+      "quantity": 4
+    }
+  ]
+}

@@ -72,6 +72,10 @@ public class ActivatedAbilityResolver
         {
             return false;
         }
+        if (!card.CanPayTapCostOnTurn(_game.GetTurnCount))
+        {
+            return false;
+        }
         if (!card.BeginRunnerActivation(destination))
         {
             return false;
@@ -207,7 +211,7 @@ public class ActivatedAbilityResolver
         {
             return false;
         }
-        if (!source.TapCard())
+        if (!source.CanPayTapCostOnTurn(_game.GetTurnCount) || !source.TapCard())
         {
             return false;
         }
@@ -248,7 +252,7 @@ public class ActivatedAbilityResolver
         {
             return false;
         }
-        if (!source.TapCard())
+        if (!source.CanPayTapCostOnTurn(_game.GetTurnCount) || !source.TapCard())
         {
             return false;
         }
@@ -271,7 +275,7 @@ public class ActivatedAbilityResolver
         {
             return false;
         }
-        if (!source.TapCard())
+        if (!source.CanPayTapCostOnTurn(_game.GetTurnCount) || !source.TapCard())
         {
             return false;
         }

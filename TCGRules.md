@@ -19,11 +19,11 @@
 
 DinoTCG is a two-player card game. Each player starts with 40 health and no Biomass.
 
-Build a deck of exactly 60 cards. Include up to four copies of each dinosaur card and one copy of each other card.
+Build a deck of exactly 60 cards. Include up to four copies of each dinosaur card and up to two copies of each other card.
 
 Randomly choose the first player. Each player draws seven cards. Once before play begins, each player may shuffle their opening hand into their deck, draw seven cards, then put one card from their hand on the bottom of their deck.
 
-You lose if your health reaches 0 or less, or if you must draw from an empty deck. If both players lose simultaneously, the game is a draw.
+You lose if your health reaches 0 or less, or if you must draw from an empty deck. If you must draw two cards and have exactly one left in your deck, draw it, then lose on the second draw. If both players lose simultaneously, the game is a draw.
 
 ## 2. Cards and zones
 
@@ -42,13 +42,15 @@ A dinosaur has a Biomass cost, HP, ATK, DEF, Size and Species. Its Tribe identif
 
 Cards occupy a deck, hand, play area, Biomass Row, Tarpits or exile. The Tarpits hold discarded, destroyed and sacrificed cards. Cards enter the Tarpits face-up.
 
-To sacrifice a dinosaur, send one you control to its owner's Tarpits. Hatchlings follow the exception in section 10.2.
+To sacrifice a dinosaur, send one you control to its owner's Tarpits. Dinosaur tokens follow section 2.6.
 
 ### 2.3 Tapping
 
 Turn a card sideways to tap it. Return it upright to untap it. A tapped card cannot pay another tap cost.
 
-Dinosaurs enter play tapped unless an effect says otherwise. A dinosaur cannot attack during the turn it enters unless it has Haste. If it becomes untapped, it may use tap abilities that turn according to their normal timing.
+Dinosaurs enter play untapped unless an effect says otherwise. During the turn a dinosaur enters play, it has summoning sickness. Unless it has Haste, it cannot attack or pay an ability cost that requires tapping it. This includes optional taps made to receive the benefit of a triggered ability. Untapping a dinosaur does not end summoning sickness.
+
+A dinosaur with summoning sickness may block and taps as usual when it does. Its abilities can trigger, it can use activated abilities that do not require tapping it at their usual times, and effects can tap it.
 
 ### 2.4 Adaptations and Phenomena
 
@@ -60,9 +62,17 @@ Only one Phenomenon may be in play. Playing a new Phenomenon sends the existing 
 
 ### 2.5 Leaving and returning to play
 
-When a dinosaur leaves play, clear its HP damage, armor damage, counters and temporary effects. Send its attached Adaptations to their owners' Tarpits.
+When a dinosaur leaves play, clear its HP damage, armor damage, counters and temporary effects. Send its attached Adaptations to their owners' Tarpits unless an effect says otherwise.
 
-A dinosaur returning to play is a new dinosaur. Previous once-per-turn ability uses reset. Unearthed's cost increase stays with the physical card throughout the game.
+A dinosaur returning to play is a new dinosaur and follows the entry rules in section 2.3. Previous once-per-turn ability uses reset. Unearthed's cost increase stays with the physical card throughout the game.
+
+### 2.6 Tokens
+
+Tokens are game pieces created by effects. A dinosaur token follows the normal rules for dinosaurs while in play.
+
+When a token leaves play, it ceases to exist instead of entering its destination zone. A dinosaur token whose destination would have been the Tarpits also counts as dying. Abilities can trigger when the token leaves play or dies. Abilities that require it to enter a zone do not trigger.
+
+A dinosaur token may be sacrificed. Effects may move a token out of play if it is otherwise eligible. A token cannot pay a cost that requires it to enter another zone, such as an exile cost. If an effect needs a departed token's characteristics, use their values immediately before it left play.
 
 ## 3. Biomes
 
@@ -111,7 +121,7 @@ Each turn has one Main Phase and one Combat Phase.
 | --- | --- |
 | Untap | Untap all tapped cards you control unless an effect prevents it. |
 | Upkeep | Resolve abilities that trigger at the beginning of your Upkeep. |
-| Draw | Draw one card. The first player skips the Draw Phase of their first turn. |
+| Draw | Draw two cards, one at a time. On their first turn, the first player draws one card instead. |
 | Main | Play cards, use permitted abilities, compost and migrate. |
 | Combat | Declare attackers and blockers, then deal combat damage. |
 | End | Resolve end-of-turn triggers. |
@@ -135,11 +145,13 @@ Announce targets and modes when playing a card or activating an ability. Announc
 
 When a player plays an Instant or activates an ability, the opponent may respond. Players alternate responses until both pass. Resolve the most recently added effect first. After each effect resolves, players may respond again. An effect already resolving cannot be interrupted.
 
-Recheck targets when an effect resolves. If all targets are illegal, the effect does nothing and its card goes to the Tarpits. If some targets remain legal, resolve as much as possible for those targets. Paid costs are not refunded unless an effect says otherwise.
+Recheck targets when an effect resolves. If an effect had targets and none remain legal, it does nothing. If this happens while resolving a card being played, put that card into its owner's Tarpits. If some targets remain legal, resolve as much as possible for those targets. Paid costs are not refunded unless an effect says otherwise.
 
 ### 6.3 Triggered abilities
 
 Add triggered abilities to the pending effects before players receive a response window. For simultaneous triggers, the active player adds their abilities in an order they choose, then the defending player does the same. Resolve them in reverse order.
+
+Choose targets for a dinosaur's entry-triggered abilities after it enters play, as each ability would become pending. Skip an ability if a required target cannot be chosen or its controller declines to use it when given that choice. The dinosaur stays in play if an entry-triggered ability is skipped or has no effect because its targets became illegal.
 
 A triggered ability remains pending if its source leaves play, including when damage kills its source.
 
@@ -147,7 +159,7 @@ Resolve attack-declaration triggers before declaring blockers. Resolve block-dec
 
 ## 7. Migration
 
-During your Main Phase, while no effects are pending, you may pay 1 Biomass to migrate a dinosaur you control to an adjacent biome. Each dinosaur may migrate normally once during your turn. Migration does not tap it.
+During your Main Phase, while no effects are pending, you may pay 1 Biomass to migrate a dinosaur you control to an adjacent biome. Each dinosaur may migrate normally once during your turn. Migration does not tap it. Changing biomes does not count as entering play.
 
 Movement granted by an ability or effect does not use the normal migration limit. Follow that effect's destinations, timing and costs, and the Aquatic restrictions in section 3. A Beached dinosaur can move only when an ability or effect moves it into an aquatic biome. The specified destination must still be legal for that ability or effect.
 
@@ -161,7 +173,7 @@ Attacking is optional unless an effect requires it. Dinosaurs attack the opposin
 
 1. Declare all attackers and tap them. Each must be untapped and legally able to attack. Make Hunter choices in an order chosen by the attacking player.
 2. Add attack-declaration triggers to the pending effects. Players may respond. Resolve pending effects before continuing.
-3. Declare all blockers and tap them. Each must be untapped, occupy its attacker's biome and satisfy blocking restrictions. Each blocker may block only one attacker. Each attacker has at most one blocker unless Fearsome permits more.
+3. Declare all blockers and tap them. Each must be untapped, occupy its attacker's biome and satisfy blocking restrictions. A dinosaur may block on the turn it enters play. Each blocker may block only one attacker. Each attacker has at most one blocker unless Fearsome permits more.
 4. Add block-declaration triggers to the pending effects. Players may respond. Resolve pending effects before continuing.
 5. Deal combat damage simultaneously between attackers and their blockers. Unblocked attackers deal their ATK to the defending player.
 
@@ -283,16 +295,16 @@ Repeated identical keywords do not stack. If a dinosaur receives multiple values
 | Frenzied | This dinosaur must attack each turn if able. |
 | Gorge | Whenever this dinosaur's combat damage sends an enemy dinosaur to the Tarpits, heal this dinosaur for 2 HP. |
 | Grappler | When this dinosaur attacks or blocks, you may tap an enemy dinosaur in its biome that is at least two Sizes smaller. That enemy cannot attack, block or use activated abilities this turn. It may already be tapped. Tapping a declared attacker or blocker does not remove it from combat. |
-| Haste | This dinosaur enters play untapped and may attack during its entry turn. |
+| Haste | This dinosaur ignores the entry-turn restrictions on attacking and paying tap costs in section 2.3. |
 | Herd | Gain +1 DEF for each other dinosaur you control with Herd in this biome. |
 | Hunter | When declaring this attacker, you may choose an enemy dinosaur that could legally block it. During blocker declaration, that dinosaur must block it if still eligible. All restrictions apply. For Fearsome, enough additional legal blockers must be assigned or the forced block does not occur. Resolve Hunter choices in the attacking player's chosen order; a dinosaur chosen by one Hunter cannot be chosen by another that combat. |
 | Immune | This dinosaur cannot receive Poison Counters. |
-| Intimidate | When this dinosaur enters play, target an enemy dinosaur with lower Size in its biome. That dinosaur cannot block until the end of your next turn. |
+| Intimidate | When this dinosaur enters play, you may choose a target enemy dinosaur in its biome with lower Size than this dinosaur. If you do, that dinosaur cannot block until the end of your next turn. |
 | Keen Eyes | You may target enemy dinosaurs in this dinosaur's biome with Instants and Adaptations despite Camo. Other targeting restrictions still apply. |
 | Nesting | At the beginning of your Upkeep, create a Hatchling in this dinosaur's biome. It inherits this dinosaur's diet. |
 | Pack Animal | Gain +1 ATK for each other non-token dinosaur you control in this biome that has Pack Animal and shares this dinosaur's Species. |
 | Poisonous X | Whenever combat damage from a Carnivore or Omnivore reduces this dinosaur's HP, place X Poison Counters on the dinosaur that dealt that damage. |
-| Prowler | You may play this dinosaur whenever you could play an Instant. It enters tapped unless another effect says otherwise. |
+| Prowler | You may play this dinosaur whenever you could play an Instant. If it enters play before blockers are declared, it may block that combat if otherwise eligible. |
 | Puncture | Ignore the opposing dinosaur's DEF when calculating damage. |
 | Reach | This dinosaur can block Flying dinosaurs. Aquatic and biome restrictions still apply. |
 | Regeneration | If this dinosaur would go to the Tarpits for having 0 HP or less, and its maximum HP is greater than 0, you may pay 2 Biomass. If you do, restore it to maximum HP and tap it instead. Use once per turn. It stays in combat. Armor damage, Poison Counters and Bleeding remain. |
@@ -301,7 +313,8 @@ Repeated identical keywords do not stack. If a dinosaur receives multiple values
 | Scavenge | Once during your Main Phase, you may exile a card from your Tarpits to restore this dinosaur to maximum HP. |
 | Spiked | When declared as a blocker, deal 2 damage to the attacker this dinosaur blocks, ignoring DEF. Resolve before combat damage. |
 | Stampede | Assign enough ATK to defeat all blockers after DEF, then deal the excess to the defending player. If blocked with no blockers remaining, deal full ATK to that player. See sections 8.3 and 8.5. |
-| Swallow Whole | When this dinosaur enters play, send target enemy dinosaur in its biome with Size 2 or less to the Tarpits. |
+| Swallow Whole | When this dinosaur enters play, you may choose a target enemy dinosaur in its biome with Size 2 or less. If you do, send that dinosaur to the Tarpits. |
+| Swarm | Swarm is a marker trait for Instants, Adaptations, and Phenomena only. It has no inherent effect. Card text may refer to the trait. On an attached Adaptation, Swarm belongs to the Adaptation card. |
 | Symbiosis | On entry, choose another dinosaur you control in this biome with Size 3 or greater as host and heal it for 3 HP. During your Upkeep, heal it for 3 HP if both remain in play in the same biome. If the host leaves play, immediately choose another eligible host, if any, without the initial heal. A hostless dinosaur may choose a host only on reentry or when an effect permits it. Separation pauses healing and does not grant a new choice. |
 | Territorial | Gain +2 ATK and +1 DEF while this is the only dinosaur you control in its biome. |
 | Thick Hide | Combat damage reducing this dinosaur's HP does not trigger abilities. This does not suppress abilities triggered by this dinosaur reducing another dinosaur's HP. |
@@ -310,13 +323,9 @@ Repeated identical keywords do not stack. If a dinosaur receives multiple values
 
 ### 10.2 Hatchlings
 
-A Hatchling has 1 HP, 1 ATK, 0 DEF and Size 1. It enters its parent's biome, inherits only its parent's diet and follows normal dinosaur entry rules.
+A Hatchling is a dinosaur token with 1 HP, 1 ATK, 0 DEF and Size 1. It enters its parent's biome, inherits only its parent's diet and follows the entry rules in section 2.3.
 
-Hatchlings cannot enter the Biomass Row, be resurrected or be exiled. They cannot be used to attempt an exile payment. They neither provide nor receive Pack Animal bonuses and do not count for Bone Collector.
-
-If a Hatchling would leave play, it ceases to exist instead. It never enters the Tarpits and does not trigger abilities requiring that event.
-
-A Hatchling may be sacrificed. If an effect uses its maximum HP, use the value immediately before it disappeared.
+Hatchlings neither provide nor receive Pack Animal bonuses.
 
 ## 11. Tribes
 

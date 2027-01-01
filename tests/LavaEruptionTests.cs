@@ -51,7 +51,7 @@ public sealed class LavaEruptionTests
         BoardState board = new BoardState();
         PlayerState controller = new PlayerState(new Deck());
         CardInstance dinosaur = AddDinosaur(board, controller, BiomeType.Plains, maxHealth: 5, keywords: new[] { Keywords.Regeneration });
-        Assert.True(dinosaur.UntapCard());
+        Assert.False(dinosaur.IsTapped());
         Assert.True(dinosaur.ModifyCurrentHealthWithoutDeathResolution(-1, false));
         Assert.True(controller.AddBiomass(3));
 
@@ -182,7 +182,7 @@ public sealed class LavaEruptionTests
     private static CardInstance AddDinosaur(BoardState board, PlayerState owner, BiomeType biome, int maxHealth = 5, int defense = 2, IEnumerable<KeywordType>? keywords = null)
     {
         CardInstance dinosaur = AdaptationAbilityTestFixtures.CreateDinosaur(AdaptationAbilityTestFixtures.NextInstanceId(), maxHealth: maxHealth, defense: defense, keywords: keywords);
-        Assert.True(board.AddCardToBoard(owner, dinosaur, biome));
+        Assert.True(board.AddCardToBoard(owner, dinosaur, biome, 1));
         return dinosaur;
     }
     private static CardInstance CreateLavaEruption()

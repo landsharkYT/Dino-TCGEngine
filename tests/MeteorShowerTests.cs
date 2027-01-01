@@ -211,7 +211,7 @@ public sealed class MeteorShowerTests
     private static CardInstance AddDinosaur(Scenario scenario, PlayerState controller, long instanceID, int size)
     {
         CardInstance dinosaur = CreateDinosaur(instanceID, size);
-        Assert.True(scenario.Game.Board.AddCardToBoard(controller, dinosaur, BiomeType.Tundra));
+        Assert.True(scenario.Game.Board.AddCardToBoard(controller, dinosaur, BiomeType.Tundra, scenario.Game.GetTurnCount));
         return dinosaur;
     }
     private static CardInstance CreateDinosaur(long instanceID, int size)

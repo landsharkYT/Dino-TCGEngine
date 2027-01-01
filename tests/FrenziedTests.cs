@@ -11,13 +11,13 @@ internal static partial class SmokeTests
     }
     private static void AddUntapped(BoardState board, PlayerState player, CardInstance card, BiomeType biome = BiomeType.Plains)
     {
-        Check(board.AddCardToBoard(player, card, biome) && card.UntapCard(), "The direct Frenzied fixture card should enter play untapped.");
+        Check(board.AddCardToBoard(player, card, biome, 1) && !card.IsTapped(), "The direct Frenzied fixture card should enter play untapped.");
     }
-    private static bool DeclareDirectFrenzied(BoardState board, PlayerState player, List<CardInstance> attackers, out CombatState combat)
+    private static bool DeclareDirectFrenzied(BoardState board, PlayerState player, List<CardInstance> attackers, out CombatState combat, int currentTurn = 2)
     {
         combat = new CombatState();
         combat.BeginCombat();
-        return new CombatResolver(board).DeclareAttackers(player, attackers, player, combat);
+        return new CombatResolver(board).DeclareAttackers(player, attackers, player, combat, currentTurn);
     }
     private static void FrenziedRequiredDeclarationSmoke()
     {
@@ -34,14 +34,14 @@ internal static partial class SmokeTests
         var tappedBoard = new BoardState();
         var tappedPlayer = new PlayerState(new Deck());
         var tapped = FrenziedCard(61001);
-        Check(tappedBoard.AddCardToBoard(tappedPlayer, tapped, BiomeType.Plains), "The tapped Frenzied Dinosaur should enter play.");
-        Check(tapped.IsTapped() && DeclareDirectFrenzied(tappedBoard, tappedPlayer, new List<CardInstance>(), out _), "A tapped Frenzied Dinosaur may be omitted because it is not able to attack.");
+        Check(tappedBoard.AddCardToBoard(tappedPlayer, tapped, BiomeType.Plains, 1), "The tapped Frenzied Dinosaur should enter play.");
+        Check(tapped.TapCard() && DeclareDirectFrenzied(tappedBoard, tappedPlayer, new List<CardInstance>(), out _), "A tapped Frenzied Dinosaur may be omitted because it is not able to attack.");
 
         var coldBoard = new BoardState();
         var coldPlayer = new PlayerState(new Deck());
         var cold = FrenziedCard(61002, new List<string> { Traits.Ectotherm });
-        Check(coldBoard.AddCardToBoard(coldPlayer, cold, BiomeType.Tundra), "The cold-restricted Frenzied Dinosaur should enter Tundra.");
-        Check(cold.IsTapped() && DeclareDirectFrenzied(coldBoard, coldPlayer, new List<CardInstance>(), out _), "A cold-restricted Ectotherm Frenzied Dinosaur may be omitted because it cannot attack.");
+        Check(coldBoard.AddCardToBoard(coldPlayer, cold, BiomeType.Tundra, 1), "The cold-restricted Frenzied Dinosaur should enter Tundra.");
+        Check(!cold.IsTapped() && DeclareDirectFrenzied(coldBoard, coldPlayer, new List<CardInstance>(), out _), "A cold-restricted Ectotherm Frenzied Dinosaur may be omitted because it cannot attack.");
     }
     private static void FrenziedMultipleAndOptionalSmoke()
     {
@@ -84,12 +84,12 @@ internal static partial class SmokeTests
         var hasteBoard = new BoardState();
         var hastePlayer = new PlayerState(new Deck());
         var haste = FrenziedCard(61030, keywords: new List<KeywordType> { Keywords.Haste });
-        Check(hasteBoard.AddCardToBoard(hastePlayer, haste, BiomeType.Plains) && !haste.IsTapped() && DeclareDirectFrenzied(hasteBoard, hastePlayer, new List<CardInstance> { haste }, out _), "A Haste Frenzied Dinosaur should attack immediately on its entry turn.");
+        Check(hasteBoard.AddCardToBoard(hastePlayer, haste, BiomeType.Plains, 1) && !haste.IsTapped() && DeclareDirectFrenzied(hasteBoard, hastePlayer, new List<CardInstance> { haste }, out _, currentTurn: 1), "A Haste Frenzied Dinosaur should attack immediately on its entry turn.");
 
         var normalBoard = new BoardState();
         var normalPlayer = new PlayerState(new Deck());
         var normal = FrenziedCard(61031);
-        Check(normalBoard.AddCardToBoard(normalPlayer, normal, BiomeType.Plains) && normal.IsTapped() && !DeclareDirectFrenzied(normalBoard, normalPlayer, new List<CardInstance> { normal }, out var combat) && normal.IsTapped() && combat.Attackers.Count == 0, "A non-Haste Frenzied Dinosaur cannot attack while tapped on its entry turn.");
+        Check(normalBoard.AddCardToBoard(normalPlayer, normal, BiomeType.Plains, 1) && !normal.IsTapped() && !DeclareDirectFrenzied(normalBoard, normalPlayer, new List<CardInstance> { normal }, out var combat, currentTurn: 1) && !normal.IsTapped() && combat.Attackers.Count == 0, "An untapped Frenzied dinosaur without Haste cannot attack on its entry turn.");
     }
     private static void FrenziedInteractionBoundariesSmoke()
     {

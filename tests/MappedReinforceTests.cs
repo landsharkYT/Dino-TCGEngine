@@ -105,7 +105,7 @@ public sealed class MappedReinforceTests
 
         Assert.True(instant.SendToHand() && first.Hand.Push(instant));
         Assert.True(first.AddBiomass(2));
-        Assert.True(game.Board.AddCardToBoard(second, target, BiomeType.Tundra));
+        Assert.True(game.Board.AddCardToBoard(second, target, BiomeType.Tundra, 1));
 
         Assert.False(game.PlayMappedInstant(first, instant, target));
         Assert.True(first.Hand.Contains(instant));
@@ -419,7 +419,7 @@ public sealed class MappedReinforceTests
     {
         ReinforceScenario scenario = ReadyScenario();
         CardInstance secondTarget = CreateDinosaur(80109);
-        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, secondTarget, BiomeType.Tundra));
+        Assert.True(scenario.Game.Board.AddCardToBoard(scenario.Active, secondTarget, BiomeType.Tundra, scenario.Game.GetTurnCount));
         Assert.True(scenario.Target.ApplyArmorDamage(1));
         Assert.True(secondTarget.ApplyArmorDamage(1));
         CardInstance secondInstant = CreateMappedInstant(80110);
@@ -585,7 +585,7 @@ public sealed class MappedReinforceTests
 
         CardInstance target = CreateDinosaur(80001);
         PlayerState targetOwner = targetOpponent ? opponent : active;
-        Assert.True(game.Board.AddCardToBoard(targetOwner, target, BiomeType.Tundra));
+        Assert.True(game.Board.AddCardToBoard(targetOwner, target, BiomeType.Tundra, game.GetTurnCount));
 
         CardInstance instant = CreateMappedInstant(80002);
         if (putInstantInHand)

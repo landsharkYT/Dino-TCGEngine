@@ -10,6 +10,9 @@ public static class BuiltInPhenomenonEffectRegistry
     public const string HeatwaveAbilityKey = "heatwave-effect";
     public const string IceAgeAbilityKey = "ice-age-effect";
     public const string WaterspoutAbilityKey = "waterspout-effect";
+    public const string LandBridgesAbilityKey = "land-bridges-effect";
+    public const string PlagueOfGigatitanAbilityKey = "plague-of-gigatitan-effect";
+    public const string RecedingFloodwatersAbilityKey = "receding-floodwaters-effect";
     private static readonly Dictionary<string, PhenomenonPassiveDefinition> PassiveEffects = new(StringComparer.OrdinalIgnoreCase)
     {
         ["oxygenrich-era-effect"] = new(
@@ -47,13 +50,36 @@ public static class BuiltInPhenomenonEffectRegistry
         return PassiveEffects.TryGetValue(abilityKey, out definition);
     }
 
-    private static readonly Dictionary<string, Func<CardInstance, PlayerState, PendingEffect>>
-    UpkeepEffectFactories = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, Func<CardInstance, PlayerState, BoardState?, PendingEffect?>> UpkeepEffectFactories = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["the-great-oasis-effect"] = (phenomenon, upkeepPlayer) => new GreatOasisUpkeepEffect(phenomenon, upkeepPlayer)
+        ["the-great-oasis-effect"] = (phenomenon, upkeepPlayer, _) => new GreatOasisUpkeepEffect(phenomenon, upkeepPlayer),
+        [RecedingFloodwatersAbilityKey] = (phenomenon, upkeepPlayer, board) =>
+        {
+            if (board == null)
+            {
+                return null;
+            }
+
+            List<CardInstance> aquatics = board.GetCardsControlledBy(upkeepPlayer)
+                .Where(card => card.GetCardType() == CardType.Dino)
+                .Where(card => card.HasTrait(Traits.Aquatic))
+                .Where(card => card.GetCurrentBiome() == BiomeType.Wetlands)
+                .ToList();
+
+            if (aquatics.Count < 3)
+            {
+                return null;
+            }
+
+            return new RecedingFloodwatersUpkeepEffect(phenomenon, upkeepPlayer, aquatics);
+        }
     };
 
     public static bool TryCreateUpkeepEffect(string abilityKey, CardInstance phenomenon, PlayerState upkeepPlayer, out PendingEffect? effect)
+    {
+        return TryCreateUpkeepEffect(abilityKey, phenomenon, upkeepPlayer, null, out effect);
+    }
+    public static bool TryCreateUpkeepEffect(string abilityKey, CardInstance phenomenon, PlayerState upkeepPlayer, BoardState? board, out PendingEffect? effect)
     {
         effect = null;
         if (string.IsNullOrWhiteSpace(abilityKey))
@@ -62,16 +88,13 @@ public static class BuiltInPhenomenonEffectRegistry
         }
         ArgumentNullException.ThrowIfNull(phenomenon);
         ArgumentNullException.ThrowIfNull(upkeepPlayer);
-        if (!UpkeepEffectFactories.TryGetValue(abilityKey,  out Func<CardInstance, PlayerState, PendingEffect>? factory))
+        if (!UpkeepEffectFactories.TryGetValue(abilityKey, out Func<CardInstance, PlayerState, BoardState?, PendingEffect?>? factory))
         {
             return false;
         }
-        if (factory == null)
-        {
-            return false;
-        }
-        effect = factory(phenomenon, upkeepPlayer);
-        return true;
+
+        effect = factory(phenomenon, upkeepPlayer, board);
+        return effect != null;
     }
 
     private static readonly Dictionary<string, PhenomenonAbilityGrantDefinition> AbilityGrantEffects = new(StringComparer.OrdinalIgnoreCase)

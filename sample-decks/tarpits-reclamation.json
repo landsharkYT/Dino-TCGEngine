@@ -1,0 +1,102 @@
+{
+  "formatVersion": 1,
+  "name": "Tarpits Reclamation",
+  "cards": [
+    {
+      "cardGuid": "0431c190-330f-4df0-99ce-3872e47e9663",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "0855d6db-499e-4f3d-89bd-861e967e0129",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "0992335d-c376-4e78-b8c2-9e5164b72b95",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "0febec18-8a03-40fa-9df1-884701296141",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "13e2f8ca-9ed4-4aeb-a62d-79594a0af7f4",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "1643b752-64bc-4d3c-b238-3f2d8aa3088a",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "24ed7f8c-29b6-433e-bd9c-0d484892ff65",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "2cda3aa5-edd4-4ed3-8644-6307daa210ec",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "37fa9d8b-5d04-44ac-b5b6-12a060b9b71e",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "49a049dc-1207-43d4-8611-ca00bf2726e4",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "5f335b94-c851-43db-b821-5480d9d2c2ec",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "6f1f7678-0815-402b-9a40-a45695744e61",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "73939903-e0d0-4aab-b54f-27ef80f48371",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "84f860f7-0e50-459a-a453-a6d1d145edcb",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "905f8f34-b8eb-4313-8b41-42e65bb92728",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "9d142f22-f613-442a-82a3-b9fefca11ebc",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "a45c85ec-b44e-474f-ac26-943b67142cf2",
+      "quantity": 2
+    },
+    {
+      "cardGuid": "a5a1d277-e11a-46c8-b744-7ed573bd4ce1",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "a8aa551d-8839-43e0-95bf-792b81270105",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "b5bf00a3-7d80-4a35-8dea-e4c94d62f484",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "d9fb295c-7f6e-4658-8da8-070b98710e9d",
+      "quantity": 4
+    },
+    {
+      "cardGuid": "eac39c4e-9b2d-404b-8dbe-1620ccd834c2",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "f04d1127-b8dc-4ea8-9559-fabe4828699f",
+      "quantity": 1
+    },
+    {
+      "cardGuid": "f1640fa9-045c-4eee-bc9c-75884935812d",
+      "quantity": 1
+    }
+  ]
+}

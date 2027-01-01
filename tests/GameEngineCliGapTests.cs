@@ -76,7 +76,7 @@ public sealed class GameEngineCliGapTests
     {
         CliGame fixture = GameEngineCliHarness.CreateGame();
         EnterCleanup(fixture);
-        CardInstance[] extras = Enumerable.Range(0, 4)
+        CardInstance[] extras = Enumerable.Range(0, 3)
             .Select(_ => GameEngineCliHarness.InHand(fixture.Active, GameEngineCliHarness.Dinosaur()))
             .ToArray();
         Assert.Equal(11, fixture.Active.Hand.Size());
@@ -88,7 +88,6 @@ public sealed class GameEngineCliGapTests
         Assert.Contains(extras[0], fixture.Active.Tarpits.GetCards());
         Assert.Contains(extras[1], fixture.Active.Tarpits.GetCards());
         Assert.True(fixture.Active.Hand.Contains(extras[2]));
-        Assert.True(fixture.Active.Hand.Contains(extras[3]));
         Assert.Same(fixture.Opponent, fixture.Game.GetActivePlayer());
     }
     [Fact]

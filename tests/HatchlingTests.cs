@@ -5,7 +5,7 @@ internal static partial class SmokeTests
         var parent = Instance(id, traits, keywords);
         var board = new BoardState();
         var player = new PlayerState(new Deck());
-        Check(board.AddCardToBoard(player, parent, BiomeType.Wetlands), "The Hatchling parent should enter play for the focused test.");
+        Check(board.AddCardToBoard(player, parent, BiomeType.Wetlands, 1), "The Hatchling parent should enter play for the focused test.");
         return parent;
     }
     private static CardInstance CreateHatchling(CardInstance parent, long id)
@@ -51,18 +51,18 @@ internal static partial class SmokeTests
         var board = new BoardState();
         var player = new PlayerState(new Deck());
         var parent = Instance(50011, traits: new List<string> { Traits.Carnivore });
-        Check(board.AddCardToBoard(player, parent, BiomeType.Tundra), "The lifecycle parent should enter play.");
+        Check(board.AddCardToBoard(player, parent, BiomeType.Tundra, 1), "The lifecycle parent should enter play.");
         var hatchling = Hatchling.Create(parent, 50012);
-        Check(board.AddCardToBoard(player, hatchling, BiomeType.Tundra) && hatchling.IsTapped(), "A Hatchling should enter its selected biome tapped unless another rule changes that.");
+        Check(board.AddCardToBoard(player, hatchling, BiomeType.Tundra, 1) && !hatchling.IsTapped(), "A Hatchling should enter its selected biome untapped.");
 
         Check(!hatchling.SendToBiomass() && !hatchling.SendToExile() && !hatchling.SendToHand() && !hatchling.SendToTarpits(), "A Hatchling should reject Biomass, Exile, Hand, and direct Tarpits transfers.");
 
         Check(hatchling.ModifyCurrentHealth(-1, false) && hatchling.GetCurrentHealth() == 0, "The Hatchling should be prepared in a lethal state without leaving play prematurely.");
         Check(board.ResolveLethalCard(hatchling) && hatchling.GetCurrentZoneName() == CardZones.Void && !board.CardsInPlay.Contains(hatchling) && board.GetController(hatchling) == null, "A lethal Hatchling should cease to exist in Void and leave board control state.");
-        Check(!board.AddCardToBoard(player, hatchling, BiomeType.Tundra), "A Hatchling in Void should not be playable again or resurrectable.");
+        Check(!board.AddCardToBoard(player, hatchling, BiomeType.Tundra, 1), "A Hatchling in Void should not be playable again or resurrectable.");
 
         var normal = Instance(50013);
-        Check(board.AddCardToBoard(player, normal, BiomeType.Tundra) && board.SendCardToTarpits(normal) && normal.IsInTarpits() && player.Tarpits.Size() == 1, "A normal dinosaur should retain ordinary Tarpits behavior.");
+        Check(board.AddCardToBoard(player, normal, BiomeType.Tundra, 1) && board.SendCardToTarpits(normal) && normal.IsInTarpits() && player.Tarpits.Size() == 1, "A normal dinosaur should retain ordinary Tarpits behavior.");
     }
     private static void HatchlingCountingSmoke()
     {
@@ -70,7 +70,7 @@ internal static partial class SmokeTests
         var player = new PlayerState(new Deck());
         var parent = HatchlingParent(50014, new List<string> { Traits.Carnivore }, new List<KeywordType> { Keywords.PackAnimal, Keywords.Herd, Keywords.BoneCollector });
         var hatchling = Hatchling.Create(parent, 50015);
-        Check(board.AddCardToBoard(player, hatchling, BiomeType.Wetlands), "The counting Hatchling should enter play.");
+        Check(board.AddCardToBoard(player, hatchling, BiomeType.Wetlands, 1), "The counting Hatchling should enter play.");
         Check(board.GetPackAnimalBonus(parent) == 0 && board.GetPackAnimalBonus(hatchling) == 0 && board.GetBoneCollectorBonus(parent) == 0, "A Hatchling should neither provide nor receive Pack Animal bonuses or count for Bone Collector.");
         Check(board.GetHerdBonus(parent) == 0, "A Hatchling without Herd should not change Herd counting.");
     }
@@ -81,24 +81,24 @@ internal static partial class SmokeTests
         var opponent = new PlayerState(new Deck());
         var parent = Instance(50016, traits: new List<string> { Traits.Omnivore }, keywords: new List<KeywordType> { Keywords.Nesting });
         var opponentParent = Instance(50017, traits: new List<string> { Traits.Carnivore }, keywords: new List<KeywordType> { Keywords.Nesting });
-        Check(board.AddCardToBoard(player, parent, BiomeType.Plains) && board.AddCardToBoard(opponent, opponentParent, BiomeType.Tundra), "Both Nesting parents should enter play.");
+        Check(board.AddCardToBoard(player, parent, BiomeType.Plains, 1) && board.AddCardToBoard(opponent, opponentParent, BiomeType.Tundra, 1), "Both Nesting parents should enter play.");
 
         var ids = new CardInstanceIDGenerator();
-        Check(board.ResolveNesting(player, ids), "The active controller's Nesting dinosaur should create one Hatchling.");
+        Check(board.ResolveNesting(player, ids, 1), "The active controller's Nesting dinosaur should create one Hatchling.");
         var playerHatchlings = board.GetCardsControlledBy(player).Where(card => card.IsHatchling()).ToList();
-        Check(playerHatchlings.Count == 1 && playerHatchlings[0].GetCurrentBiome() == BiomeType.Plains && playerHatchlings[0].HasTrait(Traits.Omnivore) && playerHatchlings[0].IsTapped(), "The created Hatchling should use the parent's biome, diet, and normal tapped entry state.");
+        Check(playerHatchlings.Count == 1 && playerHatchlings[0].GetCurrentBiome() == BiomeType.Plains && playerHatchlings[0].HasTrait(Traits.Omnivore) && !playerHatchlings[0].IsTapped() && !playerHatchlings[0].CanAttackOnTurn(1), "The created Hatchling should use the parent's biome and diet, enter untapped, and be unable to attack that turn.");
         Check(board.GetCardsControlledBy(opponent).All(card => !card.IsHatchling()), "The opponent should not receive a Hatchling from the active player's Upkeep.");
 
         var secondParent = Instance(50018, traits: new List<string> { Traits.Omnivore }, keywords: new List<KeywordType> { Keywords.Nesting });
-        Check(board.AddCardToBoard(player, secondParent, BiomeType.Plains) && board.ResolveNesting(player, ids), "Each additional Nesting dinosaur should create its own Hatchling.");
+        Check(board.AddCardToBoard(player, secondParent, BiomeType.Plains, 1) && board.ResolveNesting(player, ids, 1), "Each additional Nesting dinosaur should create its own Hatchling.");
         var allPlayerHatchlings = board.GetCardsControlledBy(player).Where(card => card.IsHatchling()).ToList();
         Check(allPlayerHatchlings.Count == 2 && allPlayerHatchlings.Select(card => card.GetInstanceID()).Distinct().Count() == 2, "Multiple Nesting parents should create unique Hatchlings.");
 
         var parentCountBeforeRepeat = allPlayerHatchlings.Count;
-        Check(!board.ResolveNesting(player, ids) && board.GetCardsControlledBy(player).Count(card => card.IsHatchling()) == parentCountBeforeRepeat, "Repeating the same Upkeep resolution should not create duplicate Hatchlings.");
+        Check(!board.ResolveNesting(player, ids, 1) && board.GetCardsControlledBy(player).Count(card => card.IsHatchling()) == parentCountBeforeRepeat, "Repeating the same Upkeep resolution should not create duplicate Hatchlings.");
 
         Check(board.SendCardToTarpits(parent), "The Nesting parent should be removable before a later resolution.");
         var countBeforeRemovedParentResolution = board.GetCardsControlledBy(player).Count(card => card.IsHatchling());
-        Check(!board.ResolveNesting(player, ids) && board.GetCardsControlledBy(player).Count(card => card.IsHatchling()) == countBeforeRemovedParentResolution, "A parent that left play should not create a Hatchling.");
+        Check(!board.ResolveNesting(player, ids, 1) && board.GetCardsControlledBy(player).Count(card => card.IsHatchling()) == countBeforeRemovedParentResolution, "A parent that left play should not create a Hatchling.");
     }
 }

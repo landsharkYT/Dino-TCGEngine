@@ -118,9 +118,9 @@ public sealed class HeatwaveTests
     [Fact]
     public void RunnerMigrationRefreshesHeatwave()
     {
-        GameInstance game = AdaptationAbilityTestFixtures.MainGame(out PlayerState active, out _);
-        CardInstance runner = AdaptationAbilityTestFixtures.PutDinosaurInPlay(game, active, BiomeType.Wetlands, keywords: new[] { Keywords.Runner });
-        Assert.True(runner.UntapCard());
+        GameInstance game = BeachedTestFixtures.MainGame(out PlayerState active, out _, startingTurn: 2);
+        CardInstance runner = BeachedTestFixtures.PutDinosaurInPlay(game.Board, active, BiomeType.Wetlands, keywords: new[] { Keywords.Runner });
+        Assert.False(runner.IsTapped());
         Assert.True(game.Board.AddPhenomenonToBoard(active, CreateHeatwave()));
         Assert.Equal(5, runner.GetMaxHealth());
 
@@ -199,7 +199,7 @@ public sealed class HeatwaveTests
         Assert.True(board.AddPhenomenonToBoard(owner, CreateHeatwave()));
         CardInstance dinosaur = AdaptationAbilityTestFixtures.CreateDinosaur(AdaptationAbilityTestFixtures.NextInstanceId(), maxHealth: 1);
 
-        Assert.True(board.AddCardToBoard(owner, dinosaur, BiomeType.Tundra));
+        Assert.True(board.AddCardToBoard(owner, dinosaur, BiomeType.Tundra, 1));
 
         AssertDestroyed(board, owner, dinosaur);
         Assert.Equal(1, dinosaur.GetMaxHealth());
@@ -266,7 +266,7 @@ public sealed class HeatwaveTests
     private static CardInstance AddDinosaur(BoardState board, PlayerState owner, BiomeType biome, int maxHealth = 5, int defense = 2, IEnumerable<string>? traits = null, IEnumerable<KeywordType>? keywords = null)
     {
         CardInstance dinosaur = AdaptationAbilityTestFixtures.CreateDinosaur(AdaptationAbilityTestFixtures.NextInstanceId(), maxHealth: maxHealth, defense: defense, traits: traits, keywords: keywords);
-        Assert.True(board.AddCardToBoard(owner, dinosaur, biome));
+        Assert.True(board.AddCardToBoard(owner, dinosaur, biome, 1));
         return dinosaur;
     }
     private static CardInstance CreateHeatwave()

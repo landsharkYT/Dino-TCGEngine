@@ -20,8 +20,7 @@ public sealed class CardAbilityRegistryTests
     [Fact]
     public void DuplicateCardMappingIsRejected()
     {
-        Assert.Throws<ArgumentException>(() => new CardAbilityRegistry(
-            new[] { "repair" },
+        Assert.Throws<ArgumentException>(() => new CardAbilityRegistry(new[] { "repair" },
             new[]
             {
                 Mapping(CardID, "repair"),

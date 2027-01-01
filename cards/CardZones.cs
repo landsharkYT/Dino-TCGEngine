@@ -5,6 +5,7 @@ public static class CardZones
     public const string Biomass = "biomass";
     public const string Void = "void";
     public const string Attached = "attached";
+    public const string PendingReturn = "pendingreturn";
     public const string Hand = "hand";
     public const string Stack = "stack";
     public const string Deck = "deck"; // for card selection for card choices
@@ -18,7 +19,8 @@ public static class CardZones
         "biomass",
         "void",
         "attached",
-        "stack"
+        "stack",
+        PendingReturn
     };
 
     public static bool IsValidZone(string zone)

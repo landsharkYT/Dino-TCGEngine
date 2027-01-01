@@ -4,6 +4,8 @@ public class BoardState
 
     public IReadOnlyList<CardInstance> CardsInPlay => _cardsInPlay;
     private readonly Dictionary<long, PlayerState> _cardControllers = new Dictionary<long, PlayerState>();
+    private readonly List<(CardInstance Adaptation, PlayerState Owner)> _scheduledShedSkinReturns = new();
+    private readonly List<PendingEffect> _pendingArchimylacrisEffects = new();
     public CardInstance CurrentPhenomenon => _phenomenonResolver.CurrentPhenomenon;
     private readonly BoardStatCalculator _statCalculator;
     private readonly BoardAbilityResolver _abilityResolver;
@@ -60,6 +62,15 @@ public class BoardState
     {
         return _phenomenonResolver.HasCurrentPhenomenonAbility(abilityKey);
     }
+    public bool CanPlayCardUnderCurrentPhenomenon(CardInstance card)
+    {
+        if (card == null)
+        {
+            return false;
+        }
+
+        return !HasCurrentPhenomenonAbility(BuiltInPhenomenonEffectRegistry.IceAgeAbilityKey) || !card.HasTrait(Traits.Swarm);
+    }
     internal bool ApplyCurrentPhenomenonToDinosaur(CardInstance dinosaur)
     {
         return _phenomenonResolver.ApplyCurrentPhenomenonToDinosaur(dinosaur);
@@ -101,9 +112,9 @@ public class BoardState
     {
         return _cardsInPlay.ToList().AsReadOnly();
     }
-    public bool AddCardToBoard(PlayerState player, CardInstance card, BiomeType biome)
+    public bool AddCardToBoard(PlayerState player, CardInstance card, BiomeType biome, int currentTurn)
     {
-        return _lifecycleResolver.AddCardToBoard(player, card, biome);
+        return _lifecycleResolver.AddCardToBoard(player, card, biome, currentTurn);
     }
     public bool MigrateCard(CardInstance card, BiomeType destination)
     {
@@ -113,9 +124,25 @@ public class BoardState
     {
         return _dinosaurMigrationRules.CanMigrateIntoBiome(card, destinationBiome);
     }
+    public bool MoveBeachedAquaticToWetlands(CardInstance card)
+    {
+        return _lifecycleResolver.MoveBeachedAquaticToWetlands(card);
+    }
+    public bool CanMigrateCardByEffect(CardInstance card, BiomeType destination)
+    {
+        return _lifecycleResolver.CanMigrateCardByEffect(card, destination);
+    }
     public bool MigrateCardByEffect(CardInstance card, BiomeType destination)
     {
         return _lifecycleResolver.MigrateCardByEffect(card, destination);
+    }
+    public bool CanMoveWetlandsDinosaurToLandByEffect(CardInstance card, BiomeType destination)
+    {
+        return _lifecycleResolver.CanMoveWetlandsDinosaurToLandByEffect(card, destination);
+    }
+    public bool MoveWetlandsDinosaurToLandByEffect(CardInstance card, BiomeType destination)
+    {
+        return _lifecycleResolver.MoveWetlandsDinosaurToLandByEffect(card, destination);
     }
     public List<CardInstance> GetCardsInBiome(BiomeType biome)
     {
@@ -124,6 +151,15 @@ public class BoardState
     public bool RemoveCardFromBoard(CardInstance card)
     {
         return _lifecycleResolver.RemoveCardFromBoard(card);
+    }
+    public bool MoveTokenOutOfPlayByEffect(CardInstance token)
+    {
+        if (token == null || !token.IsToken() || !IsCardInPlay(token))
+        {
+            return false;
+        }
+
+        return RemoveCardFromBoard(token);
     }
     public bool SendCardToTarpits(CardInstance card)
     {
@@ -254,6 +290,28 @@ public class BoardState
     {
         return _deathResolver.ResolveLethalCard(card, combatSource);
     }
+    internal void ScheduleShedSkinReturn(CardInstance adaptation, PlayerState owner)
+    {
+        _scheduledShedSkinReturns.Add((adaptation, owner));
+    }
+    internal IReadOnlyList<(CardInstance Adaptation, PlayerState Owner)> GetScheduledShedSkinReturns()
+    {
+        return _scheduledShedSkinReturns.ToList().AsReadOnly();
+    }
+    internal void ClearScheduledShedSkinReturns()
+    {
+        _scheduledShedSkinReturns.Clear();
+    }
+    internal void QueueArchimylacrisEffects(IReadOnlyList<PendingEffect> effects)
+    {
+        _pendingArchimylacrisEffects.AddRange(effects);
+    }
+    internal IReadOnlyList<PendingEffect> TakeArchimylacrisEffects()
+    {
+        PendingEffect[] effects = _pendingArchimylacrisEffects.ToArray();
+        _pendingArchimylacrisEffects.Clear();
+        return effects;
+    }
     public BiomeTemperature GetBiomeTemperature(BiomeType biome)
     {
         return _statCalculator.GetBiomeTemperature(biome);
@@ -311,9 +369,9 @@ public class BoardState
     {
         return _statCalculator.GetPackAnimalBonus(card);
     }
-    public bool ResolveNesting(PlayerState player, CardInstanceIDGenerator idGenerator)
+    public bool ResolveNesting(PlayerState player, CardInstanceIDGenerator idGenerator, int currentTurn)
     {
-        return _abilityResolver.ResolveNesting(player, idGenerator);
+        return _abilityResolver.ResolveNesting(player, idGenerator, currentTurn);
     }
     public bool CannotBeSwallowedWhole(CardInstance target)
     {
@@ -351,9 +409,25 @@ public class BoardState
     {
         return _attachmentResolver.AttachAdaptationFromStack(owner, host, adaptation);
     }
-    public bool DestroyAttachedAdaptations(CardInstance host)
+    public bool CanDestroyAttachedAdaptations(CardInstance host)
     {
-        return _attachmentResolver.DestroyAttachedAdaptations(host);
+        return _attachmentResolver.CanDestroyAttachedAdaptations(host);
+    }
+    public bool DestroyAttachedAdaptations(CardInstance host, bool hostDied = false)
+    {
+        return _attachmentResolver.DestroyAttachedAdaptations(host, hostDied);
+    }
+    public bool SacrificeAttachedAdaptation(CardInstance host, CardInstance adaptation)
+    {
+        return _attachmentResolver.SacrificeAttachedAdaptation(host, adaptation);
+    }
+    public bool CompleteArchimylacrisReturn(CardInstance adaptation, PlayerState owner, bool returnToHand)
+    {
+        return _attachmentResolver.CompleteArchimylacrisReturn(adaptation, owner, returnToHand);
+    }
+    public bool TransferPseudopulex(CardInstance originalHost, CardInstance blocker, CardInstance adaptation)
+    {
+        return _attachmentResolver.TransferPseudopulex(originalHost, blocker, adaptation);
     }
     public bool AddPhenomenonToBoard(PlayerState player, CardInstance phenomenon)
     {

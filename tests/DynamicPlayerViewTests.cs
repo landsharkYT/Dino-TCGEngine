@@ -41,7 +41,7 @@ public sealed class DynamicPlayerViewTests
         long instanceID = BeachedTestFixtures.NextInstanceId();
         CardInstance card = CardFactory.Create(definition, instanceID, definition.CardID);
         CliGame fixture = GameEngineCliHarness.CreateGame();
-        Assert.True(fixture.Game.Board.AddCardToBoard(fixture.Active, card, BiomeType.Plains));
+        Assert.True(fixture.Game.Board.AddCardToBoard(fixture.Active, card, BiomeType.Plains, fixture.Game.GetTurnCount));
 
         string view = Render(fixture);
 

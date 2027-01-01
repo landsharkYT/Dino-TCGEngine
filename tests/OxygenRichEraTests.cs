@@ -12,9 +12,9 @@ public sealed class OxygenRichEraTests
         CardInstance otherBiomeDinosaur = CreateDinosaur(2_301_002, size: 4);
         CardInstance opponentDinosaur = CreateDinosaur(2_301_003, size: 5);
 
-        Assert.True(board.AddCardToBoard(firstPlayer, firstBiomeDinosaur, BiomeType.Tundra));
-        Assert.True(board.AddCardToBoard(firstPlayer, otherBiomeDinosaur, BiomeType.Scorched_Earth));
-        Assert.True(board.AddCardToBoard(secondPlayer, opponentDinosaur, BiomeType.Wetlands));
+        Assert.True(board.AddCardToBoard(firstPlayer, firstBiomeDinosaur, BiomeType.Tundra, 1));
+        Assert.True(board.AddCardToBoard(firstPlayer, otherBiomeDinosaur, BiomeType.Scorched_Earth, 1));
+        Assert.True(board.AddCardToBoard(secondPlayer, opponentDinosaur, BiomeType.Wetlands, 1));
 
         Assert.True(board.AddPhenomenonToBoard(firstPlayer, CreateOxygenRichEra(2_301_004)));
 
@@ -32,7 +32,7 @@ public sealed class OxygenRichEraTests
 
         CardInstance enteringDinosaur = CreateDinosaur(2_302_002, size: 3);
 
-        Assert.True(board.AddCardToBoard(controller, enteringDinosaur, BiomeType.Plains));
+        Assert.True(board.AddCardToBoard(controller, enteringDinosaur, BiomeType.Plains, 1));
 
         Assert.Equal(4, enteringDinosaur.GetCurrentSize());
     }
@@ -43,7 +43,7 @@ public sealed class OxygenRichEraTests
         PlayerState controller = new PlayerState(new Deck());
         CardInstance dinosaur = CreateDinosaur(2_303_001, size: 3);
         CardInstance phenomenon = CreateOxygenRichEra(2_303_002);
-        Assert.True(board.AddCardToBoard(controller, dinosaur, BiomeType.Tundra));
+        Assert.True(board.AddCardToBoard(controller, dinosaur, BiomeType.Tundra, 1));
         Assert.True(board.AddPhenomenonToBoard(controller, phenomenon));
         Assert.Equal(4, dinosaur.GetCurrentSize());
 
@@ -63,7 +63,7 @@ public sealed class OxygenRichEraTests
         CardInstance dinosaur = CreateDinosaur(2_304_001, size: 3);
         CardInstance oxygenRichEra = CreateOxygenRichEra(2_304_002);
         CardInstance replacement = CreatePhenomenon(2_304_003);
-        Assert.True(board.AddCardToBoard(controller, dinosaur, BiomeType.Wetlands));
+        Assert.True(board.AddCardToBoard(controller, dinosaur, BiomeType.Wetlands, 1));
         Assert.True(board.AddPhenomenonToBoard(controller, oxygenRichEra));
         Assert.Equal(4, dinosaur.GetCurrentSize());
 
@@ -80,7 +80,7 @@ public sealed class OxygenRichEraTests
         BoardState board = new BoardState();
         PlayerState controller = new PlayerState(new Deck());
         CardInstance dinosaur = CreateDinosaur(2_305_001, size: 3);
-        Assert.True(board.AddCardToBoard(controller, dinosaur, BiomeType.Tundra));
+        Assert.True(board.AddCardToBoard(controller, dinosaur, BiomeType.Tundra, 1));
         Assert.True(board.AddPhenomenonToBoard(controller, CreateOxygenRichEra(2_305_002)));
         Assert.Equal(4, dinosaur.GetCurrentSize());
 
